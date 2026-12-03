@@ -4,7 +4,6 @@ const BASE_LEVEL_POINTS = 100;
 const HINT_PENALTY = 20;
 const STORAGE_KEY = "formula_quest_state_v2";
 const LEGACY_STORAGE_KEY = "formula_quest_progress_v1";
-const GEMINI_KEY_STORAGE = "formula_quest_gemini_key";
 
 const WORLDS = window.FORMULA_QUEST_WORLDS || [];
 const GeminiClient = window.FormulaQuestGemini;
@@ -122,12 +121,6 @@ const practiceFnSelect = document.getElementById("practice-fn-select");
 const practiceCustomRow = document.getElementById("practice-custom-row");
 const practiceCustomFn = document.getElementById("practice-custom-fn");
 const generatePracticeBtn = document.getElementById("generate-practice-btn");
-
-const geminiKeyBar = document.getElementById("gemini-key-bar");
-const geminiKeyStatus = document.getElementById("gemini-key-status");
-const geminiKeyInput = document.getElementById("gemini-key-input");
-const saveGeminiKeyBtn = document.getElementById("save-gemini-key-btn");
-const toggleApiKeyBtn = document.getElementById("toggle-api-key-btn");
 
 const hintBtn = document.getElementById("hint-btn");
 const showSolutionBtn = document.getElementById("show-solution-btn");
@@ -279,37 +272,6 @@ function saveState() {
   }
 }
 
-function getGeminiApiKey() {
-  try {
-    return window.localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-  } catch {
-    return "";
-  }
-}
-
-function setGeminiApiKey(key) {
-  try {
-    if (key) {
-      window.localStorage.setItem(GEMINI_KEY_STORAGE, key);
-    } else {
-      window.localStorage.removeItem(GEMINI_KEY_STORAGE);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  syncGeminiKeyUI();
-}
-
-function syncGeminiKeyUI() {
-  const key = getGeminiApiKey();
-  if (key) {
-    geminiKeyStatus.textContent = "Saved locally";
-    geminiKeyInput.value = key;
-  } else {
-    geminiKeyStatus.textContent = "Not set";
-    geminiKeyInput.value = "";
-  }
-}
 
 function syncMuteButtons() {
   const muted = SoundFX ? SoundFX.isMuted() : false;
@@ -1188,7 +1150,6 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
   lastWrongSubmission = null;
 
   practiceControls.hidden = true;
-  geminiKeyBar.hidden = true;
 
   if (persistLocation) {
     gameState.lastPlayed = { worldIndex, levelIndex };
@@ -1263,8 +1224,6 @@ function openPracticeMode() {
 
   switchScreen(gameScreen);
   practiceControls.hidden = false;
-  syncGeminiKeyUI();
-  geminiKeyBar.hidden = Boolean(getGeminiApiKey());
 
   taskBadge.textContent = "Practice Mode · AI";
   taskTitle.textContent = "Pick an Excel Function";
@@ -1291,14 +1250,6 @@ async function handleGeneratePracticeScenario() {
     return;
   }
 
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    geminiKeyBar.hidden = false;
-    geminiKeyInput.focus();
-    setFeedback("Enter and save your Gemini API key to generate a scenario.", "error");
-    return;
-  }
-
   const fnName = getSelectedPracticeFunction();
   if (!fnName) {
     setFeedback("Enter a function name to practice.", "error");
@@ -1319,8 +1270,8 @@ async function handleGeneratePracticeScenario() {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const seed = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
-        const candidate = await GeminiClient.generatePracticeScenario(apiKey, fnName, seed);
-        const answer = evaluateScenarioWithHyperFormula(candidate);
+        const candidate = await GeminiClient.generatePracticeScenario(null, fnName, seed);
+        const answer = candidate.expectedAnswer !== undefined ? candidate.expectedAnswer : evaluateScenarioWithHyperFormula(candidate);
         scenario = candidate;
         computedAnswer = answer;
         break;
@@ -1348,16 +1299,6 @@ async function handleExplainMistake() {
   playSound("playClick");
   if (!lastWrongSubmission || !GeminiClient) return;
 
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    geminiKeyBar.hidden = false;
-    geminiKeyInput.focus();
-    mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent =
-      "Enter and save your Gemini API key above, then tap Explain my mistake again.";
-    return;
-  }
-
   const level = getCurrentLevel();
   if (!level) return;
 
@@ -1365,7 +1306,7 @@ async function handleExplainMistake() {
   explainMistakeBtn.textContent = "Explaining your mistake...";
 
   try {
-    const explanation = await GeminiClient.explainFormulaMistake(apiKey, {
+    const explanation = await GeminiClient.explainFormulaMistake(null, {
       title: level.title,
       description: level.description,
       targetCell: level.targetCell,
@@ -1482,20 +1423,7 @@ generatePracticeBtn.addEventListener("click", handleGeneratePracticeScenario);
 practiceAnotherBtn.addEventListener("click", handleGeneratePracticeScenario);
 explainMistakeBtn.addEventListener("click", handleExplainMistake);
 
-toggleApiKeyBtn.addEventListener("click", () => {
-  playSound("playClick");
-  syncGeminiKeyUI();
-  geminiKeyBar.hidden = !geminiKeyBar.hidden;
-});
 
-saveGeminiKeyBtn.addEventListener("click", () => {
-  playSound("playClick");
-  const entered = geminiKeyInput.value.trim();
-  setGeminiApiKey(entered);
-  if (entered) {
-    geminiKeyBar.hidden = currentMode !== "practice" || Boolean(entered);
-  }
-});
 
 celebrationMapBtn.addEventListener("click", () => {
   playSound("playClick");
@@ -1820,6 +1748,5 @@ formulaForm.addEventListener("submit", (event) => {
 
 buildGrid();
 syncMuteButtons();
-syncGeminiKeyUI();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);

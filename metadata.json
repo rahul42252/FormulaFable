@@ -1,0 +1,8 @@
+{
+  "name": "Formula Quest",
+  "description": "Learn and practice Microsoft Excel formulas in an interactive spreadsheet workspace.",
+  "requestPermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
