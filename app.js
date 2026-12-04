@@ -412,7 +412,12 @@ function getCurrentWorld() {
 }
 
 function getCurrentLevel() {
-  if (currentMode === "practice" || currentMode === "daily" || currentMode === "timed") {
+  if (
+    currentMode === "practice" ||
+    currentMode === "daily" ||
+    currentMode === "timed" ||
+    currentMode === "multiplayer"
+  ) {
     return practiceLevel;
   }
   return getCurrentWorld().levels[currentLevelIndex];
