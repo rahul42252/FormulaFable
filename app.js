@@ -1750,7 +1750,7 @@ function openCelebration(world, newlyUnlockedBadges) {
   celebrationSubtitle.textContent = hasNextWorld
     ? `You completed all ${world.levels.length} levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}.`
     : allWorldsDone
-      ? `Incredible work! You completed all ${WORLDS.length} worlds of Formula Quest with ${getTotalScore()} total points.`
+      ? `Incredible work! You completed all ${WORLDS.length} worlds of Formula Fable with ${getTotalScore()} total points.`
       : `You completed World ${world.worldNumber}: ${world.title} with ${worldScore} points!`;
 
   celebrationScore.textContent = `${worldScore} / ${maxWorldScore}`;
@@ -3419,7 +3419,7 @@ function openWorldLevel(worldIndex, levelIndex) {
       if (!Extras) return;
       playSound("playClick");
       const w = WORLDS[celebrationWorldIndex] || getCurrentWorld();
-      Extras.downloadCanvasPng(scorecardCanvas, `formula-quest-world-${w.worldNumber}-scorecard.png`);
+      Extras.downloadCanvasPng(scorecardCanvas, `formula-fable-world-${w.worldNumber}-scorecard.png`);
       if (scorecardStatus) scorecardStatus.textContent = "Score Card PNG downloaded!";
     });
   }
@@ -3430,9 +3430,9 @@ function openWorldLevel(worldIndex, levelIndex) {
       const w = WORLDS[celebrationWorldIndex] || getCurrentWorld();
       Extras.shareCanvasImage(
         scorecardCanvas,
-        `formula-quest-world-${w.worldNumber}-scorecard.png`,
-        `Formula Quest · World ${w.worldNumber} Score Card`,
-        `I mastered World ${w.worldNumber} (${w.title}) in Formula Quest with ${getTotalScore()} total pts!`,
+        `formula-fable-world-${w.worldNumber}-scorecard.png`,
+        `Formula Fable · World ${w.worldNumber} Score Card`,
+        `I mastered World ${w.worldNumber} (${w.title}) in Formula Fable with ${getTotalScore()} total pts!`,
         scorecardStatus
       );
     });
@@ -3453,7 +3453,7 @@ function openWorldLevel(worldIndex, levelIndex) {
     certificateDownloadPngBtn.addEventListener("click", () => {
       if (!Extras) return;
       playSound("playClick");
-      Extras.downloadCanvasPng(certificateCanvas, "formula-quest-certificate.png");
+      Extras.downloadCanvasPng(certificateCanvas, "formula-fable-certificate.png");
       if (certificateStatus) certificateStatus.textContent = "Certificate PNG downloaded!";
     });
   }
@@ -3472,9 +3472,9 @@ function openWorldLevel(worldIndex, levelIndex) {
       const title = Extras.getJobTitleForScore(getTotalScore(), maxScore);
       Extras.shareCanvasImage(
         certificateCanvas,
-        "formula-quest-certificate.png",
-        "Formula Quest Completion Certificate",
-        `I completed all 8 Worlds of Formula Quest and earned the title "${title}"!`,
+        "formula-fable-certificate.png",
+        "Formula Fable Completion Certificate",
+        `I completed all 8 Worlds of Formula Fable and earned the title "${title}"!`,
         certificateStatus
       );
     });

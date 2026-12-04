@@ -277,7 +277,7 @@
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 22px system-ui, -apple-system, sans-serif";
-    ctx.fillText("fx  FORMULA QUEST · WORLD COMPLETE", 84, 86);
+    ctx.fillText("fx  FORMULA FABLE · WORLD COMPLETE", 84, 86);
     ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
     ctx.fillText(`World ${data.worldNumber}: ${data.worldTitle}`, 84, 136);
 
@@ -323,7 +323,7 @@
 
     ctx.fillStyle = "#55695e";
     ctx.font = "500 18px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`Completed on ${data.date || getTodayDateKey()} · Formula Quest Interactive Excel Trainer`, 84, 526);
+    ctx.fillText(`Completed on ${data.date || getTodayDateKey()} · Formula Fable Interactive Excel Trainer`, 84, 526);
   }
 
   function drawCertificateCanvas(canvas, data) {
@@ -369,7 +369,7 @@
 
     ctx.fillStyle = "#0c5e31";
     ctx.font = "bold 22px system-ui, -apple-system, sans-serif";
-    ctx.fillText("FORMULA QUEST · OFFICIAL CERTIFICATE OF MASTERY", w / 2, 178);
+    ctx.fillText("FORMULA FABLE · OFFICIAL CERTIFICATE OF MASTERY", w / 2, 178);
 
     ctx.fillStyle = "#1b2a22";
     ctx.font = "bold 46px Georgia, serif";
@@ -429,7 +429,7 @@
 
     ctx.fillStyle = "#55695e";
     ctx.font = "italic 18px Georgia, serif";
-    ctx.fillText("Verified by Formula Quest Interactive Spreadsheet Engine", w / 2, 760);
+    ctx.fillText("Verified by Formula Fable Interactive Spreadsheet Engine", w / 2, 760);
     ctx.textAlign = "left";
   }
 
@@ -484,12 +484,12 @@
     const dataUrl = canvas.toDataURL("image/png");
     const win = global.open ? global.open("", "_blank", "width=1000,height=740") : null;
     if (!win) {
-      downloadCanvasPng(canvas, "formula-quest-certificate.png");
+      downloadCanvasPng(canvas, "formula-fable-certificate.png");
       if (statusEl) statusEl.textContent = "Popup blocked — downloaded PNG certificate instead.";
       return;
     }
     win.document.write(
-      `<!doctype html><html><head><title>Formula Quest Certificate</title>` +
+      `<!doctype html><html><head><title>Formula Fable Certificate</title>` +
       `<style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;}` +
       `img{max-width:100%;height:auto;}@media print{@page{size:landscape;margin:10mm;}}</style></head>` +
       `<body><img src="${dataUrl}" onload="window.print()" /></body></html>`
