@@ -298,12 +298,12 @@ function normalizeScoreKey(rawKey) {
   return rawKey;
 }
 
+function isPlayerLoggedIn() {
+  return Boolean(CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser());
+}
+
 function loadState() {
   const state = createEmptyState();
-  const isLoggedIn = Boolean(CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser());
-  if (!isLoggedIn) {
-    return state;
-  }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -361,9 +361,6 @@ function loadState() {
 
 function saveState() {
   const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
-  if (!user) {
-    return;
-  }
   try {
     const payload = {
       levelScores: Object.fromEntries(gameState.levelScores.entries()),
@@ -375,11 +372,13 @@ function saveState() {
       lastPlayed: gameState.lastPlayed,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    CloudLB.saveCloudProgress({
-      ...payload,
-      playerName: playerProfile.playerName,
-      dailyState,
-    });
+    if (user) {
+      CloudLB.saveCloudProgress({
+        ...payload,
+        playerName: playerProfile.playerName,
+        dailyState,
+      });
+    }
   } catch {
     // Ignore storage errors
   }
@@ -445,6 +444,7 @@ function getCompletedBonusCount() {
 
 function isWorldUnlocked(worldIndex) {
   if (worldIndex <= 0) return true;
+  if (worldIndex >= 2 && !isPlayerLoggedIn()) return false;
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
   return Boolean(
@@ -876,7 +876,10 @@ function renderWorldMap() {
     if (!unlocked) {
       const lockNote = document.createElement("p");
       lockNote.className = "world-lock-note";
-      lockNote.textContent = `Complete World ${world.worldNumber - 1} to unlock`;
+      lockNote.textContent =
+        worldIndex >= 2 && !isPlayerLoggedIn()
+          ? `Log in or register to unlock World ${world.worldNumber}`
+          : `Complete World ${world.worldNumber - 1} to unlock`;
       card.appendChild(lockNote);
     }
 
@@ -884,8 +887,17 @@ function renderWorldMap() {
     actionBtn.type = "button";
     actionBtn.className = unlocked ? "btn btn--primary btn--full" : "btn btn--ghost btn--full";
     if (!unlocked) {
-      actionBtn.disabled = true;
-      actionBtn.textContent = "Locked";
+      if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+        actionBtn.textContent = "Login / Register to Unlock";
+        actionBtn.addEventListener("click", () => {
+          playSound("playClick");
+          const authOverlay = document.getElementById("auth-overlay");
+          if (authOverlay) authOverlay.hidden = false;
+        });
+      } else {
+        actionBtn.disabled = true;
+        actionBtn.textContent = "Locked";
+      }
     } else {
       const firstIncompleteIdx = world.levels.findIndex(
         (lvl) => !gameState.levelScores.has(levelKey(world.worldNumber, lvl.levelNumber))
@@ -3268,6 +3280,11 @@ function openWorldMap() {
 }
 
 function openWorldLevel(worldIndex, levelIndex) {
+  if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+    const authOverlay = document.getElementById("auth-overlay");
+    if (authOverlay) authOverlay.hidden = false;
+    return;
+  }
   closeCelebration();
   switchScreen(gameScreen);
   loadLevel(worldIndex, levelIndex, true, true);
