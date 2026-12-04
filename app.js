@@ -4,8 +4,11 @@ const BASE_LEVEL_POINTS = 100;
 const HINT_PENALTY = 20;
 const STORAGE_KEY = "formula_quest_state_v2";
 const LEGACY_STORAGE_KEY = "formula_quest_progress_v1";
+const PRACTICE_BANK_STORAGE = "formula_quest_practice_bank_v1";
+const PRACTICE_SEEN_STORAGE = "formula_quest_practice_seen_v1";
 
 const WORLDS = window.FORMULA_QUEST_WORLDS || [];
+const OFFLINE_BANK = initOfflinePracticeBank();
 const GeminiClient = window.FormulaQuestGemini;
 const SoundFX = window.FormulaQuestSound;
 
@@ -746,7 +749,7 @@ function updateHud() {
   if (currentMode === "practice") {
     worldSelect.hidden = true;
     worldLabel.hidden = false;
-    worldLabel.textContent = "Practice Mode (Gemini 3.5)";
+    worldLabel.textContent = "Practice Mode (Offline)";
     hudLevelGroup.hidden = true;
     hudStreak.hidden = true;
     hudScoreBox.hidden = true;
@@ -1178,6 +1181,113 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
   setFeedback(`Enter a formula in cell ${level.targetCell} and click Submit.`);
 }
 
+function initOfflinePracticeBank() {
+  const fromCode = window.OFFLINE_SCENARIOS || null;
+  if (fromCode && typeof fromCode === "object") {
+    try {
+      window.localStorage.setItem(PRACTICE_BANK_STORAGE, JSON.stringify(fromCode));
+    } catch {
+      // Ignore storage quota errors; in-memory OFFLINE_SCENARIOS remains available
+    }
+    return fromCode;
+  }
+
+  try {
+    const cached = window.localStorage.getItem(PRACTICE_BANK_STORAGE);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+
+  return {};
+}
+
+function loadPracticeSeenMap() {
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_SEEN_STORAGE);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePracticeSeenMap(seenMap) {
+  try {
+    window.localStorage.setItem(PRACTICE_SEEN_STORAGE, JSON.stringify(seenMap));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function pickOfflineScenario(fnName) {
+  const list = OFFLINE_BANK[fnName];
+  if (!Array.isArray(list) || list.length === 0) {
+    return null;
+  }
+
+  const seenMap = loadPracticeSeenMap();
+  let seen = Array.isArray(seenMap[fnName]) ? seenMap[fnName] : [];
+  let remaining = list
+    .map((_, idx) => idx)
+    .filter((idx) => !seen.includes(idx));
+
+  if (remaining.length === 0) {
+    seen = [];
+    remaining = list.map((_, idx) => idx);
+  }
+
+  const chosenIdx = remaining[Math.floor(Math.random() * remaining.length)];
+  seen.push(chosenIdx);
+  seenMap[fnName] = seen;
+  savePracticeSeenMap(seenMap);
+
+  return {
+    ...list[chosenIdx],
+    scenarioIndex: seen.length,
+    scenarioTotal: list.length,
+  };
+}
+
+function buildOfflineMistakeExplanation(level, wrong) {
+  const formula = String(wrong.formula || "").trim();
+  const actual = String(wrong.actualResult || "");
+
+  if (!formula.startsWith("=")) {
+    return `Your entry "${formula || "(empty)"}" did not start with "=". Every Excel formula must begin with an equals sign (=) before the function name or calculation.`;
+  }
+  if (actual.startsWith("#NAME?")) {
+    return `Excel returned #NAME?, which usually means a function name was misspelled or text criteria weren't wrapped in double quotes (like "West"). Check your spelling and quotes.`;
+  }
+  if (actual.startsWith("#VALUE!")) {
+    return `Excel returned #VALUE!, meaning a cell or argument has the wrong data type (for example, adding text where a number is expected). Check the cell ranges in your formula.`;
+  }
+  if (actual.startsWith("#DIV/0!")) {
+    return `Your formula divided by zero (#DIV/0!). Wrap the division inside IFERROR(..., fallback) or double-check the divisor cell.`;
+  }
+  if (actual.startsWith("#N/A")) {
+    return `Lookup returned #N/A because the search key was not found in the lookup range. Make sure the lookup range starts with the key column and uses 0 or FALSE for an exact match.`;
+  }
+  if (actual.startsWith("#")) {
+    return `Your formula produced ${actual}. Double-check your cell coordinates, commas, and parentheses. ${level.hints && level.hints[0] ? level.hints[0] : ""}`;
+  }
+  if (wrong.detail && wrong.detail.includes("Use cell references")) {
+    return `Your formula produced the right number, but it didn't reference the input cells required by the task. Use cell coordinates (like B2 or C2) instead of typing raw numbers.`;
+  }
+  if (wrong.detail && wrong.detail.includes("asks for cell")) {
+    return `Your formula was entered in a different cell instead of target cell ${level.targetCell}. Select ${level.targetCell} and submit your formula there.`;
+  }
+
+  const expectedText =
+    typeof level.expectedAnswer === "string"
+      ? `"${level.expectedAnswer}"`
+      : String(level.expectedAnswer);
+  return `Your formula evaluated to ${actual}, whereas ${level.targetCell} should evaluate to ${expectedText}. ${level.hints && level.hints[0] ? level.hints[0] : "Check the cell range and function arguments."}`;
+}
+
 function loadPracticeScenario(scenario) {
   currentMode = "practice";
   practiceLevel = scenario;
@@ -1187,7 +1297,10 @@ function loadPracticeScenario(scenario) {
   lastWrongSubmission = null;
   lockedCells = new Set(Object.keys(scenario.cells));
 
-  taskBadge.textContent = `Practice · ${getSelectedPracticeFunction()}`;
+  const counterText = scenario.scenarioTotal
+    ? ` (${scenario.scenarioIndex}/${scenario.scenarioTotal})`
+    : "";
+  taskBadge.textContent = `Practice · ${getSelectedPracticeFunction()}${counterText}`;
   taskTitle.textContent = scenario.title;
   taskDescription.textContent = scenario.description;
   targetCellRef.textContent = scenario.targetCell;
@@ -1225,10 +1338,10 @@ function openPracticeMode() {
   switchScreen(gameScreen);
   practiceControls.hidden = false;
 
-  taskBadge.textContent = "Practice Mode · AI";
+  taskBadge.textContent = "Practice Mode · Offline";
   taskTitle.textContent = "Pick an Excel Function";
   taskDescription.textContent =
-    "Choose any Excel function above and click Generate New Scenario to create a fresh business spreadsheet challenge with Gemini.";
+    "Choose any of the 20 Excel functions above (30 offline scenarios each) and click Generate New Scenario.";
   targetCellRef.textContent = "--";
 
   renderHints();
@@ -1245,11 +1358,6 @@ function openPracticeMode() {
 async function handleGeneratePracticeScenario() {
   playSound("playClick");
 
-  if (!GeminiClient) {
-    setFeedback("Gemini client is not loaded.", "error");
-    return;
-  }
-
   const fnName = getSelectedPracticeFunction();
   if (!fnName) {
     setFeedback("Enter a function name to practice.", "error");
@@ -1257,10 +1365,31 @@ async function handleGeneratePracticeScenario() {
     return;
   }
 
+  // Serve directly from offline bank when available (works 100% offline & on GitHub Pages)
+  if (practiceFnSelect.value !== "__CUSTOM__") {
+    const offlineScenario = pickOfflineScenario(fnName);
+    if (offlineScenario) {
+      if (offlineScenario.expectedAnswer === undefined) {
+        offlineScenario.expectedAnswer = evaluateScenarioWithHyperFormula(offlineScenario);
+      }
+      loadPracticeScenario(offlineScenario);
+      return;
+    }
+  }
+
+  if (!GeminiClient) {
+    setFeedback(
+      "Offline scenarios cover the 20 built-in functions.",
+      "error",
+      "Pick one of the 20 functions from the dropdown above."
+    );
+    return;
+  }
+
   generatePracticeBtn.disabled = true;
   practiceAnotherBtn.disabled = true;
   generatePracticeBtn.textContent = `Generating ${fnName} scenario...`;
-  setFeedback(`Asking Gemini to generate a ${fnName} spreadsheet scenario...`, "info");
+  setFeedback(`Generating a custom ${fnName} spreadsheet scenario...`, "info");
 
   try {
     let scenario = null;
@@ -1271,7 +1400,10 @@ async function handleGeneratePracticeScenario() {
       try {
         const seed = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
         const candidate = await GeminiClient.generatePracticeScenario(null, fnName, seed);
-        const answer = candidate.expectedAnswer !== undefined ? candidate.expectedAnswer : evaluateScenarioWithHyperFormula(candidate);
+        const answer =
+          candidate.expectedAnswer !== undefined
+            ? candidate.expectedAnswer
+            : evaluateScenarioWithHyperFormula(candidate);
         scenario = candidate;
         computedAnswer = answer;
         break;
@@ -1287,7 +1419,11 @@ async function handleGeneratePracticeScenario() {
     scenario.expectedAnswer = computedAnswer;
     loadPracticeScenario(scenario);
   } catch (err) {
-    setFeedback("Could not generate scenario", "error", err.message || String(err));
+    setFeedback(
+      "Custom function generation needs the backend server.",
+      "error",
+      "Pick any of the 20 built-in functions in the dropdown for instant offline practice."
+    );
   } finally {
     generatePracticeBtn.disabled = false;
     practiceAnotherBtn.disabled = false;
@@ -1297,10 +1433,21 @@ async function handleGeneratePracticeScenario() {
 
 async function handleExplainMistake() {
   playSound("playClick");
-  if (!lastWrongSubmission || !GeminiClient) return;
+  if (!lastWrongSubmission) return;
 
   const level = getCurrentLevel();
   if (!level) return;
+
+  const hasHttpBackend =
+    window.location &&
+    (window.location.protocol === "http:" || window.location.protocol === "https:") &&
+    !window.location.hostname.endsWith("github.io");
+
+  if (!hasHttpBackend || !GeminiClient) {
+    mistakeExplanationBox.hidden = false;
+    mistakeExplanationText.textContent = buildOfflineMistakeExplanation(level, lastWrongSubmission);
+    return;
+  }
 
   explainMistakeBtn.disabled = true;
   explainMistakeBtn.textContent = "Explaining your mistake...";
@@ -1317,10 +1464,11 @@ async function handleExplainMistake() {
       reasonNote: lastWrongSubmission.detail,
     });
     mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent = explanation;
-  } catch (err) {
+    mistakeExplanationText.textContent =
+      explanation || buildOfflineMistakeExplanation(level, lastWrongSubmission);
+  } catch {
     mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent = `Could not fetch explanation: ${err.message || String(err)}`;
+    mistakeExplanationText.textContent = buildOfflineMistakeExplanation(level, lastWrongSubmission);
   } finally {
     explainMistakeBtn.disabled = false;
     explainMistakeBtn.textContent = "Explain my mistake";
