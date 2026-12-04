@@ -69,6 +69,61 @@
     return normalizeGeneratedScenario(data);
   }
 
+  async function generateDailyChallenge(dateKey, customApiKey) {
+    const cleanDate = String(dateKey || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const trimmedKey = String(customApiKey || "").trim();
+
+    if (trimmedKey) {
+      const prompt = [
+        `Create one fresh Microsoft Excel formula puzzle for ${cleanDate}.`,
+        `Grid coordinates must be strictly inside A1:F10. Row 1 should hold table headers.`,
+        `Pick an empty targetCell and provide an Excel formula starting with '='.`,
+        `Return ONLY valid JSON with keys: "title", "description", "targetCell", "cells", "solution", "hints" (2 items), "explanation".`,
+        `Use standard Excel functions supported by HyperFormula (SUM, AVERAGE, IF, COUNTIF, SUMIF, VLOOKUP, FIND, SUBSTITUTE, YEAR, NETWORKDAYS, LARGE, CHOOSE, SWITCH).`,
+      ].join(" ");
+
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(trimmedKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
+          }),
+        }
+      );
+
+      if (!geminiRes.ok) {
+        const errData = await geminiRes.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `Gemini API error (${geminiRes.status})`);
+      }
+
+      const payload = await geminiRes.json();
+      const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      const normalized = normalizeGeneratedScenario(JSON.parse(rawText));
+      normalized.dateKey = cleanDate;
+      normalized.source = "gemini";
+      return normalized;
+    }
+
+    const response = await fetch("/api/daily-challenge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dateKey: cleanDate }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `Failed to load daily challenge (${response.status}).`);
+    }
+
+    const normalized = normalizeGeneratedScenario(data);
+    normalized.dateKey = cleanDate;
+    normalized.source = data.source || "server";
+    return normalized;
+  }
+
   async function explainFormulaMistake(apiKeyIgnored, context) {
     const response = await fetch("/api/explain-mistake", {
       method: "POST",
@@ -86,6 +141,7 @@
 
   global.FormulaQuestGemini = {
     generatePracticeScenario,
+    generateDailyChallenge,
     explainFormulaMistake,
   };
 })(window);

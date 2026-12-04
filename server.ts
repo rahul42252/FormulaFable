@@ -2071,6 +2071,70 @@ app.post('/api/generate-scenario', async (req, res) => {
   }
 });
 
+const DAILY_CHALLENGE_FUNCTIONS = [
+  "SUM", "AVERAGE", "MIN", "MAX", "COUNTIF", "SUMIF", "VLOOKUP", "IF",
+  "SUMIFS", "FIND", "SUBSTITUTE", "YEAR", "NETWORKDAYS", "LARGE", "CHOOSE", "SWITCH",
+];
+
+function hashDateKey(dateKey: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < dateKey.length; i += 1) {
+    hash ^= dateKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+app.post('/api/daily-challenge', async (req, res) => {
+  const dateKey = String(req.body?.dateKey || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const seed = hashDateKey(dateKey);
+  const fnName = DAILY_CHALLENGE_FUNCTIONS[seed % DAILY_CHALLENGE_FUNCTIONS.length];
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (apiKey) {
+    try {
+      const prompt = [
+        `Create one fresh Microsoft Excel formula puzzle for ${dateKey} focused on ${fnName}.`,
+        `Grid range is strictly A1:F10 (columns A-F, rows 1-10). Row 1 has headers.`,
+        `Put realistic sample business data (numbers or YYYY-MM-DD dates) in cells and pick one empty targetCell inside A1:F10.`,
+        `Return ONLY valid JSON with keys:`,
+        `"title" (string), "description" (string referencing targetCell), "targetCell" (e.g. "B6"),`,
+        `"cells" (object mapping coords to string or number), "solution" (Excel formula starting with '='),`,
+        `"hints" (array of 2 concise strings), "explanation" (string).`,
+        `Use only classic Excel functions supported cleanly by HyperFormula (avoid XLOOKUP, RANK).`,
+      ].join(" ");
+
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+          }),
+        }
+      );
+
+      if (geminiRes.ok) {
+        const payload = await geminiRes.json();
+        const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawText) {
+          const parsed = JSON.parse(rawText);
+          res.json({ ...parsed, dateKey, source: 'gemini' });
+          return;
+        }
+      }
+    } catch {
+      // Fall back cleanly to deterministic daily selection
+    }
+  }
+
+  const list = OFFLINE_SCENARIOS[fnName] || OFFLINE_SCENARIOS['SUM'];
+  const idx = seed % list.length;
+  res.json({ ...list[idx], dateKey, source: 'fallback' });
+});
+
 app.post('/api/explain-mistake', async (req, res) => {
   try {
     const context = req.body;

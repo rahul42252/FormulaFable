@@ -187,9 +187,55 @@ const celebrationScore = document.getElementById("celebration-score");
 const celebrationStreak = document.getElementById("celebration-streak");
 const celebrationBadges = document.getElementById("celebration-badges");
 const celebrationNextWorldBtn = document.getElementById("celebration-next-world-btn");
+const celebrationScorecardBtn = document.getElementById("celebration-scorecard-btn");
+const celebrationCertificateBtn = document.getElementById("celebration-certificate-btn");
 const celebrationMapBtn = document.getElementById("celebration-map-btn");
 const celebrationCloseBtn = document.getElementById("celebration-close-btn");
 
+const dailyChallengeBtn = document.getElementById("daily-challenge-btn");
+const dailyStreakPill = document.getElementById("daily-streak-pill");
+const startTimedBtn = document.getElementById("start-timed-btn");
+const startLeaderboardBtn = document.getElementById("start-leaderboard-btn");
+const startCertificateBtn = document.getElementById("start-certificate-btn");
+const mapCertificateBtn = document.getElementById("map-certificate-btn");
+const mapDailyBtn = document.getElementById("map-daily-btn");
+const mapTimedBtn = document.getElementById("map-timed-btn");
+const mapLeaderboardBtn = document.getElementById("map-leaderboard-btn");
+
+const hudTimerBox = document.getElementById("hud-timer-box");
+const timedClockEl = document.getElementById("timed-clock");
+const timedBonusPreviewEl = document.getElementById("timed-bonus-preview");
+const nextTimedBtn = document.getElementById("next-timed-btn");
+const viewCertificateBtn = document.getElementById("view-certificate-btn");
+const viewLeaderboardBtn = document.getElementById("view-leaderboard-btn");
+const dailyHomeBtn = document.getElementById("daily-home-btn");
+
+const leaderboardScreen = document.getElementById("leaderboard-screen");
+const leaderboardBody = document.getElementById("leaderboard-body");
+const playerNameInput = document.getElementById("player-name-input");
+const lbTimedBtn = document.getElementById("lb-timed-btn");
+const lbMapBtn = document.getElementById("lb-map-btn");
+const lbHomeBtn = document.getElementById("lb-home-btn");
+const leaderboardTabs = document.querySelectorAll(".leaderboard-tab");
+
+const scorecardOverlay = document.getElementById("scorecard-overlay");
+const scorecardNameInput = document.getElementById("scorecard-name-input");
+const scorecardCanvas = document.getElementById("scorecard-canvas");
+const scorecardStatus = document.getElementById("scorecard-status");
+const scorecardDownloadBtn = document.getElementById("scorecard-download-btn");
+const scorecardShareBtn = document.getElementById("scorecard-share-btn");
+const scorecardCloseBtn = document.getElementById("scorecard-close-btn");
+
+const certificateOverlay = document.getElementById("certificate-overlay");
+const certificateNameInput = document.getElementById("certificate-name-input");
+const certificateCanvas = document.getElementById("certificate-canvas");
+const certificateStatus = document.getElementById("certificate-status");
+const certificateDownloadPngBtn = document.getElementById("certificate-download-png-btn");
+const certificateDownloadPdfBtn = document.getElementById("certificate-download-pdf-btn");
+const certificateShareBtn = document.getElementById("certificate-share-btn");
+const certificateCloseBtn = document.getElementById("certificate-close-btn");
+
+const Extras = window.FormulaQuestExtras;
 const HyperFormulaNS = window.HyperFormula;
 const HF = HyperFormulaNS && HyperFormulaNS.HyperFormula;
 const DetailedCellError = HyperFormulaNS && HyperFormulaNS.DetailedCellError;
@@ -203,6 +249,11 @@ let currentLevelIndex = 0;
 let practiceLevel = null;
 let practiceSolvedCount = 0;
 let hintsUsedCount = 0;
+let celebrationWorldIndex = 0;
+let leaderboardFilter = "all";
+let dailyState = Extras ? Extras.loadDailyState() : { dailyStreak: 0, bestDailyStreak: 0, lastCompletedDate: null, completedDates: [], dailyTotalPoints: 0, cachedPuzzles: {} };
+let playerProfile = Extras ? Extras.loadProfile() : { playerName: "Excel Explorer", completionDate: null };
+let timedRun = null;
 let solutionShown = false;
 let levelFinished = false;
 let lockedCells = new Set();
@@ -333,7 +384,7 @@ function getCurrentWorld() {
 }
 
 function getCurrentLevel() {
-  if (currentMode === "practice") {
+  if (currentMode === "practice" || currentMode === "daily" || currentMode === "timed") {
     return practiceLevel;
   }
   return getCurrentWorld().levels[currentLevelIndex];
@@ -407,6 +458,11 @@ function getTotalScore() {
     sum += pts;
   }
   return sum;
+}
+
+function isAllCampaignCompleted() {
+  const total = getTotalLevelCount();
+  return total > 0 && getTotalCompletedCount() >= total;
 }
 
 function getPotentialPoints() {
@@ -588,6 +644,17 @@ function buildGrid() {
   gridBody.appendChild(fragment);
 }
 
+function updateStartExtrasUI() {
+  if (dailyStreakPill && Extras) {
+    const streak = Extras.getEffectiveDailyStreak(dailyState);
+    const todayDone = (dailyState.completedDates || []).includes(Extras.getTodayDateKey());
+    dailyStreakPill.textContent = todayDone ? `🔥 ${streak} · Done` : `🔥 ${streak}`;
+  }
+  const certUnlocked = isAllCampaignCompleted();
+  if (startCertificateBtn) startCertificateBtn.hidden = !certUnlocked;
+  if (mapCertificateBtn) mapCertificateBtn.hidden = !certUnlocked;
+}
+
 function updateStartResumeButton() {
   const lp = gameState.lastPlayed;
   const hasSavedProgress =
@@ -607,11 +674,16 @@ function updateStartResumeButton() {
   } else {
     resumeBtn.hidden = true;
   }
+  updateStartExtrasUI();
 }
 
 function switchScreen(activeEl) {
+  if (activeEl !== gameScreen) {
+    stopTimedQuestionClock();
+  }
   currentScreenEl = activeEl;
-  [startScreen, howToPlayScreen, worldMapScreen, gameScreen].forEach((screen) => {
+  [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen].forEach((screen) => {
+    if (!screen) return;
     const isTarget = screen === activeEl;
     screen.hidden = !isTarget;
     screen.classList.toggle("screen--active", isTarget);
@@ -672,6 +744,7 @@ function renderWorldMap() {
   mapBestStreak.textContent = `Best: ${gameState.bestStreak}`;
 
   worldMapGrid.innerHTML = "";
+  updateStartExtrasUI();
 
   WORLDS.forEach((world, worldIndex) => {
     const unlocked = isWorldUnlocked(worldIndex);
@@ -798,7 +871,7 @@ function renderWorldMap() {
 }
 
 function renderLevelDots() {
-  if (currentMode === "practice") {
+  if (currentMode === "practice" || currentMode === "daily" || currentMode === "timed") {
     levelDots.innerHTML = "";
     levelDots.hidden = true;
     return;
@@ -860,13 +933,56 @@ function updateHud() {
     hudLevelGroup.hidden = true;
     hudStreak.hidden = true;
     hudScoreBox.hidden = true;
+    if (hudTimerBox) hudTimerBox.hidden = true;
     levelPointsBox.hidden = true;
     taskMetaEl.classList.add("task-meta--two");
     return;
   }
 
+  if (currentMode === "daily") {
+    worldSelect.hidden = true;
+    worldLabel.hidden = false;
+    const dStreak = Extras ? Extras.getEffectiveDailyStreak(dailyState) : 0;
+    worldLabel.textContent = `Daily Challenge · 🔥 ${dStreak}d`;
+    hudLevelGroup.hidden = true;
+    hudStreak.hidden = false;
+    hudScoreBox.hidden = false;
+    if (hudTimerBox) hudTimerBox.hidden = true;
+    levelPointsBox.hidden = false;
+    taskMetaEl.classList.remove("task-meta--two");
+    topbarStreak.textContent = String(dStreak);
+    hudStreak.classList.toggle("hud-streak--hot", dStreak >= 3);
+    totalScoreEl.textContent = String(dailyState.dailyTotalPoints || 0);
+    levelPointsEl.textContent = `${getPotentialPoints()} pts`;
+    return;
+  }
+
+  if (currentMode === "timed" && timedRun) {
+    worldSelect.hidden = true;
+    worldLabel.hidden = false;
+    worldLabel.textContent = "⚡ Timed Mode";
+    hudLevelGroup.hidden = false;
+    hudStreak.hidden = false;
+    hudScoreBox.hidden = false;
+    if (hudTimerBox) hudTimerBox.hidden = false;
+    levelPointsBox.hidden = false;
+    taskMetaEl.classList.remove("task-meta--two");
+    const doneRounds = timedRun.completedRounds || 0;
+    const totalRounds = timedRun.totalRounds || 5;
+    topbarLevel.textContent = `Sprint ${Math.min(timedRun.round + 1, totalRounds)} / ${totalRounds}`;
+    progressFill.style.width = `${Math.round((doneRounds / totalRounds) * 100)}%`;
+    gameProgressBar.setAttribute("aria-valuemax", String(totalRounds));
+    gameProgressBar.setAttribute("aria-valuenow", String(doneRounds));
+    topbarStreak.textContent = String(timedRun.streak || 0);
+    hudStreak.classList.toggle("hud-streak--hot", (timedRun.streak || 0) >= 3);
+    totalScoreEl.textContent = String(timedRun.totalScore || 0);
+    levelPointsEl.textContent = `${getPotentialPoints()} + speed`;
+    return;
+  }
+
   worldSelect.hidden = false;
   worldLabel.hidden = true;
+  if (hudTimerBox) hudTimerBox.hidden = true;
   syncWorldSelect();
 
   hudLevelGroup.hidden = false;
@@ -1118,16 +1234,52 @@ function hideCompletionUI() {
   explanationText.textContent = "";
   nextLevelBtn.hidden = true;
   nextWorldBtn.hidden = true;
+  if (nextTimedBtn) nextTimedBtn.hidden = true;
   practiceAnotherBtn.hidden = true;
+  if (viewCertificateBtn) viewCertificateBtn.hidden = true;
+  if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
   backToMapBtn.hidden = true;
+  if (dailyHomeBtn) dailyHomeBtn.hidden = true;
 }
 
 function showAdvanceButtons() {
   if (currentMode === "practice") {
     nextLevelBtn.hidden = true;
     nextWorldBtn.hidden = true;
+    if (nextTimedBtn) nextTimedBtn.hidden = true;
     practiceAnotherBtn.hidden = false;
+    if (viewCertificateBtn) viewCertificateBtn.hidden = true;
+    if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
     backToMapBtn.hidden = false;
+    if (dailyHomeBtn) dailyHomeBtn.hidden = true;
+    return;
+  }
+
+  if (currentMode === "daily") {
+    nextLevelBtn.hidden = true;
+    nextWorldBtn.hidden = true;
+    if (nextTimedBtn) nextTimedBtn.hidden = true;
+    practiceAnotherBtn.hidden = true;
+    if (viewCertificateBtn) viewCertificateBtn.hidden = true;
+    if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = false;
+    backToMapBtn.hidden = false;
+    if (dailyHomeBtn) dailyHomeBtn.hidden = false;
+    return;
+  }
+
+  if (currentMode === "timed" && timedRun) {
+    nextLevelBtn.hidden = true;
+    nextWorldBtn.hidden = true;
+    practiceAnotherBtn.hidden = true;
+    if (viewCertificateBtn) viewCertificateBtn.hidden = true;
+    const moreLeft = timedRun.round + 1 < timedRun.totalRounds;
+    if (nextTimedBtn) {
+      nextTimedBtn.textContent = moreLeft ? `Next Timed Challenge (${timedRun.round + 2}/${timedRun.totalRounds})` : "Play Timed Sprint Again";
+      nextTimedBtn.hidden = false;
+    }
+    if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = false;
+    backToMapBtn.hidden = false;
+    if (dailyHomeBtn) dailyHomeBtn.hidden = false;
     return;
   }
 
@@ -1137,6 +1289,11 @@ function showAdvanceButtons() {
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   practiceAnotherBtn.hidden = true;
+  if (nextTimedBtn) nextTimedBtn.hidden = true;
+  if (dailyHomeBtn) dailyHomeBtn.hidden = true;
+  if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
+  if (viewCertificateBtn) viewCertificateBtn.hidden = !isAllCampaignCompleted();
+
   if (!isLastLevel) {
     nextLevelBtn.textContent = nextLvl && nextLvl.isBonus ? "Next: Bonus (Fix Error)" : "Next Level";
     nextLevelBtn.hidden = false;
@@ -1225,6 +1382,8 @@ function stopConfetti() {
 
 function openCelebration(world, newlyUnlockedBadges) {
   playSound("playWorldComplete");
+  celebrationWorldIndex = WORLDS.findIndex((w) => w.worldNumber === world.worldNumber);
+  if (celebrationWorldIndex < 0) celebrationWorldIndex = currentWorldIndex;
 
   const worldScore = getWorldScore(world);
   const maxWorldScore = world.levels.length * BASE_LEVEL_POINTS;
@@ -1232,6 +1391,12 @@ function openCelebration(world, newlyUnlockedBadges) {
   const allWorldsDone = WORLDS.every(
     (w) => getWorldCompletedCount(w) >= w.levels.length
   );
+
+  if (allWorldsDone && Extras && !playerProfile.completionDate) {
+    playerProfile.completionDate = Extras.getTodayDateKey();
+    Extras.saveProfile(playerProfile);
+  }
+  updateStartExtrasUI();
 
   celebrationPill.textContent = `World ${world.worldNumber} Complete`;
   celebrationTitle.textContent = `${world.title} Mastered!`;
@@ -1255,6 +1420,10 @@ function openCelebration(world, newlyUnlockedBadges) {
     });
   } else {
     celebrationBadges.hidden = true;
+  }
+
+  if (celebrationCertificateBtn) {
+    celebrationCertificateBtn.hidden = !isAllCampaignCompleted();
   }
 
   if (hasNextWorld && isWorldUnlocked(currentWorldIndex + 1)) {
@@ -1977,6 +2146,7 @@ function applyInteractiveSolution(level) {
 }
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
+  stopTimedQuestionClock();
   currentMode = "campaign";
   currentWorldIndex = worldIndex;
   currentLevelIndex = levelIndex;
@@ -2194,6 +2364,7 @@ function getSelectedPracticeFunction() {
 }
 
 function openPracticeMode() {
+  stopTimedQuestionClock();
   closeCelebration();
   currentMode = "practice";
   practiceLevel = null;
@@ -2358,6 +2529,368 @@ async function handleExplainMistake() {
   }
 }
 
+function stopTimedQuestionClock() {
+  if (timedRun && timedRun.intervalId) {
+    window.clearInterval(timedRun.intervalId);
+    timedRun.intervalId = null;
+  }
+}
+
+function computeTimedSpeedBonus(elapsedSec) {
+  if (solutionShown || hintsUsedCount > 0) return 0;
+  return Math.max(0, Math.round(50 - elapsedSec * 1.5));
+}
+
+function updateTimedClockDisplay() {
+  if (!timedRun || !timedClockEl) return;
+  const elapsedSec = Math.max(0, (Date.now() - timedRun.questionStartMs) / 1000);
+  timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
+  if (timedBonusPreviewEl) {
+    timedBonusPreviewEl.textContent = `+${computeTimedSpeedBonus(elapsedSec)}`;
+  }
+}
+
+function startTimedQuestionClock() {
+  stopTimedQuestionClock();
+  if (!timedRun) return;
+  timedRun.questionStartMs = Date.now();
+  updateTimedClockDisplay();
+  timedRun.intervalId = window.setInterval(updateTimedClockDisplay, 100);
+}
+
+function loadChallengeIntoWorkspace(mode, scenario, badgeText, feedbackText, isBonusPill = false) {
+  stopTimedQuestionClock();
+  closeCelebration();
+  currentMode = mode;
+  practiceLevel = scenario;
+  hintsUsedCount = 0;
+  solutionShown = false;
+  levelFinished = false;
+  lastWrongSubmission = null;
+  lockedCells = new Set(Object.keys(scenario.cells || {}));
+
+  switchScreen(gameScreen);
+  practiceControls.hidden = true;
+
+  taskBadge.classList.toggle("task-pill--bonus", isBonusPill);
+  taskBadge.textContent = badgeText;
+  taskTitle.textContent = scenario.title;
+  taskDescription.textContent = scenario.description;
+  targetCellRef.textContent = scenario.targetCell;
+
+  renderHints();
+  hideMistakeTutor();
+  hideCompletionUI();
+  renderLevelDots();
+  initEngine(scenario);
+  renderInteractiveStage(null);
+  renderAllCells();
+  updateAssistControls();
+
+  const target = parseCellId(scenario.targetCell);
+  selectCell(target.colIndex, target.rowIndex, true);
+  setFeedback(feedbackText);
+}
+
+async function openDailyChallenge() {
+  if (!Extras) return;
+  const todayKey = Extras.getTodayDateKey();
+  const streak = Extras.getEffectiveDailyStreak(dailyState);
+  const alreadyDone = (dailyState.completedDates || []).includes(todayKey);
+
+  let puzzle = dailyState.cachedPuzzles && dailyState.cachedPuzzles[todayKey];
+  if (puzzle) {
+    try {
+      if (puzzle.expectedAnswer === undefined) {
+        puzzle.expectedAnswer = evaluateScenarioWithHyperFormula(puzzle);
+      }
+    } catch {
+      puzzle = null;
+    }
+  }
+
+  if (!puzzle) {
+    const hasHttpBackend =
+      window.location &&
+      (window.location.protocol === "http:" || window.location.protocol === "https:") &&
+      !window.location.hostname.endsWith("github.io");
+
+    if (hasHttpBackend && GeminiClient && typeof GeminiClient.generateDailyChallenge === "function") {
+      try {
+        const candidate = await GeminiClient.generateDailyChallenge(todayKey);
+        const answer = evaluateScenarioWithHyperFormula(candidate);
+        candidate.expectedAnswer = answer;
+        puzzle = candidate;
+      } catch {
+        puzzle = null;
+      }
+    }
+
+    if (!puzzle) {
+      puzzle = Extras.pickDeterministicDailyFallback(todayKey, OFFLINE_BANK);
+      if (puzzle && puzzle.expectedAnswer === undefined) {
+        puzzle.expectedAnswer = evaluateScenarioWithHyperFormula(puzzle);
+      }
+    }
+
+    if (puzzle) {
+      dailyState.cachedPuzzles = { [todayKey]: puzzle };
+      Extras.saveDailyState(dailyState);
+    }
+  }
+
+  if (!puzzle) return;
+
+  const sourceTag = puzzle.source === "gemini" ? "Gemini Verified" : "Engine Verified";
+  const badgeText = `Daily · ${todayKey} · 🔥 ${streak}d`;
+  const promptText = alreadyDone
+    ? `Already completed today (${sourceTag})! Replay anytime — come back tomorrow to extend your streak.`
+    : `Today's ${sourceTag} challenge: enter your formula in ${puzzle.targetCell} and click Submit.`;
+  loadChallengeIntoWorkspace("daily", puzzle, badgeText, promptText, true);
+}
+
+function buildTimedSprintItems(count = 5) {
+  const formulaKeys = Object.keys(OFFLINE_BANK || {}).filter((k) => {
+    const list = OFFLINE_BANK[k];
+    return Array.isArray(list) && list.length > 0 && !list[0].interaction && !list[0].initialFormula;
+  });
+  const pool = [...formulaKeys];
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = [];
+  for (let i = 0; i < count && pool.length > 0; i += 1) {
+    const fn = pool[i % pool.length];
+    const variants = OFFLINE_BANK[fn];
+    const item = variants[Math.floor(Math.random() * variants.length)];
+    picked.push({ ...item, fnName: fn });
+  }
+  return picked;
+}
+
+function loadCurrentTimedRound() {
+  if (!timedRun || timedRun.round >= timedRun.items.length) return;
+  const sc = timedRun.items[timedRun.round];
+  if (sc.expectedAnswer === undefined) {
+    sc.expectedAnswer = evaluateScenarioWithHyperFormula(sc);
+  }
+  const badge = `⚡ Timed · ${timedRun.round + 1}/${timedRun.totalRounds} · ${sc.fnName || "Formula"}`;
+  loadChallengeIntoWorkspace(
+    "timed",
+    sc,
+    badge,
+    `Solve ${sc.targetCell} quickly for up to +50 speed bonus points!`
+  );
+  startTimedQuestionClock();
+}
+
+function startTimedMode() {
+  const items = buildTimedSprintItems(5);
+  if (!items.length) return;
+  timedRun = {
+    round: 0,
+    totalRounds: items.length,
+    completedRounds: 0,
+    items,
+    totalScore: 0,
+    totalTimeSec: 0,
+    streak: 0,
+    questionStartMs: Date.now(),
+    intervalId: null,
+  };
+  loadCurrentTimedRound();
+}
+
+function finishDailyQuestion(isSolution, displayResult) {
+  const level = getCurrentLevel();
+  if (!level || !Extras) return;
+  const todayKey = Extras.getTodayDateKey();
+  const earned = isSolution ? 0 : getPotentialPoints();
+  const outcome = Extras.recordDailyCompletion(dailyState, todayKey, earned);
+  updateStartExtrasUI();
+  renderLevelDots();
+  updateAssistControls();
+
+  const msgPrefix = isSolution
+    ? `Solution: ${level.solution}`
+    : `${level.targetCell} evaluated to ${displayResult}.`;
+  const detail = outcome.alreadySolvedToday
+    ? `${msgPrefix} Today's challenge is already logged (🔥 Daily Streak: ${outcome.streak}d).`
+    : isSolution
+      ? `0 pts awarded. Daily Streak set to ${outcome.streak} day(s).`
+      : `+${earned} pts! 🔥 Daily Streak: ${outcome.streak} day(s)!`;
+
+  if (isSolution) {
+    setFeedback(`Solution: ${level.solution}`, "info", detail);
+  } else {
+    playSound("playSuccess");
+    setFeedback("Daily Challenge Complete!", "success", detail);
+  }
+  if (level.explanation) showExplanation(level.explanation);
+  showAdvanceButtons();
+}
+
+function finishTimedQuestion(isSolution, displayResult) {
+  if (!timedRun) return;
+  stopTimedQuestionClock();
+  const level = getCurrentLevel();
+  const elapsedSec = Math.max(0.1, Number(((Date.now() - timedRun.questionStartMs) / 1000).toFixed(1)));
+  if (timedClockEl) timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
+
+  let earned = 0;
+  let speedBonus = 0;
+  if (!isSolution) {
+    speedBonus = computeTimedSpeedBonus(elapsedSec);
+    earned = getPotentialPoints() + speedBonus;
+    timedRun.streak += 1;
+  } else {
+    timedRun.streak = 0;
+  }
+
+  timedRun.totalScore += earned;
+  timedRun.totalTimeSec = Number((timedRun.totalTimeSec + elapsedSec).toFixed(1));
+  timedRun.completedRounds += 1;
+  if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = isSolution ? "+0" : `+${speedBonus}`;
+
+  updateAssistControls();
+
+  const isSprintOver = timedRun.round + 1 >= timedRun.totalRounds;
+  if (isSprintOver && Extras) {
+    Extras.addTimedLeaderboardEntry({
+      name: playerProfile.playerName,
+      score: timedRun.totalScore,
+      timeSec: timedRun.totalTimeSec,
+      streak: timedRun.streak,
+    });
+  }
+
+  const baseNote = isSolution
+    ? `0 pts awarded (${elapsedSec.toFixed(1)}s).`
+    : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} base + ${speedBonus} speed = +${earned} pts).`;
+  const summaryNote = isSprintOver
+    ? `${baseNote} Sprint Complete! Total: ${timedRun.totalScore} pts in ${timedRun.totalTimeSec.toFixed(1)}s — saved to Leaderboard!`
+    : baseNote;
+
+  if (isSolution) {
+    setFeedback(`Solution: ${level.solution}`, "info", summaryNote);
+  } else {
+    playSound(isSprintOver ? "playWorldComplete" : "playSuccess");
+    setFeedback(isSprintOver ? "Timed Sprint Complete!" : "Correct!", "success", summaryNote);
+  }
+  if (level && level.explanation) showExplanation(level.explanation);
+  showAdvanceButtons();
+}
+
+function renderLeaderboardTable() {
+  if (!leaderboardBody || !Extras) return;
+  const rows = Extras.getCombinedLeaderboard(
+    leaderboardFilter,
+    playerProfile.playerName,
+    getTotalScore(),
+    gameState.bestStreak
+  );
+  leaderboardBody.innerHTML = "";
+  rows.forEach((entry, idx) => {
+    const tr = document.createElement("tr");
+    if (entry.isUser) tr.className = "lb-row--you";
+
+    const tdRank = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "lb-rank-badge";
+    badge.textContent = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : String(idx + 1);
+    tdRank.appendChild(badge);
+
+    const tdName = document.createElement("td");
+    tdName.textContent = entry.isUser ? `${entry.name} (You)` : entry.name;
+
+    const tdMode = document.createElement("td");
+    const modePill = document.createElement("span");
+    modePill.className = `lb-mode-pill ${entry.mode === "Timed Mode" ? "lb-mode-pill--timed" : "lb-mode-pill--campaign"}`;
+    modePill.textContent = entry.mode;
+    tdMode.appendChild(modePill);
+
+    const tdTime = document.createElement("td");
+    tdTime.textContent = typeof entry.timeSec === "number" ? `${entry.timeSec.toFixed(1)}s` : "—";
+
+    const tdStreak = document.createElement("td");
+    tdStreak.textContent = `🔥 ${entry.streak || 0}`;
+
+    const tdScore = document.createElement("td");
+    tdScore.textContent = `${entry.score} pts`;
+
+    tr.append(tdRank, tdName, tdMode, tdTime, tdStreak, tdScore);
+    leaderboardBody.appendChild(tr);
+  });
+}
+
+function openLeaderboardScreen(defaultFilter = leaderboardFilter) {
+  closeCelebration();
+  leaderboardFilter = defaultFilter;
+  if (playerNameInput) playerNameInput.value = playerProfile.playerName;
+  leaderboardTabs.forEach((btn) => {
+    const active = btn.dataset.lbFilter === leaderboardFilter;
+    btn.classList.toggle("btn--primary", active);
+    btn.classList.toggle("btn--ghost", !active);
+  });
+  renderLeaderboardTable();
+  switchScreen(leaderboardScreen);
+}
+
+function redrawScoreCard() {
+  if (!Extras || !scorecardCanvas) return;
+  const world = WORLDS[celebrationWorldIndex] || getCurrentWorld();
+  const earnedBadges = BADGES.filter((b) => gameState.unlockedBadges.has(b.id));
+  Extras.drawScoreCardCanvas(scorecardCanvas, {
+    worldNumber: world.worldNumber,
+    worldTitle: world.title,
+    playerName: playerProfile.playerName,
+    worldScore: getWorldScore(world),
+    worldMaxScore: world.levels.length * BASE_LEVEL_POINTS,
+    streak: gameState.currentStreak,
+    totalScore: getTotalScore(),
+    badges: earnedBadges,
+    date: Extras.getTodayDateKey(),
+  });
+}
+
+function openScoreCardModal() {
+  if (!scorecardOverlay) return;
+  if (scorecardNameInput) scorecardNameInput.value = playerProfile.playerName;
+  if (scorecardStatus) scorecardStatus.textContent = "";
+  redrawScoreCard();
+  scorecardOverlay.hidden = false;
+}
+
+function redrawCertificate() {
+  if (!Extras || !certificateCanvas) return;
+  const maxScore = getTotalLevelCount() * BASE_LEVEL_POINTS;
+  const totalScore = getTotalScore();
+  Extras.drawCertificateCanvas(certificateCanvas, {
+    playerName: playerProfile.playerName,
+    jobTitle: Extras.getJobTitleForScore(totalScore, maxScore),
+    completionDate: playerProfile.completionDate || Extras.getTodayDateKey(),
+    totalScore,
+    maxScore,
+    totalLevels: getTotalLevelCount(),
+    worldCount: WORLDS.length,
+    bestStreak: gameState.bestStreak,
+    badgeCount: gameState.unlockedBadges.size,
+  });
+}
+
+function openCertificateModal() {
+  if (!certificateOverlay || !Extras) return;
+  if (!playerProfile.completionDate && isAllCampaignCompleted()) {
+    playerProfile.completionDate = Extras.getTodayDateKey();
+    Extras.saveProfile(playerProfile);
+  }
+  if (certificateNameInput) certificateNameInput.value = playerProfile.playerName;
+  if (certificateStatus) certificateStatus.textContent = "";
+  redrawCertificate();
+  certificateOverlay.hidden = false;
+}
+
 function openWorldMap() {
   closeCelebration();
   renderWorldMap();
@@ -2370,7 +2903,216 @@ function openWorldLevel(worldIndex, levelIndex) {
   loadLevel(worldIndex, levelIndex, true, true);
 }
 
-playBtn.addEventListener("click", () => {
+  if (dailyChallengeBtn) {
+    dailyChallengeBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openDailyChallenge();
+    });
+  }
+  if (startTimedBtn) {
+    startTimedBtn.addEventListener("click", () => {
+      playSound("playClick");
+      startTimedMode();
+    });
+  }
+  if (startLeaderboardBtn) {
+    startLeaderboardBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openLeaderboardScreen("all");
+    });
+  }
+  if (startCertificateBtn) {
+    startCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openCertificateModal();
+    });
+  }
+  if (mapCertificateBtn) {
+    mapCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openCertificateModal();
+    });
+  }
+  if (mapDailyBtn) {
+    mapDailyBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openDailyChallenge();
+    });
+  }
+  if (mapTimedBtn) {
+    mapTimedBtn.addEventListener("click", () => {
+      playSound("playClick");
+      startTimedMode();
+    });
+  }
+  if (mapLeaderboardBtn) {
+    mapLeaderboardBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openLeaderboardScreen("all");
+    });
+  }
+  if (nextTimedBtn) {
+    nextTimedBtn.addEventListener("click", () => {
+      if (!levelFinished || !timedRun) return;
+      playSound("playClick");
+      if (timedRun.round + 1 < timedRun.totalRounds) {
+        timedRun.round += 1;
+        loadCurrentTimedRound();
+      } else {
+        startTimedMode();
+      }
+    });
+  }
+  if (viewLeaderboardBtn) {
+    viewLeaderboardBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openLeaderboardScreen(currentMode === "timed" ? "timed" : "all");
+    });
+  }
+  if (viewCertificateBtn) {
+    viewCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openCertificateModal();
+    });
+  }
+  if (dailyHomeBtn) {
+    dailyHomeBtn.addEventListener("click", () => {
+      playSound("playClick");
+      switchScreen(startScreen);
+    });
+  }
+  if (lbTimedBtn) {
+    lbTimedBtn.addEventListener("click", () => {
+      playSound("playClick");
+      startTimedMode();
+    });
+  }
+  if (lbMapBtn) {
+    lbMapBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openWorldMap();
+    });
+  }
+  if (lbHomeBtn) {
+    lbHomeBtn.addEventListener("click", () => {
+      playSound("playClick");
+      switchScreen(startScreen);
+    });
+  }
+  leaderboardTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("playClick");
+      leaderboardFilter = btn.dataset.lbFilter || "all";
+      leaderboardTabs.forEach((t) => {
+        const active = t.dataset.lbFilter === leaderboardFilter;
+        t.classList.toggle("btn--primary", active);
+        t.classList.toggle("btn--ghost", !active);
+      });
+      renderLeaderboardTable();
+    });
+  });
+  const syncPlayerName = (val) => {
+    playerProfile.playerName = String(val || "").trim() || "Excel Explorer";
+    if (Extras) Extras.saveProfile(playerProfile);
+  };
+  if (playerNameInput) {
+    playerNameInput.addEventListener("input", () => {
+      syncPlayerName(playerNameInput.value);
+      renderLeaderboardTable();
+    });
+  }
+  if (celebrationScorecardBtn) {
+    celebrationScorecardBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openScoreCardModal();
+    });
+  }
+  if (celebrationCertificateBtn) {
+    celebrationCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      closeCelebration();
+      openCertificateModal();
+    });
+  }
+  if (scorecardNameInput) {
+    scorecardNameInput.addEventListener("input", () => {
+      syncPlayerName(scorecardNameInput.value);
+      redrawScoreCard();
+    });
+  }
+  if (scorecardDownloadBtn) {
+    scorecardDownloadBtn.addEventListener("click", () => {
+      if (!Extras) return;
+      playSound("playClick");
+      const w = WORLDS[celebrationWorldIndex] || getCurrentWorld();
+      Extras.downloadCanvasPng(scorecardCanvas, `formula-quest-world-${w.worldNumber}-scorecard.png`);
+      if (scorecardStatus) scorecardStatus.textContent = "Score Card PNG downloaded!";
+    });
+  }
+  if (scorecardShareBtn) {
+    scorecardShareBtn.addEventListener("click", () => {
+      if (!Extras) return;
+      playSound("playClick");
+      const w = WORLDS[celebrationWorldIndex] || getCurrentWorld();
+      Extras.shareCanvasImage(
+        scorecardCanvas,
+        `formula-quest-world-${w.worldNumber}-scorecard.png`,
+        `Formula Quest · World ${w.worldNumber} Score Card`,
+        `I mastered World ${w.worldNumber} (${w.title}) in Formula Quest with ${getTotalScore()} total pts!`,
+        scorecardStatus
+      );
+    });
+  }
+  if (scorecardCloseBtn) {
+    scorecardCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      scorecardOverlay.hidden = true;
+    });
+  }
+  if (certificateNameInput) {
+    certificateNameInput.addEventListener("input", () => {
+      syncPlayerName(certificateNameInput.value);
+      redrawCertificate();
+    });
+  }
+  if (certificateDownloadPngBtn) {
+    certificateDownloadPngBtn.addEventListener("click", () => {
+      if (!Extras) return;
+      playSound("playClick");
+      Extras.downloadCanvasPng(certificateCanvas, "formula-quest-certificate.png");
+      if (certificateStatus) certificateStatus.textContent = "Certificate PNG downloaded!";
+    });
+  }
+  if (certificateDownloadPdfBtn) {
+    certificateDownloadPdfBtn.addEventListener("click", () => {
+      if (!Extras) return;
+      playSound("playClick");
+      Extras.printCertificatePdf(certificateCanvas, certificateStatus);
+    });
+  }
+  if (certificateShareBtn) {
+    certificateShareBtn.addEventListener("click", () => {
+      if (!Extras) return;
+      playSound("playClick");
+      const maxScore = getTotalLevelCount() * BASE_LEVEL_POINTS;
+      const title = Extras.getJobTitleForScore(getTotalScore(), maxScore);
+      Extras.shareCanvasImage(
+        certificateCanvas,
+        "formula-quest-certificate.png",
+        "Formula Quest Completion Certificate",
+        `I completed all 8 Worlds of Formula Quest and earned the title "${title}"!`,
+        certificateStatus
+      );
+    });
+  }
+  if (certificateCloseBtn) {
+    certificateCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      certificateOverlay.hidden = true;
+    });
+  }
+
+  playBtn.addEventListener("click", () => {
   playSound("playClick");
   openWorldMap();
 });
@@ -2519,6 +3261,16 @@ showSolutionBtn.addEventListener("click", () => {
     const target = parseCellId(level.targetCell);
     setCellEngineValue(target.colIndex, target.rowIndex, level.solution);
     selectCell(target.colIndex, target.rowIndex, false);
+  }
+
+  if (currentMode === "daily") {
+    finishDailyQuestion(true, formatCellValue(level.expectedAnswer));
+    return;
+  }
+
+  if (currentMode === "timed") {
+    finishTimedQuestion(true, formatCellValue(level.expectedAnswer));
+    return;
   }
 
   if (currentMode === "practice") {
@@ -2722,6 +3474,16 @@ formulaForm.addEventListener("submit", (event) => {
     lastWrongSubmission = null;
     hideMistakeTutor();
 
+    if (currentMode === "daily") {
+      finishDailyQuestion(false, evalResult.actualDisplay);
+      return;
+    }
+
+    if (currentMode === "timed") {
+      finishTimedQuestion(false, evalResult.actualDisplay);
+      return;
+    }
+
     if (currentMode === "practice") {
       playSound("playSuccess");
       practiceSolvedCount += 1;
@@ -2810,6 +3572,16 @@ formulaForm.addEventListener("submit", (event) => {
       level.isDateCellTarget && typeof targetResult === "number"
         ? excelSerialToISODate(targetResult)
         : formatCellValue(targetResult);
+
+    if (currentMode === "daily") {
+      finishDailyQuestion(false, displayResult);
+      return;
+    }
+
+    if (currentMode === "timed") {
+      finishTimedQuestion(false, displayResult);
+      return;
+    }
 
     if (currentMode === "practice") {
       playSound("playSuccess");

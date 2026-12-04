@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Quest</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -37,8 +37,22 @@
         <button id="resume-btn" class="btn btn--ghost btn--resume" type="button" hidden>
           Resume
         </button>
-        <button id="start-practice-btn" class="btn btn--secondary btn--resume" type="button">
+        <button id="daily-challenge-btn" class="btn btn--secondary btn--resume" type="button">
+          📅 Daily Challenge <span id="daily-streak-pill" class="daily-pill">🔥 0</span>
+        </button>
+        <button id="start-practice-btn" class="btn btn--ghost btn--resume" type="button">
           Practice Mode
+        </button>
+        <div class="start-actions__row">
+          <button id="start-timed-btn" class="btn btn--ghost" type="button">
+            ⚡ Timed Mode
+          </button>
+          <button id="start-leaderboard-btn" class="btn btn--ghost" type="button">
+            🏆 Leaderboard
+          </button>
+        </div>
+        <button id="start-certificate-btn" class="btn btn--secondary btn--resume" type="button" hidden>
+          🎓 View Certificate
         </button>
         <button id="how-to-play-btn" class="btn btn--ghost btn--resume" type="button">
           How to Play
@@ -171,6 +185,18 @@
           <span id="map-total-score" class="hud-score__value">0</span>
         </div>
 
+        <button id="map-certificate-btn" class="btn btn--secondary" type="button" hidden>
+          🎓 Certificate
+        </button>
+        <button id="map-daily-btn" class="btn btn--ghost" type="button">
+          📅 Daily
+        </button>
+        <button id="map-timed-btn" class="btn btn--ghost" type="button">
+          ⚡ Timed
+        </button>
+        <button id="map-leaderboard-btn" class="btn btn--ghost" type="button">
+          🏆 Leaderboard
+        </button>
         <button id="map-practice-btn" class="btn btn--secondary" type="button">
           Practice Mode
         </button>
@@ -243,6 +269,12 @@
           <span class="hud-streak__icon" aria-hidden="true">🔥</span>
           <span class="hud-streak__label">Streak</span>
           <span id="topbar-streak" class="hud-streak__value">0</span>
+        </div>
+
+        <div id="hud-timer-box" class="hud-timer" aria-live="off" hidden title="Elapsed time & speed bonus">
+          <span aria-hidden="true">⏱️</span>
+          <span id="timed-clock" class="hud-timer__value">0.0s</span>
+          <span id="timed-bonus-preview" class="hud-timer__bonus">+50</span>
         </div>
 
         <div id="hud-score-box" class="hud-score" aria-live="polite">
@@ -455,15 +487,87 @@
             <button id="next-world-btn" class="btn btn--primary btn--full" type="button" hidden>
               Continue to Next World
             </button>
+            <button id="next-timed-btn" class="btn btn--primary btn--full" type="button" hidden>
+              Next Timed Challenge
+            </button>
             <button id="practice-another-btn" class="btn btn--primary btn--full" type="button" hidden>
               Generate Another Scenario
+            </button>
+            <button id="view-certificate-btn" class="btn btn--secondary btn--full" type="button" hidden>
+              🎓 View Completion Certificate
+            </button>
+            <button id="view-leaderboard-btn" class="btn btn--secondary btn--full" type="button" hidden>
+              🏆 View Leaderboard
             </button>
             <button id="back-to-map-btn" class="btn btn--ghost btn--full" type="button" hidden>
               Back to World Map
             </button>
+            <button id="daily-home-btn" class="btn btn--ghost btn--full" type="button" hidden>
+              Back to Home
+            </button>
           </div>
         </div>
       </aside>
+    </main>
+  </div>
+
+  <!-- Leaderboard Screen -->
+  <div id="leaderboard-screen" class="screen" aria-label="Leaderboard" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <span class="topbar__logo" aria-hidden="true">fx</span>
+        <span class="topbar__title">Formula Quest</span>
+        <span class="topbar__world">Leaderboard</span>
+      </div>
+      <div class="topbar__hud">
+        <button id="lb-timed-btn" class="btn btn--primary" type="button">
+          ⚡ Play Timed Mode
+        </button>
+        <button id="lb-map-btn" class="btn btn--ghost" type="button">
+          World Map
+        </button>
+        <button id="lb-home-btn" class="btn btn--ghost" type="button">
+          Home
+        </button>
+      </div>
+    </header>
+
+    <main class="leaderboard-container">
+      <div class="map-header">
+        <h1 class="map-title">🏆 Top Scores &amp; Timed Sprint Leaderboard</h1>
+        <p class="map-subtitle">
+          Beat the clock in Timed Mode (up to +50 speed bonus per challenge) or climb the ranks across all 8 campaign worlds.
+        </p>
+      </div>
+
+      <div class="leaderboard-toolbar">
+        <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard Filter">
+          <button type="button" class="btn btn--primary leaderboard-tab" data-lb-filter="all">All Scores</button>
+          <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="timed">Timed Mode</button>
+          <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="campaign">Campaign</button>
+        </div>
+
+        <label class="leaderboard-name-wrap">
+          <span class="practice-label">Your Player Name</span>
+          <input id="player-name-input" class="practice-input" type="text" maxlength="28" placeholder="Excel Explorer" />
+        </label>
+      </div>
+
+      <div class="leaderboard-card">
+        <table class="leaderboard-table" aria-label="Top Scores Table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Mode</th>
+              <th>Time</th>
+              <th>Streak</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
     </main>
   </div>
 
@@ -497,6 +601,12 @@
       <div id="celebration-badges" class="celebration-badges" hidden></div>
 
       <div class="celebration-actions">
+        <button id="celebration-certificate-btn" class="btn btn--secondary btn--full" type="button" hidden>
+          🎓 View Final Certificate
+        </button>
+        <button id="celebration-scorecard-btn" class="btn btn--secondary btn--full" type="button">
+          📸 Share / Download Score Card
+        </button>
         <button id="celebration-next-world-btn" class="btn btn--primary btn--full" type="button" hidden>
           Continue to Next World
         </button>
@@ -510,11 +620,56 @@
     </div>
   </div>
 
+  <!-- Score Card Modal -->
+  <div id="scorecard-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="scorecard-title" hidden>
+    <div class="celebration-card celebration-card--wide">
+      <h2 id="scorecard-title" class="celebration-title">Share Your Score Card</h2>
+      <label class="card-name-field">
+        <span class="practice-label">Name on Score Card</span>
+        <input id="scorecard-name-input" class="practice-input" type="text" maxlength="28" placeholder="Excel Explorer" />
+      </label>
+      <div class="canvas-preview-wrap">
+        <canvas id="scorecard-canvas" width="1080" height="620" class="card-preview-canvas"></canvas>
+      </div>
+      <div id="scorecard-status" class="share-status" aria-live="polite"></div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="scorecard-download-btn" class="btn btn--primary" type="button">Download PNG</button>
+        <button id="scorecard-share-btn" class="btn btn--secondary" type="button">Share</button>
+        <button id="scorecard-close-btn" class="btn btn--ghost" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Certificate Modal -->
+  <div id="certificate-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="certificate-title" hidden>
+    <div class="celebration-card celebration-card--wide">
+      <h2 id="certificate-title" class="celebration-title">🎓 Certificate of Mastery</h2>
+      <p id="certificate-subtitle" class="celebration-subtitle">
+        You completed all 8 Worlds (48 Levels) of Formula Quest!
+      </p>
+      <label class="card-name-field">
+        <span class="practice-label">Recipient Name</span>
+        <input id="certificate-name-input" class="practice-input" type="text" maxlength="32" placeholder="Excel Explorer" />
+      </label>
+      <div class="canvas-preview-wrap">
+        <canvas id="certificate-canvas" width="1200" height="850" class="card-preview-canvas"></canvas>
+      </div>
+      <div id="certificate-status" class="share-status" aria-live="polite"></div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="certificate-download-png-btn" class="btn btn--primary" type="button">Download PNG</button>
+        <button id="certificate-download-pdf-btn" class="btn btn--secondary" type="button">Save / Print PDF</button>
+        <button id="certificate-share-btn" class="btn btn--secondary" type="button">Share</button>
+        <button id="certificate-close-btn" class="btn btn--ghost" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script src="vendor/hyperformula.full.min.js"></script>
   <script src="levels.js?v=4"></script>
   <script src="offlineScenarios.js?v=5"></script>
-  <script src="gemini.js?v=4"></script>
+  <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=4"></script>
-  <script src="app.js?v=6"></script>
+  <script src="extras.js?v=1"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
