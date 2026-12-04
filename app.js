@@ -1338,6 +1338,17 @@ function openPracticeMode() {
   switchScreen(gameScreen);
   practiceControls.hidden = false;
 
+  if (practiceFnSelect.value !== "__CUSTOM__") {
+    const initialScenario = pickOfflineScenario(getSelectedPracticeFunction());
+    if (initialScenario) {
+      if (initialScenario.expectedAnswer === undefined) {
+        initialScenario.expectedAnswer = evaluateScenarioWithHyperFormula(initialScenario);
+      }
+      loadPracticeScenario(initialScenario);
+      return;
+    }
+  }
+
   taskBadge.textContent = "Practice Mode · Offline";
   taskTitle.textContent = "Pick an Excel Function";
   taskDescription.textContent =
@@ -1564,6 +1575,8 @@ practiceFnSelect.addEventListener("change", () => {
   practiceCustomRow.hidden = practiceFnSelect.value !== "__CUSTOM__";
   if (!practiceCustomRow.hidden) {
     practiceCustomFn.focus();
+  } else {
+    handleGeneratePracticeScenario();
   }
 });
 
