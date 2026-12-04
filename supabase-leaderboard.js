@@ -130,13 +130,20 @@
     const cleanEmail = String(email || "").trim();
     if (!cleanEmail) return { ok: false, message: "Enter your email address first." };
     try {
+      const redirectTo =
+        global.location && /^https?:$/i.test(global.location.protocol)
+          ? `${global.location.origin}/reset-password`
+          : undefined;
+      const body = redirectTo
+        ? { email: cleanEmail, redirect_to: redirectTo }
+        : { email: cleanEmail };
       const res = await fetch(`${baseUrl()}/auth/v1/recover`, {
         method: "POST",
         headers: {
           apikey: SUPABASE_ANON_KEY,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -146,6 +153,173 @@
     } catch {
       return { ok: false, message: "Network error sending reset email." };
     }
+  }
+
+  async function fetchUser(accessToken) {
+    if (!isConfigured() || !accessToken) return null;
+    try {
+      const res = await fetch(`${baseUrl()}/auth/v1/user`, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      if (!res.ok) return null;
+      const user = await res.json().catch(() => null);
+      return user && user.id ? user : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function updatePassword(newPassword, overrideToken, overrideRefreshToken) {
+    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
+    const password = String(newPassword || "");
+    if (password.length < 6) {
+      return { ok: false, message: "Password must be at least 6 characters long." };
+    }
+    const token = overrideToken || (session && session.access_token);
+    if (!token) {
+      return {
+        ok: false,
+        needsNewLink: true,
+        message: "Reset session missing or expired. Please request a new reset link.",
+      };
+    }
+    try {
+      const res = await fetch(`${baseUrl()}/auth/v1/user`, {
+        method: "PUT",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          ok: false,
+          needsNewLink: res.status === 401 || res.status === 403,
+          message: data.msg || data.error_description || data.error || "Could not update password.",
+        };
+      }
+      if (data && data.id) {
+        saveSession({
+          access_token: token,
+          refresh_token: overrideRefreshToken || (session && session.refresh_token) || null,
+          user: data,
+        });
+      }
+      return {
+        ok: true,
+        user: data,
+        message: "Password updated! You are now signed in.",
+      };
+    } catch {
+      return { ok: false, message: "Network error updating password." };
+    }
+  }
+
+  async function consumeAuthCallbackFromUrl() {
+    if (!isConfigured() || !global.location) return null;
+    const rawHash = global.location.hash ? global.location.hash.replace(/^#/, "") : "";
+    const rawSearch = global.location.search ? global.location.search.replace(/^\?/, "") : "";
+    const hashParams = new URLSearchParams(rawHash);
+    const searchParams = new URLSearchParams(rawSearch);
+
+    const errDesc =
+      hashParams.get("error_description") ||
+      searchParams.get("error_description") ||
+      hashParams.get("error") ||
+      searchParams.get("error");
+    const type = hashParams.get("type") || searchParams.get("type") || "";
+
+    const cleanUrl = () => {
+      try {
+        if (global.history && typeof global.history.replaceState === "function") {
+          const pathOnly = global.location.pathname || "/";
+          global.history.replaceState(null, "", pathOnly);
+        }
+      } catch {
+        // Ignore history errors
+      }
+    };
+
+    if (errDesc) {
+      cleanUrl();
+      const readable = String(errDesc).replace(/\+/g, " ");
+      const isRecoveryErr =
+        type === "recovery" ||
+        (global.location.pathname && global.location.pathname.indexOf("reset-password") !== -1);
+      return {
+        kind: isRecoveryErr ? "recovery_error" : "auth_error",
+        message: `${readable}. Please request a new password reset link.`,
+      };
+    }
+
+    let accessToken = hashParams.get("access_token") || "";
+    let refreshToken = hashParams.get("refresh_token") || null;
+    let verifiedUser = null;
+
+    const tokenHash = searchParams.get("token_hash") || searchParams.get("token") || "";
+    if (!accessToken && tokenHash && type) {
+      try {
+        const res = await fetch(`${baseUrl()}/auth/v1/verify`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ token_hash: tokenHash, type }),
+        });
+        const data = await res.json().catch(() => ({}));
+        cleanUrl();
+        if (!res.ok || !data.access_token) {
+          return {
+            kind: type === "recovery" ? "recovery_error" : "auth_error",
+            message:
+              (data && (data.msg || data.error_description || data.error)) ||
+              "This link is invalid or has expired. Please request a new one.",
+          };
+        }
+        accessToken = data.access_token;
+        refreshToken = data.refresh_token || null;
+        verifiedUser = data.user || null;
+      } catch {
+        cleanUrl();
+        return {
+          kind: type === "recovery" ? "recovery_error" : "auth_error",
+          message: "Network error verifying your email link.",
+        };
+      }
+    }
+
+    if (!accessToken) return null;
+
+    cleanUrl();
+    const user = verifiedUser || (await fetchUser(accessToken));
+    if (!user) {
+      return {
+        kind: type === "recovery" ? "recovery_error" : "auth_error",
+        message: "This link is invalid or has expired. Please request a new one.",
+      };
+    }
+
+    if (type !== "recovery") {
+      saveSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        user,
+      });
+    }
+
+    return {
+      kind: type || "auth",
+      user,
+      accessToken,
+      refreshToken,
+    };
   }
 
   async function signOut() {
@@ -264,6 +438,8 @@
     signUp,
     signIn,
     resetPassword,
+    updatePassword,
+    consumeAuthCallbackFromUrl,
     signOut,
     saveCloudProgress,
     loadCloudProgress,

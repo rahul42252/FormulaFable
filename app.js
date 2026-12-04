@@ -4301,7 +4301,24 @@ function initPlayerAuthUI() {
   const authForgotBtn = document.getElementById("auth-forgot-btn");
   const authCloseBtn = document.getElementById("auth-close-btn");
 
+  const resetOverlay = document.getElementById("reset-password-overlay");
+  const resetPwSubtitle = document.getElementById("reset-pw-subtitle");
+  const resetPwForm = document.getElementById("reset-pw-form");
+  const resetPwInput = document.getElementById("reset-pw-input");
+  const resetPwConfirmInput = document.getElementById("reset-pw-confirm-input");
+  const resetPwStatus = document.getElementById("reset-pw-status");
+  const resetPwSubmitBtn = document.getElementById("reset-pw-submit-btn");
+  const resetPwCancelBtn = document.getElementById("reset-pw-cancel-btn");
+
+  const resetReqForm = document.getElementById("reset-request-form");
+  const resetReqEmailInput = document.getElementById("reset-request-email-input");
+  const resetReqStatus = document.getElementById("reset-request-status");
+  const resetReqSubmitBtn = document.getElementById("reset-request-submit-btn");
+  const resetReqBackBtn = document.getElementById("reset-request-back-btn");
+
   let authMode = "login";
+  let recoveryAccessToken = null;
+  let recoveryRefreshToken = null;
 
   function syncAuthHeader() {
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -4338,11 +4355,78 @@ function initPlayerAuthUI() {
     if (authStatus) authStatus.hidden = true;
   }
 
+  function cleanResetPathname() {
+    try {
+      if (
+        window.history &&
+        typeof window.history.replaceState === "function" &&
+        window.location &&
+        (window.location.pathname === "/reset-password" || window.location.pathname === "/reset-password.html")
+      ) {
+        window.history.replaceState(null, "", "/");
+      }
+    } catch {
+      // Ignore history errors
+    }
+  }
+
+  function showResetModal(mode, options = {}) {
+    if (!resetOverlay) return;
+    if (authOverlay) authOverlay.hidden = true;
+    const isUpdate = mode === "update";
+
+    if (resetPwForm) resetPwForm.hidden = !isUpdate;
+    if (resetReqForm) resetReqForm.hidden = isUpdate;
+
+    if (resetPwSubtitle) {
+      resetPwSubtitle.textContent =
+        options.subtitle ||
+        (isUpdate
+          ? "Enter a new password for your Formula Fable account."
+          : "Enter your account email and we will send you a password reset link.");
+    }
+
+    if (isUpdate) {
+      if (resetPwInput) resetPwInput.value = "";
+      if (resetPwConfirmInput) resetPwConfirmInput.value = "";
+      if (resetPwSubmitBtn) resetPwSubmitBtn.disabled = false;
+      if (resetPwStatus) {
+        if (options.message) {
+          resetPwStatus.textContent = options.message;
+          resetPwStatus.hidden = false;
+          resetPwStatus.style.color = options.isOk ? "var(--excel-green-dark)" : "var(--error-red)";
+        } else {
+          resetPwStatus.hidden = true;
+        }
+      }
+    } else {
+      if (resetReqEmailInput && typeof options.email === "string") {
+        resetReqEmailInput.value = options.email;
+      }
+      if (resetReqSubmitBtn) resetReqSubmitBtn.disabled = false;
+      if (resetReqStatus) {
+        if (options.message) {
+          resetReqStatus.textContent = options.message;
+          resetReqStatus.hidden = false;
+          resetReqStatus.style.color = options.isOk ? "var(--excel-green-dark)" : "var(--error-red)";
+        } else {
+          resetReqStatus.hidden = true;
+        }
+      }
+    }
+
+    resetOverlay.hidden = false;
+  }
+
   if (authForgotBtn) {
     authForgotBtn.addEventListener("click", async () => {
       if (!CloudLB || !CloudLB.resetPassword) return;
       playSound("playClick");
       const email = authEmailInput ? authEmailInput.value.trim() : "";
+      if (!email) {
+        showResetModal("request", { email: "" });
+        return;
+      }
       authForgotBtn.disabled = true;
       const res = await CloudLB.resetPassword(email);
       authForgotBtn.disabled = false;
@@ -4351,6 +4435,105 @@ function initPlayerAuthUI() {
         authStatus.hidden = false;
         authStatus.style.color = res.ok ? "var(--excel-green-dark)" : "var(--error-red)";
       }
+    });
+  }
+
+  if (resetPwCancelBtn) {
+    resetPwCancelBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (resetOverlay) resetOverlay.hidden = true;
+      cleanResetPathname();
+    });
+  }
+
+  if (resetReqBackBtn) {
+    resetReqBackBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (resetOverlay) resetOverlay.hidden = true;
+      cleanResetPathname();
+      setAuthMode("login");
+      if (authOverlay) authOverlay.hidden = false;
+    });
+  }
+
+  if (resetReqForm) {
+    resetReqForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!CloudLB || !CloudLB.resetPassword) return;
+      const email = resetReqEmailInput ? resetReqEmailInput.value.trim() : "";
+      if (resetReqSubmitBtn) resetReqSubmitBtn.disabled = true;
+      if (resetReqStatus) resetReqStatus.hidden = true;
+      const res = await CloudLB.resetPassword(email);
+      if (resetReqSubmitBtn) resetReqSubmitBtn.disabled = false;
+      if (resetReqStatus) {
+        resetReqStatus.textContent = res.message;
+        resetReqStatus.hidden = false;
+        resetReqStatus.style.color = res.ok ? "var(--excel-green-dark)" : "var(--error-red)";
+      }
+    });
+  }
+
+  if (resetPwForm) {
+    resetPwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!CloudLB || !CloudLB.updatePassword) return;
+      const newPw = resetPwInput ? resetPwInput.value : "";
+      const confirmPw = resetPwConfirmInput ? resetPwConfirmInput.value : "";
+
+      if (newPw.length < 6) {
+        if (resetPwStatus) {
+          resetPwStatus.textContent = "Password must be at least 6 characters long.";
+          resetPwStatus.hidden = false;
+          resetPwStatus.style.color = "var(--error-red)";
+        }
+        return;
+      }
+
+      if (newPw !== confirmPw) {
+        if (resetPwStatus) {
+          resetPwStatus.textContent = "Passwords do not match. Please re-enter them.";
+          resetPwStatus.hidden = false;
+          resetPwStatus.style.color = "var(--error-red)";
+        }
+        return;
+      }
+
+      if (resetPwSubmitBtn) resetPwSubmitBtn.disabled = true;
+      if (resetPwStatus) resetPwStatus.hidden = true;
+
+      const res = await CloudLB.updatePassword(newPw, recoveryAccessToken, recoveryRefreshToken);
+      if (resetPwSubmitBtn) resetPwSubmitBtn.disabled = false;
+
+      if (!res.ok) {
+        if (res.needsNewLink) {
+          recoveryAccessToken = null;
+          recoveryRefreshToken = null;
+          showResetModal("request", {
+            message: res.message || "Reset link expired. Please request a new reset email.",
+            isOk: false,
+          });
+          return;
+        }
+        if (resetPwStatus) {
+          resetPwStatus.textContent = res.message || "Could not update password.";
+          resetPwStatus.hidden = false;
+          resetPwStatus.style.color = "var(--error-red)";
+        }
+        return;
+      }
+
+      recoveryAccessToken = null;
+      recoveryRefreshToken = null;
+      if (resetPwStatus) {
+        resetPwStatus.textContent = res.message || "Password updated! Signing you in...";
+        resetPwStatus.hidden = false;
+        resetPwStatus.style.color = "var(--excel-green-dark)";
+      }
+      await applyCloudProgress();
+      cleanResetPathname();
+      window.setTimeout(() => {
+        if (resetOverlay) resetOverlay.hidden = true;
+      }, 1200);
     });
   }
 
@@ -4533,9 +4716,62 @@ function initPlayerAuthUI() {
   }
 
   syncAuthHeader();
-  if (CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser()) {
-    applyCloudProgress();
+
+  async function handleAuthRedirect() {
+    const isResetRoute =
+      window.location &&
+      (window.location.pathname === "/reset-password" || window.location.pathname === "/reset-password.html");
+
+    let callbackRes = null;
+    if (CloudLB && CloudLB.consumeAuthCallbackFromUrl) {
+      callbackRes = await CloudLB.consumeAuthCallbackFromUrl();
+    }
+
+    if (callbackRes && callbackRes.kind === "recovery") {
+      recoveryAccessToken = callbackRes.accessToken || null;
+      recoveryRefreshToken = callbackRes.refreshToken || null;
+      const email = callbackRes.user && callbackRes.user.email ? callbackRes.user.email : "your account";
+      showResetModal("update", {
+        subtitle: `Set a new password for ${email}.`,
+      });
+      return;
+    }
+
+    if (callbackRes && (callbackRes.kind === "recovery_error" || (callbackRes.kind === "auth_error" && isResetRoute))) {
+      showResetModal("request", {
+        message: callbackRes.message || "Reset link invalid or expired. Enter your email to send a new one.",
+        isOk: false,
+      });
+      return;
+    }
+
+    if (callbackRes && callbackRes.kind === "auth_error") {
+      setAuthMode("login");
+      if (authStatus) {
+        authStatus.textContent = callbackRes.message || "Email verification link invalid or expired.";
+        authStatus.hidden = false;
+        authStatus.style.color = "var(--error-red)";
+      }
+      if (authOverlay) authOverlay.hidden = false;
+      return;
+    }
+
+    if (isResetRoute) {
+      showResetModal("request");
+      return;
+    }
+
+    if (callbackRes && callbackRes.user) {
+      await applyCloudProgress();
+      return;
+    }
+
+    if (CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser()) {
+      await applyCloudProgress();
+    }
   }
+
+  handleAuthRedirect();
 }
 
 function initFormulaAutocomplete() {

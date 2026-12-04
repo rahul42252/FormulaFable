@@ -2197,10 +2197,11 @@ body {
 }
 
 .auth-note {
-  margin: 0;
-  font-size: 0.78rem;
+  margin: 0 auto;
+  font-size: 0.82rem;
   color: var(--error-red);
-  max-width: 280px;
+  max-width: 100%;
+  line-height: 1.4;
 }
 
 @media (max-width: 640px) {

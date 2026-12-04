@@ -2146,6 +2146,14 @@ app.post('/api/explain-mistake', async (req, res) => {
   }
 });
 
+app.get('/reset-password/', (_req, res) => {
+  res.redirect(301, '/reset-password');
+});
+
+app.get(['/reset-password', '/reset-password.html'], (_req, res) => {
+  res.sendFile(path.join(process.cwd(), 'index.html'));
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Formula Fable server running on http://0.0.0.0:${PORT}`);
 });
