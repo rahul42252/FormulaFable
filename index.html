@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -207,33 +207,18 @@
           <span id="map-total-score" class="hud-score__value">0</span>
         </div>
 
-        <button id="map-certificate-btn" class="btn btn--secondary" type="button" hidden>
-          🎓 Certificate
-        </button>
-        <button id="map-daily-btn" class="btn btn--ghost" type="button">
-          📅 Daily
-        </button>
-        <button id="map-timed-btn" class="btn btn--ghost" type="button">
-          ⚡ Timed
-        </button>
-        <button id="map-leaderboard-btn" class="btn btn--ghost" type="button">
-          🏆 Leaderboard
-        </button>
-        <button id="map-practice-btn" class="btn btn--secondary" type="button">
-          Practice Mode
-        </button>
-        <button id="map-how-to-play-btn" class="btn btn--ghost" type="button">
-          How to Play
+        <button id="map-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
+          ?
         </button>
         <button
-          class="btn btn--ghost js-mute-btn"
+          class="btn btn--ghost btn--icon js-mute-btn"
           type="button"
+          data-mute-compact="true"
+          title="Toggle Sound"
+          aria-label="Toggle Sound"
           aria-pressed="false"
         >
-          🔊 Sound On
-        </button>
-        <button id="reset-progress-btn" class="btn btn--ghost" type="button">
-          Reset
+          🔊
         </button>
         <button class="btn btn--ghost js-auth-open-btn" type="button">
           Login / Register
@@ -254,6 +239,23 @@
         <p class="map-subtitle">
           Complete all 5 core levels in a world to unlock the next world, tackle Fix-the-Error bonus levels, or jump into Practice Mode.
         </p>
+        <div class="map-quick-actions" aria-label="Game Modes">
+          <button id="map-daily-btn" class="btn btn--ghost" type="button">
+            📅 Daily Challenge
+          </button>
+          <button id="map-timed-btn" class="btn btn--ghost" type="button">
+            ⚡ Timed Mode
+          </button>
+          <button id="map-practice-btn" class="btn btn--secondary" type="button">
+            Practice Mode
+          </button>
+          <button id="map-leaderboard-btn" class="btn btn--ghost" type="button">
+            🏆 Leaderboard
+          </button>
+          <button id="map-certificate-btn" class="btn btn--secondary" type="button" hidden>
+            🎓 Certificate
+          </button>
+        </div>
       </div>
 
       <div id="world-map-grid" class="world-map-grid" role="list"></div>
@@ -265,6 +267,12 @@
         </div>
         <div id="badges-grid" class="badges-grid" role="list"></div>
       </section>
+
+      <div class="map-footer-actions">
+        <button id="reset-progress-btn" class="btn btn--ghost btn--sm" type="button">
+          Reset Local Progress
+        </button>
+      </div>
     </main>
   </div>
 
@@ -311,15 +319,18 @@
           <span id="total-score" class="hud-score__value">0</span>
         </div>
 
-        <button id="game-how-to-play-btn" class="btn btn--ghost" type="button" title="How to Play">
+        <button id="game-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
           ?
         </button>
         <button
-          class="btn btn--ghost js-mute-btn"
+          class="btn btn--ghost btn--icon js-mute-btn"
           type="button"
+          data-mute-compact="true"
+          title="Toggle Sound"
+          aria-label="Toggle Sound"
           aria-pressed="false"
         >
-          🔊 Sound On
+          🔊
         </button>
         <button id="world-map-btn" class="btn btn--ghost" type="button">
           World Map
@@ -823,6 +834,6 @@
   <script src="sound.js?v=8"></script>
   <script src="extras.js?v=5"></script>
   <script src="supabase-leaderboard.js?v=8"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

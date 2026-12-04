@@ -391,7 +391,12 @@ function syncMuteButtons() {
   muteButtons.forEach((btn) => {
     btn.setAttribute("aria-pressed", muted ? "true" : "false");
     btn.classList.toggle("btn--muted", muted);
-    btn.textContent = muted ? "🔇 Muted" : "🔊 Sound On";
+    if (btn.dataset && btn.dataset.muteCompact === "true") {
+      btn.textContent = muted ? "🔇" : "🔊";
+      btn.title = muted ? "Sound Muted (click to unmute)" : "Sound On (click to mute)";
+    } else {
+      btn.textContent = muted ? "🔇 Muted" : "🔊 Sound On";
+    }
   });
 }
 
