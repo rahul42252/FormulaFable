@@ -288,18 +288,35 @@
 
   function getAudioBufferForTrack(ctx, trackName) {
     const clean = normalizeTrackName(trackName);
-    if (decodedBufferCache[clean]) return decodedBufferCache[clean];
     if (!ctx || typeof ctx.createBuffer !== "function") return null;
+    const targetRate = Number(ctx.sampleRate) || 44100;
+    const cacheKey = `${clean}:${targetRate}`;
+    if (decodedBufferCache[cacheKey]) return decodedBufferCache[cacheKey];
 
     const samples = getRawTrackSamples(clean);
-    const buffer = ctx.createBuffer(1, samples.length, SAMPLE_RATE);
+    let outSamples = samples;
+    if (targetRate !== SAMPLE_RATE) {
+      const targetLen = Math.max(1, Math.round((samples.length * targetRate) / SAMPLE_RATE));
+      const resampled = new Float32Array(targetLen);
+      const step = SAMPLE_RATE / targetRate;
+      for (let i = 0; i < targetLen; i += 1) {
+        const pos = i * step;
+        const idx0 = Math.floor(pos) % samples.length;
+        const idx1 = (idx0 + 1) % samples.length;
+        const frac = pos - Math.floor(pos);
+        resampled[i] = samples[idx0] + (samples[idx1] - samples[idx0]) * frac;
+      }
+      outSamples = resampled;
+    }
+
+    const buffer = ctx.createBuffer(1, outSamples.length, targetRate);
     if (typeof buffer.copyToChannel === "function") {
-      buffer.copyToChannel(samples, 0);
+      buffer.copyToChannel(outSamples, 0);
     } else {
       const ch = buffer.getChannelData(0);
-      ch.set(samples);
+      ch.set(outSamples);
     }
-    decodedBufferCache[clean] = buffer;
+    decodedBufferCache[cacheKey] = buffer;
     return buffer;
   }
 
@@ -327,21 +344,44 @@
     currentPlayingTrack = null;
   }
 
-  function startMusic(trackName, forceRestart = false) {
+  function primeSafariAudio(ctx) {
+    if (!ctx || ctx.__ffPrimed) return;
+    ctx.__ffPrimed = true;
+    try {
+      if (typeof ctx.createBuffer === "function" && typeof ctx.createBufferSource === "function") {
+        const silentBuf = ctx.createBuffer(1, 1, Number(ctx.sampleRate) || 44100);
+        const dummy = ctx.createBufferSource();
+        dummy.buffer = silentBuf;
+        dummy.connect(ctx.destination);
+        dummy.start(0);
+      }
+    } catch {
+      // Ignore silent prime errors
+    }
+  }
+
+  function startMusic(trackName, forceRestart = false, fromGesture = false) {
     const clean = normalizeTrackName(trackName);
     desiredTrack = clean;
-    const ctx = getAudioContext();
 
     if (muted) {
-      fadeOutActiveSource(ctx);
+      if (audioCtx) fadeOutActiveSource(audioCtx);
       return;
     }
+    // Wait for a genuine user gesture before constructing AudioContext (required on Safari/WebKit)
+    if (!audioCtx && !fromGesture) {
+      return;
+    }
+    const ctx = getAudioContext();
     if (!ctx) return;
+    if (fromGesture) {
+      primeSafariAudio(ctx);
+    }
     if (ctx.state !== "running") {
       if (typeof ctx.resume === "function") {
         ctx.resume().then(() => {
           if (!muted && desiredTrack === clean && ctx.state === "running") {
-            startMusic(clean, !activeSourceNode || currentPlayingTrack !== clean);
+            startMusic(clean, !activeSourceNode || currentPlayingTrack !== clean, false);
           }
         }).catch(() => {});
       }
@@ -449,16 +489,19 @@
   function setMuted(value) {
     muted = Boolean(value);
     saveMutePreference(muted);
-    const ctx = getAudioContext();
     if (muted) {
-      fadeOutActiveSource(ctx);
+      if (audioCtx) fadeOutActiveSource(audioCtx);
     } else {
-      if (ctx && ctx.state !== "running" && typeof ctx.resume === "function") {
-        ctx.resume().then(() => {
-          if (!muted && desiredTrack) startMusic(desiredTrack, true);
-        }).catch(() => {});
-      } else if (desiredTrack) {
-        startMusic(desiredTrack, true);
+      const ctx = getAudioContext();
+      if (ctx) {
+        primeSafariAudio(ctx);
+        if (ctx.state !== "running" && typeof ctx.resume === "function") {
+          ctx.resume().then(() => {
+            if (!muted && desiredTrack) startMusic(desiredTrack, true, false);
+          }).catch(() => {});
+        } else if (desiredTrack) {
+          startMusic(desiredTrack, true, true);
+        }
       }
     }
     return muted;
@@ -472,27 +515,39 @@
     if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
+    primeSafariAudio(ctx);
     if (ctx.state !== "running" && typeof ctx.resume === "function") {
       ctx.resume().then(() => {
         if (!muted && desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
-          startMusic(desiredTrack, true);
+          startMusic(desiredTrack, true, false);
         }
       }).catch(() => {});
     } else if (desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
-      startMusic(desiredTrack, true);
+      startMusic(desiredTrack, true, true);
+    }
+  }
+
+  function resumeExistingAudioIfVisible() {
+    if (muted || !audioCtx) return;
+    if (audioCtx.state !== "running" && typeof audioCtx.resume === "function") {
+      audioCtx.resume().then(() => {
+        if (!muted && desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
+          startMusic(desiredTrack, true, false);
+        }
+      }).catch(() => {});
     }
   }
 
   if (typeof global.addEventListener === "function") {
-    ["pointerdown", "click", "touchend", "keydown"].forEach((evtName) => {
+    ["click", "touchend", "mouseup", "keydown"].forEach((evtName) => {
       global.addEventListener(evtName, unlockOnGesture, { capture: true, passive: true });
     });
-    global.addEventListener("focus", unlockOnGesture, { passive: true });
+    global.addEventListener("focus", resumeExistingAudioIfVisible, { passive: true });
   }
   if (global.document && typeof global.document.addEventListener === "function") {
     global.document.addEventListener("visibilitychange", () => {
       if (global.document.visibilityState === "visible") {
-        unlockOnGesture();
+        resumeExistingAudioIfVisible();
       }
     });
   }
