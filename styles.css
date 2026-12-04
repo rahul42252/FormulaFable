@@ -1036,6 +1036,13 @@ body {
   background: var(--excel-green);
 }
 
+.spreadsheet td.cell--ref-highlight {
+  background: rgba(26, 86, 219, 0.1) !important;
+  outline: 2px dashed var(--ai-blue);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
 /* Right Panel: Task Panel */
 .task-panel {
   position: sticky;

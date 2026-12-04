@@ -258,6 +258,12 @@ let solutionShown = false;
 let levelFinished = false;
 let lockedCells = new Set();
 let selectedCell = { colIndex: 0, rowIndex: 0 };
+let formulaPointState = {
+  activeSpan: null,
+  anchorCell: null,
+  isDragging: false,
+  justHandledPointer: false,
+};
 let lastWrongSubmission = null;
 let interactiveState = null;
 let confettiAnimId = null;
@@ -1157,10 +1163,133 @@ function renderAllCells() {
   }
 }
 
+function clearFormulaPointState() {
+  formulaPointState.activeSpan = null;
+  formulaPointState.anchorCell = null;
+  formulaPointState.isDragging = false;
+  formulaPointState.justHandledPointer = false;
+}
+
+function highlightReferencedCellsInFormula(formulaStr) {
+  if (!spreadsheetGrid) return;
+  spreadsheetGrid
+    .querySelectorAll(".cell--ref-highlight")
+    .forEach((el) => el.classList.remove("cell--ref-highlight"));
+
+  if (typeof formulaStr !== "string" || !formulaStr.trim().startsWith("=")) return;
+
+  const stripped = formulaStr.replace(/"[^"]*"/g, "");
+  const highlighted = new Set();
+
+  const rangeRe = /\$?([A-F])\$?(10|[1-9]):\$?([A-F])\$?(10|[1-9])/gi;
+  let match = rangeRe.exec(stripped);
+  while (match) {
+    const c1 = COLUMNS.indexOf(match[1].toUpperCase());
+    const r1 = Number(match[2]) - 1;
+    const c2 = COLUMNS.indexOf(match[3].toUpperCase());
+    const r2 = Number(match[4]) - 1;
+    for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r += 1) {
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c += 1) {
+        highlighted.add(getCellId(c, r));
+      }
+    }
+    match = rangeRe.exec(stripped);
+  }
+
+  const singleRe = /\$?([A-F])\$?(10|[1-9])(?![0-9A-Z])/gi;
+  match = singleRe.exec(stripped);
+  while (match) {
+    highlighted.add(`${match[1].toUpperCase()}${match[2]}`);
+    match = singleRe.exec(stripped);
+  }
+
+  highlighted.forEach((id) => {
+    const cellEl = spreadsheetGrid.querySelector(`td[data-cell-id="${id}"]`);
+    if (cellEl) cellEl.classList.add("cell--ref-highlight");
+  });
+}
+
+function formatRangeReference(startCell, endCell) {
+  if (
+    startCell.colIndex === endCell.colIndex &&
+    startCell.rowIndex === endCell.rowIndex
+  ) {
+    return getCellId(startCell.colIndex, startCell.rowIndex);
+  }
+  const minCol = Math.min(startCell.colIndex, endCell.colIndex);
+  const maxCol = Math.max(startCell.colIndex, endCell.colIndex);
+  const minRow = Math.min(startCell.rowIndex, endCell.rowIndex);
+  const maxRow = Math.max(startCell.rowIndex, endCell.rowIndex);
+  return `${getCellId(minCol, minRow)}:${getCellId(maxCol, maxRow)}`;
+}
+
+function canPointInsertIntoFormula() {
+  const level = getCurrentLevel();
+  if (!level || level.interaction || levelFinished || formulaInput.readOnly) {
+    return false;
+  }
+  const editingId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
+  if (lockedCells.has(editingId)) return false;
+
+  const val = formulaInput.value || "";
+  if (!val.startsWith("=")) return false;
+
+  const caret =
+    typeof formulaInput.selectionStart === "number"
+      ? formulaInput.selectionStart
+      : val.length;
+  if (formulaPointState.activeSpan && caret === formulaPointState.activeSpan.end) {
+    return true;
+  }
+
+  const beforeCaret = val.slice(0, caret).trimEnd();
+  return /[=(,;+\-*/^&<>:]$/.test(beforeCaret);
+}
+
+function applyPointedReference(refString) {
+  const val = formulaInput.value || "";
+  let start;
+  let end;
+
+  if (
+    formulaPointState.activeSpan &&
+    formulaPointState.activeSpan.start >= 0 &&
+    formulaPointState.activeSpan.end <= val.length
+  ) {
+    start = formulaPointState.activeSpan.start;
+    end = formulaPointState.activeSpan.end;
+  } else {
+    start =
+      typeof formulaInput.selectionStart === "number"
+        ? formulaInput.selectionStart
+        : val.length;
+    end =
+      typeof formulaInput.selectionEnd === "number"
+        ? formulaInput.selectionEnd
+        : start;
+  }
+
+  const nextVal = val.slice(0, start) + refString + val.slice(end);
+  const nextEnd = start + refString.length;
+  formulaInput.value = nextVal;
+  formulaPointState.activeSpan = { start, end: nextEnd };
+
+  formulaInput.focus();
+  if (typeof formulaInput.setSelectionRange === "function") {
+    try {
+      formulaInput.setSelectionRange(nextEnd, nextEnd);
+    } catch {
+      // Ignore selection range errors on unsupported mock inputs
+    }
+  }
+  highlightReferencedCellsInFormula(nextVal);
+}
+
 function selectCell(colIndex, rowIndex, focusInput = false) {
   const clampedCol = Math.max(0, Math.min(COLUMNS.length - 1, colIndex));
   const clampedRow = Math.max(0, Math.min(ROW_COUNT - 1, rowIndex));
   selectedCell = { colIndex: clampedCol, rowIndex: clampedRow };
+  clearFormulaPointState();
 
   const cellId = getCellId(clampedCol, clampedRow);
 
@@ -1186,6 +1315,7 @@ function selectCell(colIndex, rowIndex, focusInput = false) {
   formulaInput.value = getCellRawInput(clampedCol, clampedRow);
   const level = getCurrentLevel();
   formulaInput.readOnly = Boolean(level && level.interaction) || lockedCells.has(cellId) || !level;
+  highlightReferencedCellsInFormula(formulaInput.value);
 
   if (focusInput && !formulaInput.readOnly) {
     formulaInput.focus();
@@ -3366,11 +3496,129 @@ nextWorldBtn.addEventListener("click", () => {
   }
 });
 
+function handleGridPointStart(cell, shiftKey) {
+  const col = Number(cell.dataset.colIndex);
+  const row = Number(cell.dataset.rowIndex);
+  const clickedId = getCellId(col, row);
+  const editingId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
+
+  if (shiftKey && formulaPointState.anchorCell && formulaPointState.activeSpan) {
+    const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
+      colIndex: col,
+      rowIndex: row,
+    });
+    applyPointedReference(rangeStr);
+    return;
+  }
+
+  if (clickedId === editingId && !formulaPointState.activeSpan) {
+    formulaInput.focus();
+    return;
+  }
+
+  formulaPointState.anchorCell = { colIndex: col, rowIndex: row };
+  formulaPointState.isDragging = true;
+  applyPointedReference(clickedId);
+}
+
+gridBody.addEventListener("mousedown", (event) => {
+  if (event.button && event.button !== 0) return;
+  const cell = event.target.closest("td.cell");
+  if (!cell) return;
+  if (!canPointInsertIntoFormula()) {
+    formulaPointState.justHandledPointer = false;
+    return;
+  }
+  event.preventDefault();
+  formulaPointState.justHandledPointer = true;
+  playSound("playClick");
+  handleGridPointStart(cell, Boolean(event.shiftKey));
+});
+
+gridBody.addEventListener("touchstart", (event) => {
+  const cell = event.target.closest("td.cell");
+  if (!cell || !canPointInsertIntoFormula()) return;
+  event.preventDefault();
+  formulaPointState.justHandledPointer = true;
+  playSound("playClick");
+  handleGridPointStart(cell, false);
+});
+
+document.addEventListener("mousemove", (event) => {
+  if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
+  const targetEl =
+    (event.target && event.target.closest ? event.target.closest("td.cell") : null) ||
+    (typeof document.elementFromPoint === "function"
+      ? document.elementFromPoint(event.clientX, event.clientY)?.closest?.("td.cell")
+      : null);
+  if (!targetEl) return;
+  const col = Number(targetEl.dataset.colIndex);
+  const row = Number(targetEl.dataset.rowIndex);
+  const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
+    colIndex: col,
+    rowIndex: row,
+  });
+  applyPointedReference(rangeStr);
+});
+
+document.addEventListener("touchmove", (event) => {
+  if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
+  const touch = event.touches && event.touches[0];
+  if (!touch || typeof document.elementFromPoint !== "function") return;
+  const hit = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.("td.cell");
+  if (!hit) return;
+  event.preventDefault();
+  const col = Number(hit.dataset.colIndex);
+  const row = Number(hit.dataset.rowIndex);
+  const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
+    colIndex: col,
+    rowIndex: row,
+  });
+  applyPointedReference(rangeStr);
+}, { passive: false });
+
+function finishGridPointDrag() {
+  if (!formulaPointState.isDragging) return;
+  formulaPointState.isDragging = false;
+  formulaInput.focus();
+}
+
+document.addEventListener("mouseup", finishGridPointDrag);
+document.addEventListener("touchend", finishGridPointDrag);
+
 gridBody.addEventListener("click", (event) => {
+  const wasPointer = formulaPointState.justHandledPointer;
+  formulaPointState.justHandledPointer = false;
+  if (wasPointer && canPointInsertIntoFormula()) {
+    return;
+  }
   const cell = event.target.closest("td.cell");
   if (!cell) return;
   playSound("playClick");
+  if (canPointInsertIntoFormula()) {
+    handleGridPointStart(cell, Boolean(event.shiftKey));
+    formulaPointState.isDragging = false;
+    return;
+  }
   selectCell(Number(cell.dataset.colIndex), Number(cell.dataset.rowIndex), true);
+});
+
+gridBody.addEventListener("dblclick", (event) => {
+  const cell = event.target.closest("td.cell");
+  if (!cell) return;
+  const col = Number(cell.dataset.colIndex);
+  const row = Number(cell.dataset.rowIndex);
+  const cellId = getCellId(col, row);
+  if (lockedCells.has(cellId)) return;
+  selectCell(col, row, true);
+  if (typeof formulaInput.setSelectionRange === "function") {
+    const len = formulaInput.value.length;
+    try {
+      formulaInput.setSelectionRange(len, len);
+    } catch {
+      // Ignore unsupported environments
+    }
+  }
 });
 
 gridBody.addEventListener("keydown", (event) => {
@@ -3397,6 +3645,36 @@ gridBody.addEventListener("keydown", (event) => {
   ) {
     event.preventDefault();
     formulaInput.focus();
+  } else if (
+    event.key === "=" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !lockedCells.has(getCellId(colIndex, rowIndex))
+  ) {
+    const level = getCurrentLevel();
+    if (level && !level.interaction && !levelFinished) {
+      event.preventDefault();
+      formulaInput.focus();
+      formulaInput.value = "=";
+      clearFormulaPointState();
+      highlightReferencedCellsInFormula("=");
+    }
+  }
+});
+
+formulaInput.addEventListener("input", () => {
+  formulaPointState.activeSpan = null;
+  formulaPointState.anchorCell = null;
+  highlightReferencedCellsInFormula(formulaInput.value);
+});
+
+formulaInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && getCurrentLevel()) {
+    event.preventDefault();
+    formulaInput.value = getCellRawInput(selectedCell.colIndex, selectedCell.rowIndex);
+    clearFormulaPointState();
+    highlightReferencedCellsInFormula(formulaInput.value);
   }
 });
 
@@ -3404,7 +3682,12 @@ formulaInput.addEventListener("change", () => {
   if (!getCurrentLevel()) return;
   const activeId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
   if (lockedCells.has(activeId)) return;
-  setCellEngineValue(selectedCell.colIndex, selectedCell.rowIndex, formulaInput.value.trim());
+  if (formulaPointState.isDragging || canPointInsertIntoFormula()) return;
+  const raw = formulaInput.value.trim();
+  if (!raw || raw.startsWith("=")) {
+    setCellEngineValue(selectedCell.colIndex, selectedCell.rowIndex, raw);
+    highlightReferencedCellsInFormula(raw);
+  }
 });
 
 function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") {
