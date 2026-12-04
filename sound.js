@@ -8,6 +8,7 @@
   let activeTrack = null;
   let musicTimerId = null;
   let musicStep = 0;
+  let hasPlayedAudibleStep = false;
   let musicMasterGain = null;
   let musicFilter = null;
 
@@ -55,11 +56,11 @@
     if (!musicMasterGain || !musicFilter) {
       musicFilter = ctx.createBiquadFilter();
       musicFilter.type = "lowpass";
-      musicFilter.frequency.setValueAtTime(1600, ctx.currentTime);
-      musicFilter.Q.setValueAtTime(0.6, ctx.currentTime);
+      musicFilter.frequency.setValueAtTime(1850, ctx.currentTime);
+      musicFilter.Q.setValueAtTime(0.65, ctx.currentTime);
 
       musicMasterGain = ctx.createGain();
-      musicMasterGain.gain.setValueAtTime(muted ? 0.0001 : 0.7, ctx.currentTime);
+      musicMasterGain.gain.setValueAtTime(muted ? 0.0001 : 0.85, ctx.currentTime);
 
       musicFilter.connect(musicMasterGain);
       musicMasterGain.connect(ctx.destination);
@@ -73,9 +74,6 @@
     if (!audioCtx) {
       audioCtx = new AudioCtx();
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
     return audioCtx;
   }
 
@@ -83,6 +81,9 @@
     if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
 
     const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
@@ -92,7 +93,7 @@
     osc.frequency.setValueAtTime(freq, now);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
@@ -136,37 +137,39 @@
     if (!bus) return;
 
     if (desiredTrack === "soothing") {
-      bus.filter.frequency.setTargetAtTime(1450, ctx.currentTime, 0.2);
+      bus.filter.frequency.setTargetAtTime(1850, ctx.currentTime, 0.2);
       const chordIdx = Math.floor(musicStep / 8) % SOOTHING_CHORDS.length;
       if (musicStep % 8 === 0) {
         const chord = SOOTHING_CHORDS[chordIdx];
+        playMusicNote(chord[0] / 2, 0.22, 3.2, "sine", 0.055);
         chord.forEach((freq) => {
-          playMusicNote(freq, 0.35, 3.1, "sine", 0.016);
+          playMusicNote(freq, 0.28, 3.1, "sine", 0.042);
         });
       }
       const melNote = SOOTHING_MELODY[musicStep % SOOTHING_MELODY.length];
       if (melNote) {
-        playMusicNote(melNote, 0.03, 0.85, "triangle", 0.018);
+        playMusicNote(melNote, 0.025, 0.9, "triangle", 0.062);
       }
     } else if (desiredTrack === "timed") {
-      bus.filter.frequency.setTargetAtTime(2200, ctx.currentTime, 0.1);
+      bus.filter.frequency.setTargetAtTime(2500, ctx.currentTime, 0.1);
       const chordIdx = Math.floor(musicStep / 8) % TIMED_CHORDS.length;
       const chord = TIMED_CHORDS[chordIdx];
-      // Warm rhythmic bass on beat 0 & 4
-      if (musicStep % 4 === 0) {
-        playMusicNote(chord[0] / 2, 0.015, 0.42, "triangle", 0.045);
+      // Warm driving bass pulse
+      if (musicStep % 2 === 0) {
+        playMusicNote(chord[0] / 2, 0.012, 0.34, "triangle", 0.085);
       }
-      // Flowing fast soothing arpeggio on every step
+      // Fast flowing soothing arpeggio
       const arpNote = chord[TIMED_ARP_ORDER[musicStep % TIMED_ARP_ORDER.length]];
-      playMusicNote(arpNote * (musicStep % 2 === 0 ? 1 : 2), 0.012, 0.24, "sine", 0.025);
-      // Soft atmospheric pad hold every 8 steps
+      playMusicNote(arpNote * (musicStep % 2 === 0 ? 1 : 2), 0.01, 0.22, "triangle", 0.06);
+      // Soft atmospheric pad hold
       if (musicStep % 8 === 0) {
         chord.slice(1).forEach((f) => {
-          playMusicNote(f, 0.08, 1.65, "sine", 0.011);
+          playMusicNote(f, 0.06, 1.55, "sine", 0.032);
         });
       }
     }
 
+    hasPlayedAudibleStep = true;
     musicStep += 1;
   }
 
@@ -176,9 +179,10 @@
       musicTimerId = null;
     }
     activeTrack = null;
+    hasPlayedAudibleStep = false;
   }
 
-  function startMusic(trackName) {
+  function startMusic(trackName, forceRestart = false) {
     const nextTrack = trackName === "timed" ? "timed" : "soothing";
     desiredTrack = nextTrack;
     if (muted) {
@@ -186,7 +190,7 @@
       return;
     }
 
-    if (activeTrack === nextTrack && musicTimerId) {
+    if (!forceRestart && activeTrack === nextTrack && musicTimerId && hasPlayedAudibleStep) {
       return;
     }
 
@@ -194,7 +198,7 @@
     activeTrack = nextTrack;
     musicStep = 0;
 
-    const intervalMs = nextTrack === "timed" ? 210 : 410;
+    const intervalMs = nextTrack === "timed" ? 195 : 410;
     runMusicStep();
     musicTimerId = global.setInterval(runMusicStep, intervalMs);
   }
@@ -210,8 +214,8 @@
 
   function playTick(isAccent = false) {
     if (muted) return;
-    const freq = isAccent ? 1220 : 940;
-    playTone(freq, 0, 0.032, "triangle", isAccent ? 0.05 : 0.038);
+    const freq = isAccent ? 1280 : 960;
+    playTone(freq, 0, 0.038, "triangle", isAccent ? 0.085 : 0.065);
   }
 
   function playSuccess() {
@@ -239,13 +243,19 @@
   function setMuted(value) {
     muted = Boolean(value);
     saveMutePreference(muted);
-    if (audioCtx && musicMasterGain) {
-      musicMasterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.7, audioCtx.currentTime, 0.05);
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === "suspended" && !muted) {
+      ctx.resume().then(() => {
+        if (!muted && desiredTrack) startMusic(desiredTrack, true);
+      }).catch(() => {});
+    }
+    if (ctx && musicMasterGain) {
+      musicMasterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, ctx.currentTime, 0.04);
     }
     if (muted) {
       stopMusicLoop();
     } else if (desiredTrack) {
-      startMusic(desiredTrack);
+      startMusic(desiredTrack, true);
     }
     return muted;
   }
@@ -254,22 +264,24 @@
     return setMuted(!muted);
   }
 
-  // Resume suspended AudioContext on the player's first gesture so music starts automatically
+  // Resume suspended AudioContext on the player's first interaction so music starts right away
   function unlockOnGesture() {
+    if (muted) return;
     const ctx = getAudioContext();
-    if (ctx && ctx.state === "suspended") {
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
       ctx.resume().then(() => {
         if (!muted && desiredTrack) {
-          startMusic(desiredTrack);
+          startMusic(desiredTrack, true);
         }
       }).catch(() => {});
-    } else if (!muted && desiredTrack && !musicTimerId) {
-      startMusic(desiredTrack);
+    } else if (desiredTrack && !hasPlayedAudibleStep) {
+      startMusic(desiredTrack, true);
     }
   }
 
   if (typeof global.addEventListener === "function") {
-    ["pointerdown", "keydown", "touchstart"].forEach((evtName) => {
+    ["pointerdown", "click", "touchend", "keydown"].forEach((evtName) => {
       global.addEventListener(evtName, unlockOnGesture, { passive: true });
     });
   }
