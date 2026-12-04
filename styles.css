@@ -2174,6 +2174,84 @@ body {
   }
 }
 
+/* Home Screen Visual Polish */
+#start-screen::before {
+  content: "";
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 124, 65, 0.14) 0%, rgba(16, 124, 65, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.start-card {
+  box-shadow: 0 20px 48px rgba(16, 52, 32, 0.11);
+}
+
+.start-subtitle {
+  margin-bottom: 18px;
+}
+
+.start-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.start-highlight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--excel-green-light);
+  border: 1px solid rgba(16, 124, 65, 0.22);
+  color: var(--excel-green-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.start-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 22px;
+  border-radius: 10px;
+  background: #f6faf8;
+  border: 1px solid var(--border-subtle);
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+}
+
+.start-preview__fx {
+  font-style: italic;
+  font-weight: 800;
+  color: var(--excel-green);
+}
+
+.start-preview__formula {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.start-preview__arrow {
+  color: var(--text-muted);
+}
+
+.start-preview__result {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--excel-green);
+  color: #ffffff;
+  font-weight: 700;
+}
+
 .auth-signout-btn {
   min-height: 28px;
   padding: 3px 10px;
