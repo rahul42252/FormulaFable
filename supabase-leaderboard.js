@@ -183,6 +183,8 @@
         url += `&mode=eq.${encodeURIComponent("Timed Mode")}`;
       } else if (filter === "campaign") {
         url += `&mode=eq.${encodeURIComponent("Campaign")}`;
+      } else if (filter === "mine") {
+        url += `&player_id=eq.${encodeURIComponent(getPlayerId())}`;
       }
       const res = await fetch(url, { headers: headers() });
       if (!res.ok) return null;

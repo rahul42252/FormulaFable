@@ -2059,6 +2059,12 @@ body {
   color: var(--excel-green-dark);
 }
 
+.js-auth-user-name {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .auth-signout-btn {
   min-height: 28px;
   padding: 3px 10px;

@@ -560,6 +560,7 @@
           <button type="button" class="btn btn--primary leaderboard-tab" data-lb-filter="all">All Scores</button>
           <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="timed">Timed Mode</button>
           <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="campaign">Campaign</button>
+          <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="mine">My Scores</button>
         </div>
 
         <label class="leaderboard-name-wrap">
@@ -679,6 +680,42 @@
     </div>
   </div>
 
+  <!-- Player Profile Modal -->
+  <div id="profile-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="celebration-card">
+      <h2 id="profile-modal-title" class="celebration-title">Player Profile</h2>
+      <p id="profile-email-label" class="celebration-subtitle"></p>
+      <div class="celebration-stats">
+        <div class="celebration-stat">
+          <span class="celebration-stat__label">Total Score</span>
+          <strong id="profile-stat-score" class="celebration-stat__value">0</strong>
+        </div>
+        <div class="celebration-stat">
+          <span class="celebration-stat__label">Levels</span>
+          <strong id="profile-stat-levels" class="celebration-stat__value">0 / 48</strong>
+        </div>
+        <div class="celebration-stat">
+          <span class="celebration-stat__label">Daily Streak</span>
+          <strong id="profile-stat-daily" class="celebration-stat__value">🔥 0d</strong>
+        </div>
+        <div class="celebration-stat">
+          <span class="celebration-stat__label">Badges</span>
+          <strong id="profile-stat-badges" class="celebration-stat__value">0 / 14</strong>
+        </div>
+      </div>
+      <label class="card-name-field">
+        <span class="practice-label">Display Name</span>
+        <input id="profile-name-input" class="practice-input" type="text" maxlength="28" placeholder="Excel Explorer" />
+      </label>
+      <div id="profile-status" class="share-status" aria-live="polite"></div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="profile-save-name-btn" type="button" class="btn btn--primary">Save Name</button>
+        <button id="profile-certificate-btn" type="button" class="btn btn--secondary" hidden>🎓 View Certificate</button>
+        <button id="profile-close-btn" type="button" class="btn btn--ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Login / Register Modal -->
   <div id="auth-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
     <div class="celebration-card">
@@ -728,8 +765,8 @@
   <script src="offlineScenarios.js?v=5"></script>
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=8"></script>
-  <script src="extras.js?v=2"></script>
-  <script src="supabase-leaderboard.js?v=3"></script>
-  <script src="app.js?v=16"></script>
+  <script src="extras.js?v=3"></script>
+  <script src="supabase-leaderboard.js?v=4"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

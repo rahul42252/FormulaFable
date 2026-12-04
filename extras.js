@@ -198,6 +198,7 @@
     const filtered = entries.filter((item) => {
       if (filter === "timed") return item.mode === "Timed Mode";
       if (filter === "campaign") return item.mode === "Campaign";
+      if (filter === "mine") return Boolean(item.isUser);
       return true;
     });
 

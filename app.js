@@ -3052,6 +3052,7 @@ function finishDailyQuestion(isSolution, displayResult) {
   const earned = isSolution ? 0 : getPotentialPoints();
   const outcome = Extras.recordDailyCompletion(dailyState, todayKey, earned);
   updateStartExtrasUI();
+  saveState();
   renderLevelDots();
   updateAssistControls();
 
@@ -4342,6 +4343,29 @@ function initPlayerAuthUI() {
       if (typeof cloud.highestUnlockedWorldIndex === "number" && cloud.highestUnlockedWorldIndex > gameState.highestUnlockedWorldIndex) {
         gameState.highestUnlockedWorldIndex = cloud.highestUnlockedWorldIndex;
       }
+      if (cloud.dailyState && typeof cloud.dailyState === "object") {
+        const mergedDates = new Set([
+          ...(dailyState.completedDates || []),
+          ...(Array.isArray(cloud.dailyState.completedDates) ? cloud.dailyState.completedDates : []),
+        ]);
+        dailyState.completedDates = Array.from(mergedDates).sort();
+        if (typeof cloud.dailyState.dailyStreak === "number" && cloud.dailyState.dailyStreak > (dailyState.dailyStreak || 0)) {
+          dailyState.dailyStreak = cloud.dailyState.dailyStreak;
+        }
+        if (typeof cloud.dailyState.bestDailyStreak === "number" && cloud.dailyState.bestDailyStreak > (dailyState.bestDailyStreak || 0)) {
+          dailyState.bestDailyStreak = cloud.dailyState.bestDailyStreak;
+        }
+        if (
+          typeof cloud.dailyState.lastCompletedDate === "string" &&
+          (!dailyState.lastCompletedDate || cloud.dailyState.lastCompletedDate > dailyState.lastCompletedDate)
+        ) {
+          dailyState.lastCompletedDate = cloud.dailyState.lastCompletedDate;
+        }
+        if (typeof cloud.dailyState.dailyTotalPoints === "number" && cloud.dailyState.dailyTotalPoints > (dailyState.dailyTotalPoints || 0)) {
+          dailyState.dailyTotalPoints = cloud.dailyState.dailyTotalPoints;
+        }
+        if (Extras) Extras.saveDailyState(dailyState);
+      }
       saveState();
       updateStartResumeButton();
       renderWorldMap();
@@ -4358,7 +4382,79 @@ function initPlayerAuthUI() {
         streak: gameState.bestStreak,
       });
     }
-    syncAuthHeader();
+    const profileOverlay = document.getElementById("profile-overlay");
+  const profileEmailLabel = document.getElementById("profile-email-label");
+  const profileStatScore = document.getElementById("profile-stat-score");
+  const profileStatLevels = document.getElementById("profile-stat-levels");
+  const profileStatDaily = document.getElementById("profile-stat-daily");
+  const profileStatBadges = document.getElementById("profile-stat-badges");
+  const profileNameInput = document.getElementById("profile-name-input");
+  const profileStatus = document.getElementById("profile-status");
+  const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
+  const profileCertificateBtn = document.getElementById("profile-certificate-btn");
+  const profileCloseBtn = document.getElementById("profile-close-btn");
+
+  function openProfileModal() {
+    if (!profileOverlay) return;
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (profileEmailLabel) profileEmailLabel.textContent = user && user.email ? user.email : "Signed-in Player";
+    if (profileStatScore) profileStatScore.textContent = String(getTotalScore());
+    if (profileStatLevels) profileStatLevels.textContent = `${getTotalCompletedCount()} / ${getTotalLevelCount()}`;
+    if (profileStatDaily) {
+      const dStreak = Extras ? Extras.getEffectiveDailyStreak(dailyState) : 0;
+      profileStatDaily.textContent = `🔥 ${dStreak}d`;
+    }
+    if (profileStatBadges) profileStatBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
+    if (profileNameInput) profileNameInput.value = playerProfile.playerName;
+    if (profileCertificateBtn) profileCertificateBtn.hidden = !isAllCampaignCompleted();
+    if (profileStatus) profileStatus.textContent = "";
+    profileOverlay.hidden = false;
+  }
+
+  authUserNames.forEach((el) => {
+    el.addEventListener("click", () => {
+      playSound("playClick");
+      openProfileModal();
+    });
+  });
+
+  if (profileSaveNameBtn) {
+    profileSaveNameBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      const nextName = (profileNameInput ? profileNameInput.value : "").trim() || "Excel Explorer";
+      playerProfile.playerName = nextName;
+      if (Extras) Extras.saveProfile(playerProfile);
+      saveState();
+      syncAuthHeader();
+      if (CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+        await CloudLB.submitScore({
+          name: nextName,
+          mode: "Campaign",
+          score: getTotalScore(),
+          timeSec: null,
+          streak: gameState.bestStreak,
+        });
+      }
+      if (profileStatus) profileStatus.textContent = "Display name saved & synced!";
+      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+    });
+  }
+
+  if (profileCertificateBtn) {
+    profileCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+      openCertificateModal();
+    });
+  }
+
+  if (profileCloseBtn) {
+    profileCloseBtn.addEventListener("click", () => {
+      if (profileOverlay) profileOverlay.hidden = true;
+    });
+  }
+
+  syncAuthHeader();
     if (currentScreenEl === leaderboardScreen) {
       renderLeaderboardTable();
     }
@@ -4376,7 +4472,79 @@ function initPlayerAuthUI() {
     btn.addEventListener("click", async () => {
       playSound("playClick");
       if (CloudLB && CloudLB.signOut) await CloudLB.signOut();
+      const profileOverlay = document.getElementById("profile-overlay");
+  const profileEmailLabel = document.getElementById("profile-email-label");
+  const profileStatScore = document.getElementById("profile-stat-score");
+  const profileStatLevels = document.getElementById("profile-stat-levels");
+  const profileStatDaily = document.getElementById("profile-stat-daily");
+  const profileStatBadges = document.getElementById("profile-stat-badges");
+  const profileNameInput = document.getElementById("profile-name-input");
+  const profileStatus = document.getElementById("profile-status");
+  const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
+  const profileCertificateBtn = document.getElementById("profile-certificate-btn");
+  const profileCloseBtn = document.getElementById("profile-close-btn");
+
+  function openProfileModal() {
+    if (!profileOverlay) return;
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (profileEmailLabel) profileEmailLabel.textContent = user && user.email ? user.email : "Signed-in Player";
+    if (profileStatScore) profileStatScore.textContent = String(getTotalScore());
+    if (profileStatLevels) profileStatLevels.textContent = `${getTotalCompletedCount()} / ${getTotalLevelCount()}`;
+    if (profileStatDaily) {
+      const dStreak = Extras ? Extras.getEffectiveDailyStreak(dailyState) : 0;
+      profileStatDaily.textContent = `🔥 ${dStreak}d`;
+    }
+    if (profileStatBadges) profileStatBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
+    if (profileNameInput) profileNameInput.value = playerProfile.playerName;
+    if (profileCertificateBtn) profileCertificateBtn.hidden = !isAllCampaignCompleted();
+    if (profileStatus) profileStatus.textContent = "";
+    profileOverlay.hidden = false;
+  }
+
+  authUserNames.forEach((el) => {
+    el.addEventListener("click", () => {
+      playSound("playClick");
+      openProfileModal();
+    });
+  });
+
+  if (profileSaveNameBtn) {
+    profileSaveNameBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      const nextName = (profileNameInput ? profileNameInput.value : "").trim() || "Excel Explorer";
+      playerProfile.playerName = nextName;
+      if (Extras) Extras.saveProfile(playerProfile);
+      saveState();
       syncAuthHeader();
+      if (CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+        await CloudLB.submitScore({
+          name: nextName,
+          mode: "Campaign",
+          score: getTotalScore(),
+          timeSec: null,
+          streak: gameState.bestStreak,
+        });
+      }
+      if (profileStatus) profileStatus.textContent = "Display name saved & synced!";
+      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+    });
+  }
+
+  if (profileCertificateBtn) {
+    profileCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+      openCertificateModal();
+    });
+  }
+
+  if (profileCloseBtn) {
+    profileCloseBtn.addEventListener("click", () => {
+      if (profileOverlay) profileOverlay.hidden = true;
+    });
+  }
+
+  syncAuthHeader();
       if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
     });
   });
@@ -4425,6 +4593,78 @@ function initPlayerAuthUI() {
 
       if (authOverlay) authOverlay.hidden = true;
       await applyCloudProgress();
+    });
+  }
+
+  const profileOverlay = document.getElementById("profile-overlay");
+  const profileEmailLabel = document.getElementById("profile-email-label");
+  const profileStatScore = document.getElementById("profile-stat-score");
+  const profileStatLevels = document.getElementById("profile-stat-levels");
+  const profileStatDaily = document.getElementById("profile-stat-daily");
+  const profileStatBadges = document.getElementById("profile-stat-badges");
+  const profileNameInput = document.getElementById("profile-name-input");
+  const profileStatus = document.getElementById("profile-status");
+  const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
+  const profileCertificateBtn = document.getElementById("profile-certificate-btn");
+  const profileCloseBtn = document.getElementById("profile-close-btn");
+
+  function openProfileModal() {
+    if (!profileOverlay) return;
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (profileEmailLabel) profileEmailLabel.textContent = user && user.email ? user.email : "Signed-in Player";
+    if (profileStatScore) profileStatScore.textContent = String(getTotalScore());
+    if (profileStatLevels) profileStatLevels.textContent = `${getTotalCompletedCount()} / ${getTotalLevelCount()}`;
+    if (profileStatDaily) {
+      const dStreak = Extras ? Extras.getEffectiveDailyStreak(dailyState) : 0;
+      profileStatDaily.textContent = `🔥 ${dStreak}d`;
+    }
+    if (profileStatBadges) profileStatBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
+    if (profileNameInput) profileNameInput.value = playerProfile.playerName;
+    if (profileCertificateBtn) profileCertificateBtn.hidden = !isAllCampaignCompleted();
+    if (profileStatus) profileStatus.textContent = "";
+    profileOverlay.hidden = false;
+  }
+
+  authUserNames.forEach((el) => {
+    el.addEventListener("click", () => {
+      playSound("playClick");
+      openProfileModal();
+    });
+  });
+
+  if (profileSaveNameBtn) {
+    profileSaveNameBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      const nextName = (profileNameInput ? profileNameInput.value : "").trim() || "Excel Explorer";
+      playerProfile.playerName = nextName;
+      if (Extras) Extras.saveProfile(playerProfile);
+      saveState();
+      syncAuthHeader();
+      if (CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+        await CloudLB.submitScore({
+          name: nextName,
+          mode: "Campaign",
+          score: getTotalScore(),
+          timeSec: null,
+          streak: gameState.bestStreak,
+        });
+      }
+      if (profileStatus) profileStatus.textContent = "Display name saved & synced!";
+      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+    });
+  }
+
+  if (profileCertificateBtn) {
+    profileCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+      openCertificateModal();
+    });
+  }
+
+  if (profileCloseBtn) {
+    profileCloseBtn.addEventListener("click", () => {
+      if (profileOverlay) profileOverlay.hidden = true;
     });
   }
 
