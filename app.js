@@ -4361,9 +4361,10 @@ function initPlayerAuthUI() {
         window.history &&
         typeof window.history.replaceState === "function" &&
         window.location &&
-        (window.location.pathname === "/reset-password" || window.location.pathname === "/reset-password.html")
+        /\/reset-password(?:\.html)?\/?$/.test(window.location.pathname || "")
       ) {
-        window.history.replaceState(null, "", "/");
+        const nextPath = window.location.pathname.replace(/\/reset-password(?:\.html)?\/?$/, "/") || "/";
+        window.history.replaceState(null, "", nextPath);
       }
     } catch {
       // Ignore history errors
@@ -4720,7 +4721,7 @@ function initPlayerAuthUI() {
   async function handleAuthRedirect() {
     const isResetRoute =
       window.location &&
-      (window.location.pathname === "/reset-password" || window.location.pathname === "/reset-password.html");
+      /\/reset-password(?:\.html)?\/?$/.test(window.location.pathname || "");
 
     let callbackRes = null;
     if (CloudLB && CloudLB.consumeAuthCallbackFromUrl) {

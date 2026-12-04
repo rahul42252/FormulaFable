@@ -66,11 +66,30 @@
     };
   }
 
+  function getAppBaseUrl() {
+    if (!global.location || !/^https?:$/i.test(global.location.protocol)) return undefined;
+    let pathname = global.location.pathname || "/";
+    if (pathname.endsWith("/index.html")) {
+      pathname = pathname.slice(0, -"index.html".length);
+    } else if (pathname.endsWith("/reset-password.html")) {
+      pathname = pathname.slice(0, -"reset-password.html".length);
+    } else if (/\/reset-password\/?$/.test(pathname)) {
+      pathname = pathname.replace(/\/reset-password\/?$/, "/");
+    } else if (!pathname.endsWith("/")) {
+      pathname = `${pathname}/`;
+    }
+    return `${global.location.origin}${pathname}`;
+  }
+
   async function signUp(email, password, displayName) {
     if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
     try {
       const cleanName = String(displayName || "").trim() || "Excel Explorer";
-      const res = await fetch(`${baseUrl()}/auth/v1/signup`, {
+      const appBase = getAppBaseUrl();
+      const url = appBase
+        ? `${baseUrl()}/auth/v1/signup?redirect_to=${encodeURIComponent(appBase)}`
+        : `${baseUrl()}/auth/v1/signup`;
+      const res = await fetch(url, {
         method: "POST",
         headers: {
           apikey: SUPABASE_ANON_KEY,
@@ -130,20 +149,18 @@
     const cleanEmail = String(email || "").trim();
     if (!cleanEmail) return { ok: false, message: "Enter your email address first." };
     try {
-      const redirectTo =
-        global.location && /^https?:$/i.test(global.location.protocol)
-          ? `${global.location.origin}/reset-password`
-          : undefined;
-      const body = redirectTo
-        ? { email: cleanEmail, redirect_to: redirectTo }
-        : { email: cleanEmail };
-      const res = await fetch(`${baseUrl()}/auth/v1/recover`, {
+      const appBase = getAppBaseUrl();
+      const redirectTo = appBase ? `${appBase}reset-password.html` : undefined;
+      const url = redirectTo
+        ? `${baseUrl()}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`
+        : `${baseUrl()}/auth/v1/recover`;
+      const res = await fetch(url, {
         method: "POST",
         headers: {
           apikey: SUPABASE_ANON_KEY,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ email: cleanEmail }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
