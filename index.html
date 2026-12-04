@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -897,14 +897,70 @@
           </div>
           <div class="mp-room-banner__actions">
             <button id="mp-copy-code-btn" type="button" class="btn btn--ghost btn--sm">Copy Code</button>
-            <label class="mp-rounds-picker">
-              <span class="practice-label" style="margin:0;">Rounds</span>
-              <select id="mp-rounds-select" class="world-select">
-                <option value="5">5 Rounds</option>
-                <option value="8">8 Rounds</option>
-              </select>
-            </label>
           </div>
+        </div>
+
+        <div class="mp-settings-grid">
+          <label class="card-name-field" style="margin:0;">
+            <span class="practice-label">Duel Scenario</span>
+            <select id="mp-fn-select" class="practice-select">
+              <option value="__RANDOM__">🎲 Random Mix (All Functions)</option>
+              <optgroup label="Core Math &amp; Logic">
+                <option value="SUM">SUM</option>
+                <option value="AVERAGE">AVERAGE</option>
+                <option value="MIN">MIN</option>
+                <option value="MAX">MAX</option>
+                <option value="COUNT">COUNT</option>
+                <option value="COUNTA">COUNTA</option>
+                <option value="IF">IF</option>
+                <option value="COUNTIF">COUNTIF</option>
+                <option value="SUMIF">SUMIF</option>
+                <option value="AVERAGEIF">AVERAGEIF</option>
+                <option value="SUMIFS">SUMIFS</option>
+                <option value="COUNTIFS">COUNTIFS</option>
+                <option value="ROUND">ROUND</option>
+                <option value="SUMPRODUCT">SUMPRODUCT</option>
+                <option value="IFERROR">IFERROR</option>
+              </optgroup>
+              <optgroup label="Lookups &amp; Text">
+                <option value="VLOOKUP">VLOOKUP</option>
+                <option value="INDEX">INDEX / MATCH</option>
+                <option value="CONCATENATE">CONCATENATE</option>
+                <option value="LEFT">LEFT</option>
+                <option value="UPPER">UPPER</option>
+                <option value="FIND">FIND</option>
+                <option value="SEARCH">SEARCH</option>
+                <option value="SUBSTITUTE">SUBSTITUTE</option>
+                <option value="REPLACE">REPLACE</option>
+                <option value="VALUE">VALUE</option>
+                <option value="TEXT">TEXT</option>
+              </optgroup>
+              <optgroup label="Dates &amp; Advanced">
+                <option value="YEAR">YEAR</option>
+                <option value="MONTH">MONTH</option>
+                <option value="DAY">DAY</option>
+                <option value="NETWORKDAYS">NETWORKDAYS</option>
+                <option value="EDATE">EDATE</option>
+                <option value="EOMONTH">EOMONTH</option>
+                <option value="WEEKDAY">WEEKDAY</option>
+                <option value="TIME_CALC">Hours Worked (Time Calc)</option>
+                <option value="LARGE">LARGE</option>
+                <option value="SMALL">SMALL</option>
+                <option value="CHOOSE">CHOOSE</option>
+                <option value="SWITCH">SWITCH</option>
+                <option value="FILTER">FILTER</option>
+                <option value="UNIQUE">UNIQUE</option>
+              </optgroup>
+            </select>
+          </label>
+
+          <label class="card-name-field" style="margin:0;">
+            <span class="practice-label">Rounds</span>
+            <select id="mp-rounds-select" class="practice-select">
+              <option value="5">5 Rounds</option>
+              <option value="8">8 Rounds</option>
+            </select>
+          </label>
         </div>
 
         <div class="mp-online-box">
@@ -1002,6 +1058,6 @@
   <script src="extras.js?v=5"></script>
   <script src="supabase-leaderboard.js?v=10"></script>
   <script src="realtime.js?v=2"></script>
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

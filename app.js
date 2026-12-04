@@ -5111,6 +5111,7 @@ function initSocialAndMultiplayerUI() {
   const mpRoomView = document.getElementById("mp-room-view");
   const mpRoomCodeDisplay = document.getElementById("mp-room-code-display");
   const mpCopyCodeBtn = document.getElementById("mp-copy-code-btn");
+  const mpFnSelect = document.getElementById("mp-fn-select");
   const mpRoundsSelect = document.getElementById("mp-rounds-select");
   const mpRoomPlayersEl = document.getElementById("mp-room-players");
   const mpRoomStatusEl = document.getElementById("mp-room-status");
@@ -5554,8 +5555,30 @@ function initSocialAndMultiplayerUI() {
     };
   }
 
-  function buildSeededMultiplayerItems(seed, count) {
+  function buildSeededMultiplayerItems(seed, count, functionKey = "__RANDOM__") {
     const rng = mulberry32(seed);
+    const chosenKey = String(functionKey || "__RANDOM__").trim();
+    if (
+      chosenKey &&
+      chosenKey !== "__RANDOM__" &&
+      OFFLINE_BANK &&
+      Array.isArray(OFFLINE_BANK[chosenKey]) &&
+      OFFLINE_BANK[chosenKey].length > 0 &&
+      !OFFLINE_BANK[chosenKey][0].interaction &&
+      !OFFLINE_BANK[chosenKey][0].initialFormula
+    ) {
+      const variants = [...OFFLINE_BANK[chosenKey]];
+      for (let i = variants.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(rng() * (i + 1));
+        [variants[i], variants[j]] = [variants[j], variants[i]];
+      }
+      const picked = [];
+      for (let i = 0; i < count; i += 1) {
+        picked.push({ ...variants[i % variants.length], fnName: chosenKey });
+      }
+      return picked;
+    }
+
     const formulaKeys = Object.keys(OFFLINE_BANK || {})
       .sort()
       .filter((k) => {
@@ -5731,12 +5754,14 @@ function initSocialAndMultiplayerUI() {
   function beginMultiplayerMatch(payload) {
     if (!payload || !payload.seed) return;
     const totalRounds = Number(payload.totalRounds) || 5;
-    const items = buildSeededMultiplayerItems(payload.seed, totalRounds);
+    const functionKey = payload.functionKey || "__RANDOM__";
+    const items = buildSeededMultiplayerItems(payload.seed, totalRounds, functionKey);
     if (!items.length) return;
 
     mpRun = {
       roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
       matchId: payload.matchId || String(payload.seed),
+      functionKey,
       round: 0,
       totalRounds: items.length,
       completedRounds: 0,
@@ -5894,6 +5919,32 @@ function initSocialAndMultiplayerUI() {
       showMpOverlayView("room");
     });
   }
+  function buildMatchStartPayload() {
+    const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
+    const functionKey =
+      (mpFnSelect && mpFnSelect.value) ||
+      (mpRun && mpRun.functionKey) ||
+      "__RANDOM__";
+    return {
+      seed: Math.floor(Math.random() * 100000000),
+      totalRounds,
+      functionKey,
+      matchId: `${Date.now()}`,
+    };
+  }
+
+  function broadcastRoomSettings() {
+    if (!Realtime || !Realtime.getRoomCode()) return;
+    Realtime.sendRoomBroadcast("room_settings", {
+      senderTabId: Realtime.getTabId(),
+      functionKey: mpFnSelect ? mpFnSelect.value : "__RANDOM__",
+      totalRounds: mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5,
+    });
+  }
+
+  if (mpFnSelect) mpFnSelect.addEventListener("change", broadcastRoomSettings);
+  if (mpRoundsSelect) mpRoundsSelect.addEventListener("change", broadcastRoomSettings);
+
   if (mpPlayAgainBtn) {
     mpPlayAgainBtn.addEventListener("click", () => {
       playSound("playClick");
@@ -5901,12 +5952,7 @@ function initSocialAndMultiplayerUI() {
         showMpOverlayView("setup");
         return;
       }
-      const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
-      Realtime.sendRoomBroadcast("match_start", {
-        seed: Math.floor(Math.random() * 100000000),
-        totalRounds,
-        matchId: `${Date.now()}`,
-      });
+      Realtime.sendRoomBroadcast("match_start", buildMatchStartPayload());
     });
   }
 
@@ -5964,12 +6010,7 @@ function initSocialAndMultiplayerUI() {
     mpStartMatchBtn.addEventListener("click", () => {
       playSound("playClick");
       if (!Realtime || !Realtime.getRoomCode()) return;
-      const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
-      Realtime.sendRoomBroadcast("match_start", {
-        seed: Math.floor(Math.random() * 100000000),
-        totalRounds,
-        matchId: `${Date.now()}`,
-      });
+      Realtime.sendRoomBroadcast("match_start", buildMatchStartPayload());
     });
   }
 
@@ -6028,6 +6069,17 @@ function initSocialAndMultiplayerUI() {
     Realtime.onRoomEvent((evName, payload) => {
       if (evName === "match_start") {
         beginMultiplayerMatch(payload);
+      } else if (evName === "room_settings" && payload) {
+        if (mpFnSelect && payload.functionKey) {
+          mpFnSelect.value = payload.functionKey;
+        }
+        if (mpRoundsSelect && payload.totalRounds) {
+          mpRoundsSelect.value = String(payload.totalRounds);
+        }
+        if (mpRoomStatusEl) {
+          const fnLabel = payload.functionKey === "__RANDOM__" ? "Random Mix" : payload.functionKey;
+          mpRoomStatusEl.textContent = `Duel settings: ${fnLabel} · ${payload.totalRounds || 5} Rounds`;
+        }
       }
     });
     syncRealtimeUser();

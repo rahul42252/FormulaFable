@@ -2392,6 +2392,18 @@ body {
   gap: 6px;
 }
 
+.mp-settings-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .mp-settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mp-roster {
   display: flex;
   flex-direction: column;
