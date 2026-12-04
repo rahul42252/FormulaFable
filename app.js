@@ -258,9 +258,13 @@ let selectedCell = { colIndex: 0, rowIndex: 0 };
 let formulaPointState = {
   activeSpan: null,
   anchorCell: null,
+  navCursor: null,
+  editTextMode: false,
   isDragging: false,
   justHandledPointer: false,
 };
+let gridRangeAnchor = null;
+let gridRangeEnd = null;
 let lastWrongSubmission = null;
 let interactiveState = null;
 let confettiAnimId = null;
@@ -1162,8 +1166,173 @@ function renderAllCells() {
 function clearFormulaPointState() {
   formulaPointState.activeSpan = null;
   formulaPointState.anchorCell = null;
+  formulaPointState.navCursor = null;
+  formulaPointState.editTextMode = false;
   formulaPointState.isDragging = false;
   formulaPointState.justHandledPointer = false;
+}
+
+function isCellPopulated(colIndex, rowIndex) {
+  if (!hfInstance) return false;
+  if (colIndex < 0 || colIndex >= COLUMNS.length || rowIndex < 0 || rowIndex >= ROW_COUNT) {
+    return false;
+  }
+  const val = hfInstance.getCellValue({ sheet: 0, row: rowIndex, col: colIndex });
+  return val !== null && val !== undefined && val !== "";
+}
+
+function findExcelJumpTarget(startCol, startRow, dx, dy) {
+  let c = startCol;
+  let r = startRow;
+  const nextC = c + dx;
+  const nextR = r + dy;
+  if (nextC < 0 || nextC >= COLUMNS.length || nextR < 0 || nextR >= ROW_COUNT) {
+    return { colIndex: c, rowIndex: r };
+  }
+
+  const startPopulated = isCellPopulated(c, r);
+  const nextPopulated = isCellPopulated(nextC, nextR);
+
+  if (startPopulated && nextPopulated) {
+    while (
+      c + dx >= 0 &&
+      c + dx < COLUMNS.length &&
+      r + dy >= 0 &&
+      r + dy < ROW_COUNT &&
+      isCellPopulated(c + dx, r + dy)
+    ) {
+      c += dx;
+      r += dy;
+    }
+    return { colIndex: c, rowIndex: r };
+  }
+
+  while (c + dx >= 0 && c + dx < COLUMNS.length && r + dy >= 0 && r + dy < ROW_COUNT) {
+    c += dx;
+    r += dy;
+    if (isCellPopulated(c, r)) {
+      return { colIndex: c, rowIndex: r };
+    }
+  }
+  return { colIndex: c, rowIndex: r };
+}
+
+function highlightGridSelectionRectangle(startCell, endCell) {
+  if (!spreadsheetGrid) return;
+  spreadsheetGrid
+    .querySelectorAll(".cell--ref-highlight")
+    .forEach((el) => el.classList.remove("cell--ref-highlight"));
+  const minCol = Math.min(startCell.colIndex, endCell.colIndex);
+  const maxCol = Math.max(startCell.colIndex, endCell.colIndex);
+  const minRow = Math.min(startCell.rowIndex, endCell.rowIndex);
+  const maxRow = Math.max(startCell.rowIndex, endCell.rowIndex);
+  for (let r = minRow; r <= maxRow; r += 1) {
+    for (let c = minCol; c <= maxCol; c += 1) {
+      const el = spreadsheetGrid.querySelector(`td[data-cell-id="${getCellId(c, r)}"]`);
+      if (el) el.classList.add("cell--ref-highlight");
+    }
+  }
+  const refLabel = formatRangeReference(startCell, endCell);
+  if (activeCellRef) activeCellRef.textContent = refLabel;
+  if (panelCellRef) panelCellRef.textContent = refLabel;
+}
+
+function cycleSingleRefDollar(token) {
+  const m = token.match(/^(\$?)([A-F])(\$?)(10|[1-9])$/i);
+  if (!m) return token;
+  const colDollar = Boolean(m[1]);
+  const col = m[2].toUpperCase();
+  const rowDollar = Boolean(m[3]);
+  const row = m[4];
+  if (!colDollar && !rowDollar) return `$${col}$${row}`;
+  if (colDollar && rowDollar) return `${col}$${row}`;
+  if (!colDollar && rowDollar) return `$${col}${row}`;
+  return `${col}${row}`;
+}
+
+function cycleAbsoluteRefAtCaret() {
+  const val = formulaInput.value || "";
+  if (!val.startsWith("=")) return false;
+
+  const refRegex = /\$?[A-F]\$?(?:10|[1-9])(?::\$?[A-F]\$?(?:10|[1-9]))?/gi;
+  const caret =
+    typeof formulaInput.selectionStart === "number" ? formulaInput.selectionStart : val.length;
+
+  let targetSpan = null;
+  if (
+    formulaPointState.activeSpan &&
+    formulaPointState.activeSpan.start >= 0 &&
+    formulaPointState.activeSpan.end <= val.length
+  ) {
+    targetSpan = formulaPointState.activeSpan;
+  } else {
+    let m = refRegex.exec(val);
+    while (m) {
+      if (caret >= m.index && caret <= m.index + m[0].length) {
+        targetSpan = { start: m.index, end: m.index + m[0].length };
+        break;
+      }
+      m = refRegex.exec(val);
+    }
+  }
+
+  if (!targetSpan) return false;
+
+  const origToken = val.slice(targetSpan.start, targetSpan.end);
+  const cycled = origToken
+    .split(":")
+    .map((part) => cycleSingleRefDollar(part))
+    .join(":");
+  const nextVal = val.slice(0, targetSpan.start) + cycled + val.slice(targetSpan.end);
+  const nextEnd = targetSpan.start + cycled.length;
+  formulaInput.value = nextVal;
+  formulaPointState.activeSpan = { start: targetSpan.start, end: nextEnd };
+  if (typeof formulaInput.setSelectionRange === "function") {
+    try {
+      formulaInput.setSelectionRange(nextEnd, nextEnd);
+    } catch {
+      // Ignore unsupported environments
+    }
+  }
+  highlightReferencedCellsInFormula(nextVal);
+  return true;
+}
+
+function triggerAutoSumShortcut() {
+  const level = getCurrentLevel();
+  if (!level || level.interaction || levelFinished) return;
+  const { colIndex, rowIndex } = selectedCell;
+  const cellId = getCellId(colIndex, rowIndex);
+  if (lockedCells.has(cellId)) return;
+
+  const isNumericCell = (c, r) => {
+    if (!hfInstance || c < 0 || r < 0 || c >= COLUMNS.length || r >= ROW_COUNT) return false;
+    return typeof hfInstance.getCellValue({ sheet: 0, row: r, col: c }) === "number";
+  };
+
+  let ref = "";
+  if (rowIndex > 0 && isNumericCell(colIndex, rowIndex - 1)) {
+    let top = rowIndex - 1;
+    while (top > 0 && isNumericCell(colIndex, top - 1)) top -= 1;
+    ref = `${getCellId(colIndex, top)}:${getCellId(colIndex, rowIndex - 1)}`;
+  } else if (colIndex > 0 && isNumericCell(colIndex - 1, rowIndex)) {
+    let left = colIndex - 1;
+    while (left > 0 && isNumericCell(left - 1, rowIndex)) left -= 1;
+    ref = `${getCellId(left, rowIndex)}:${getCellId(colIndex - 1, rowIndex)}`;
+  }
+
+  formulaInput.value = ref ? `=SUM(${ref})` : "=SUM()";
+  formulaInput.focus();
+  clearFormulaPointState();
+  const caretPos = ref ? formulaInput.value.length : 5;
+  if (typeof formulaInput.setSelectionRange === "function") {
+    try {
+      formulaInput.setSelectionRange(caretPos, caretPos);
+    } catch {
+      // Ignore unsupported environments
+    }
+  }
+  highlightReferencedCellsInFormula(formulaInput.value);
 }
 
 function highlightReferencedCellsInFormula(formulaStr) {
@@ -1281,11 +1450,15 @@ function applyPointedReference(refString) {
   highlightReferencedCellsInFormula(nextVal);
 }
 
-function selectCell(colIndex, rowIndex, focusInput = false) {
+function selectCell(colIndex, rowIndex, focusInput = false, preserveRangeAnchor = false) {
   const clampedCol = Math.max(0, Math.min(COLUMNS.length - 1, colIndex));
   const clampedRow = Math.max(0, Math.min(ROW_COUNT - 1, rowIndex));
   selectedCell = { colIndex: clampedCol, rowIndex: clampedRow };
   clearFormulaPointState();
+  if (!preserveRangeAnchor) {
+    gridRangeAnchor = null;
+    gridRangeEnd = null;
+  }
 
   const cellId = getCellId(clampedCol, clampedRow);
 
@@ -3481,10 +3654,8 @@ function handleGridPointStart(cell, shiftKey) {
   const editingId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
 
   if (shiftKey && formulaPointState.anchorCell && formulaPointState.activeSpan) {
-    const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
-      colIndex: col,
-      rowIndex: row,
-    });
+    formulaPointState.navCursor = { colIndex: col, rowIndex: row };
+    const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
     applyPointedReference(rangeStr);
     return;
   }
@@ -3495,6 +3666,7 @@ function handleGridPointStart(cell, shiftKey) {
   }
 
   formulaPointState.anchorCell = { colIndex: col, rowIndex: row };
+  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
   formulaPointState.isDragging = true;
   applyPointedReference(clickedId);
 }
@@ -3532,10 +3704,8 @@ document.addEventListener("mousemove", (event) => {
   if (!targetEl) return;
   const col = Number(targetEl.dataset.colIndex);
   const row = Number(targetEl.dataset.rowIndex);
-  const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
-    colIndex: col,
-    rowIndex: row,
-  });
+  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
+  const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
   applyPointedReference(rangeStr);
 });
 
@@ -3548,10 +3718,8 @@ document.addEventListener("touchmove", (event) => {
   event.preventDefault();
   const col = Number(hit.dataset.colIndex);
   const row = Number(hit.dataset.rowIndex);
-  const rangeStr = formatRangeReference(formulaPointState.anchorCell, {
-    colIndex: col,
-    rowIndex: row,
-  });
+  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
+  const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
   applyPointedReference(rangeStr);
 }, { passive: false });
 
@@ -3611,18 +3779,103 @@ gridBody.addEventListener("keydown", (event) => {
     ArrowRight: [1, 0],
   };
 
+  if (event.altKey && event.key === "=") {
+    event.preventDefault();
+    triggerAutoSumShortcut();
+    return;
+  }
+
   if (moves[event.key]) {
     event.preventDefault();
     const [dx, dy] = moves[event.key];
-    selectCell(colIndex + dx, rowIndex + dy, false);
-    const nextId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
-    spreadsheetGrid.querySelector(`td[data-cell-id="${nextId}"]`)?.focus();
-  } else if (
+    const base = event.shiftKey && gridRangeEnd ? gridRangeEnd : { colIndex, rowIndex };
+    const nextCell =
+      event.ctrlKey || event.metaKey
+        ? findExcelJumpTarget(base.colIndex, base.rowIndex, dx, dy)
+        : {
+            colIndex: Math.max(0, Math.min(COLUMNS.length - 1, base.colIndex + dx)),
+            rowIndex: Math.max(0, Math.min(ROW_COUNT - 1, base.rowIndex + dy)),
+          };
+
+    if (event.shiftKey) {
+      gridRangeAnchor = gridRangeAnchor || { colIndex, rowIndex };
+      gridRangeEnd = nextCell;
+      highlightGridSelectionRectangle(gridRangeAnchor, gridRangeEnd);
+      spreadsheetGrid
+        .querySelector(`td[data-cell-id="${getCellId(nextCell.colIndex, nextCell.rowIndex)}"]`)
+        ?.focus();
+    } else {
+      gridRangeAnchor = null;
+      gridRangeEnd = null;
+      selectCell(nextCell.colIndex, nextCell.rowIndex, false);
+      const nextId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
+      spreadsheetGrid.querySelector(`td[data-cell-id="${nextId}"]`)?.focus();
+    }
+    return;
+  }
+
+  if (event.key === "Tab") {
+    event.preventDefault();
+    const step = event.shiftKey ? -1 : 1;
+    let nextCol = colIndex + step;
+    let nextRow = rowIndex;
+    if (nextCol >= COLUMNS.length) {
+      nextCol = 0;
+      nextRow = Math.min(ROW_COUNT - 1, rowIndex + 1);
+    } else if (nextCol < 0) {
+      nextCol = COLUMNS.length - 1;
+      nextRow = Math.max(0, rowIndex - 1);
+    }
+    selectCell(nextCol, nextRow, false);
+    spreadsheetGrid
+      .querySelector(`td[data-cell-id="${getCellId(selectedCell.colIndex, selectedCell.rowIndex)}"]`)
+      ?.focus();
+    return;
+  }
+
+  if (event.key === "Home") {
+    event.preventDefault();
+    const targetRow = event.ctrlKey || event.metaKey ? 0 : rowIndex;
+    if (event.shiftKey) {
+      gridRangeAnchor = gridRangeAnchor || { colIndex, rowIndex };
+      gridRangeEnd = { colIndex: 0, rowIndex: targetRow };
+      highlightGridSelectionRectangle(gridRangeAnchor, gridRangeEnd);
+    } else {
+      selectCell(0, targetRow, false);
+      spreadsheetGrid.querySelector(`td[data-cell-id="${getCellId(0, targetRow)}"]`)?.focus();
+    }
+    return;
+  }
+
+  if (
+    (event.key === "Delete" || event.key === "Backspace") &&
+    !lockedCells.has(getCellId(colIndex, rowIndex))
+  ) {
+    const level = getCurrentLevel();
+    if (level && !level.interaction && !levelFinished) {
+      event.preventDefault();
+      clearFormulaPointState();
+      formulaInput.value = "";
+      setCellEngineValue(colIndex, rowIndex, "");
+      highlightReferencedCellsInFormula("");
+    }
+    return;
+  }
+
+  if (
     (event.key === "Enter" || event.key === "F2") &&
     !lockedCells.has(getCellId(colIndex, rowIndex))
   ) {
     event.preventDefault();
     formulaInput.focus();
+    if (typeof formulaInput.setSelectionRange === "function") {
+      const len = formulaInput.value.length;
+      try {
+        formulaInput.setSelectionRange(len, len);
+      } catch {
+        // Ignore unsupported environments
+      }
+    }
   } else if (
     event.key === "=" &&
     !event.ctrlKey &&
@@ -3644,15 +3897,70 @@ gridBody.addEventListener("keydown", (event) => {
 formulaInput.addEventListener("input", () => {
   formulaPointState.activeSpan = null;
   formulaPointState.anchorCell = null;
+  formulaPointState.navCursor = null;
   highlightReferencedCellsInFormula(formulaInput.value);
 });
 
 formulaInput.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && getCurrentLevel()) {
+  if (!getCurrentLevel()) return;
+
+  if (event.altKey && event.key === "=") {
+    event.preventDefault();
+    triggerAutoSumShortcut();
+    return;
+  }
+
+  if (event.key === "Escape") {
     event.preventDefault();
     formulaInput.value = getCellRawInput(selectedCell.colIndex, selectedCell.rowIndex);
     clearFormulaPointState();
     highlightReferencedCellsInFormula(formulaInput.value);
+    return;
+  }
+
+  if (event.key === "F2") {
+    event.preventDefault();
+    formulaPointState.editTextMode = !formulaPointState.editTextMode;
+    return;
+  }
+
+  if (event.key === "F4") {
+    if (cycleAbsoluteRefAtCaret()) {
+      event.preventDefault();
+    }
+    return;
+  }
+
+  const moves = {
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+  };
+
+  if (moves[event.key] && canPointInsertIntoFormula()) {
+    const isHorizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+    if (isHorizontal && formulaPointState.editTextMode) {
+      return;
+    }
+
+    event.preventDefault();
+    const [dx, dy] = moves[event.key];
+    const base = formulaPointState.navCursor || formulaPointState.anchorCell || selectedCell;
+    const nextCell =
+      event.ctrlKey || event.metaKey
+        ? findExcelJumpTarget(base.colIndex, base.rowIndex, dx, dy)
+        : {
+            colIndex: Math.max(0, Math.min(COLUMNS.length - 1, base.colIndex + dx)),
+            rowIndex: Math.max(0, Math.min(ROW_COUNT - 1, base.rowIndex + dy)),
+          };
+
+    if (!event.shiftKey || !formulaPointState.anchorCell) {
+      formulaPointState.anchorCell = nextCell;
+    }
+    formulaPointState.navCursor = nextCell;
+    const refStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
+    applyPointedReference(refStr);
   }
 });
 
