@@ -28,11 +28,24 @@
     }
   }
 
+  function ensureAudioContextListeners(ctx) {
+    if (!ctx || ctx.__ffListenersAttached) return;
+    ctx.__ffListenersAttached = true;
+    if (typeof ctx.addEventListener === "function") {
+      ctx.addEventListener("statechange", () => {
+        if (ctx.state === "running" && !muted && desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
+          startMusic(desiredTrack, true);
+        }
+      });
+    }
+  }
+
   function getAudioContext() {
     const AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!audioCtx) {
       audioCtx = new AudioCtx();
+      ensureAudioContextListeners(audioCtx);
     }
     return audioCtx;
   }
@@ -323,7 +336,15 @@
       fadeOutActiveSource(ctx);
       return;
     }
-    if (!ctx || ctx.state === "suspended") {
+    if (!ctx) return;
+    if (ctx.state !== "running") {
+      if (typeof ctx.resume === "function") {
+        ctx.resume().then(() => {
+          if (!muted && desiredTrack === clean && ctx.state === "running") {
+            startMusic(clean, !activeSourceNode || currentPlayingTrack !== clean);
+          }
+        }).catch(() => {});
+      }
       return;
     }
     if (!forceRestart && currentPlayingTrack === clean && activeSourceNode) {
@@ -345,6 +366,14 @@
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(targetVolume, now + 0.45);
 
+    source.onended = () => {
+      if (activeSourceNode === source) {
+        activeSourceNode = null;
+        activeTrackGainNode = null;
+        currentPlayingTrack = null;
+      }
+    };
+
     source.connect(gain);
     gain.connect(ctx.destination);
     source.start(now);
@@ -363,7 +392,7 @@
     if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
-    if (ctx.state === "suspended") {
+    if (ctx.state !== "running" && typeof ctx.resume === "function") {
       ctx.resume().catch(() => {});
     }
 
@@ -424,7 +453,7 @@
     if (muted) {
       fadeOutActiveSource(ctx);
     } else {
-      if (ctx && ctx.state === "suspended") {
+      if (ctx && ctx.state !== "running" && typeof ctx.resume === "function") {
         ctx.resume().then(() => {
           if (!muted && desiredTrack) startMusic(desiredTrack, true);
         }).catch(() => {});
@@ -443,10 +472,10 @@
     if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
-    if (ctx.state === "suspended") {
+    if (ctx.state !== "running" && typeof ctx.resume === "function") {
       ctx.resume().then(() => {
-        if (!muted && desiredTrack) {
-          startMusic(desiredTrack, !activeSourceNode);
+        if (!muted && desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
+          startMusic(desiredTrack, true);
         }
       }).catch(() => {});
     } else if (desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
@@ -456,7 +485,15 @@
 
   if (typeof global.addEventListener === "function") {
     ["pointerdown", "click", "touchend", "keydown"].forEach((evtName) => {
-      global.addEventListener(evtName, unlockOnGesture, { passive: true });
+      global.addEventListener(evtName, unlockOnGesture, { capture: true, passive: true });
+    });
+    global.addEventListener("focus", unlockOnGesture, { passive: true });
+  }
+  if (global.document && typeof global.document.addEventListener === "function") {
+    global.document.addEventListener("visibilitychange", () => {
+      if (global.document.visibilityState === "visible") {
+        unlockOnGesture();
+      }
     });
   }
 
