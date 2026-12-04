@@ -2446,6 +2446,18 @@ body {
   margin-bottom: 8px;
 }
 
+.mp-live-bar__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn--xs {
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+}
+
 .mp-live-round {
   font-size: 0.8rem;
   font-weight: 700;

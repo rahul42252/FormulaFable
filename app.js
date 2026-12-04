@@ -3397,7 +3397,14 @@ function openCertificateModal() {
   certificateOverlay.hidden = false;
 }
 
+function cleanupActiveMultiplayerDuel() {
+  if (typeof window.__cleanupMultiplayerDuel === "function") {
+    window.__cleanupMultiplayerDuel();
+  }
+}
+
 function openWorldMap() {
+  cleanupActiveMultiplayerDuel();
   closeCelebration();
   renderWorldMap();
   switchScreen(worldMapScreen);
@@ -5127,6 +5134,7 @@ function initSocialAndMultiplayerUI() {
 
   const mpLiveRoomPill = document.getElementById("mp-live-room-pill");
   const mpLiveRoundPill = document.getElementById("mp-live-round-pill");
+  const mpQuitDuelBtn = document.getElementById("mp-quit-duel-btn");
   const mpLiveStandings = document.getElementById("mp-live-standings");
 
   const chatFab = document.getElementById("chat-fab");
@@ -5874,6 +5882,31 @@ function initSocialAndMultiplayerUI() {
     syncBackgroundMusic();
     showAdvanceButtons();
   };
+
+  window.__cleanupMultiplayerDuel = () => {
+    stopTimedQuestionClock();
+    const wasInRoom = Boolean(mpRun || (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()));
+    mpRun = null;
+    latestRoomPlayers = [];
+    if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
+      Realtime.leaveRoom();
+    }
+    if (wasInRoom) {
+      setChatScope("global");
+      syncRealtimeUser();
+    }
+  };
+
+  if (mpQuitDuelBtn) {
+    mpQuitDuelBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (window.confirm && !window.confirm("Quit the current multiplayer duel and leave the room?")) {
+        return;
+      }
+      window.__cleanupMultiplayerDuel();
+      openWorldMap();
+    });
+  }
 
   if (nextMpBtn) {
     nextMpBtn.addEventListener("click", () => {

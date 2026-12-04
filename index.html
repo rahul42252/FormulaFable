@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -405,7 +405,10 @@
           <div id="mp-live-bar" class="mp-live-bar" hidden>
             <div class="mp-live-bar__head">
               <span id="mp-live-room-pill" class="task-pill">Room: ARENA</span>
-              <span id="mp-live-round-pill" class="mp-live-round">Round 1 / 5</span>
+              <div class="mp-live-bar__right">
+                <span id="mp-live-round-pill" class="mp-live-round">Round 1 / 5</span>
+                <button id="mp-quit-duel-btn" type="button" class="btn btn--outline-danger btn--xs">Quit Duel</button>
+              </div>
             </div>
             <div id="mp-live-standings" class="mp-live-standings"></div>
           </div>
@@ -1058,6 +1061,6 @@
   <script src="extras.js?v=5"></script>
   <script src="supabase-leaderboard.js?v=10"></script>
   <script src="realtime.js?v=2"></script>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
