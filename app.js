@@ -4270,6 +4270,7 @@ function initPlayerAuthUI() {
   const authPasswordInput = document.getElementById("auth-password-input");
   const authStatus = document.getElementById("auth-status");
   const authSubmitBtn = document.getElementById("auth-submit-btn");
+  const authForgotBtn = document.getElementById("auth-forgot-btn");
   const authCloseBtn = document.getElementById("auth-close-btn");
 
   let authMode = "login";
@@ -4304,8 +4305,25 @@ function initPlayerAuthUI() {
       authTabRegister.classList.toggle("btn--ghost", !isReg);
     }
     if (authNameWrap) authNameWrap.hidden = !isReg;
+    if (authForgotBtn) authForgotBtn.hidden = isReg;
     if (authSubmitBtn) authSubmitBtn.textContent = isReg ? "Register" : "Login";
     if (authStatus) authStatus.hidden = true;
+  }
+
+  if (authForgotBtn) {
+    authForgotBtn.addEventListener("click", async () => {
+      if (!CloudLB || !CloudLB.resetPassword) return;
+      playSound("playClick");
+      const email = authEmailInput ? authEmailInput.value.trim() : "";
+      authForgotBtn.disabled = true;
+      const res = await CloudLB.resetPassword(email);
+      authForgotBtn.disabled = false;
+      if (authStatus) {
+        authStatus.textContent = res.message;
+        authStatus.hidden = false;
+        authStatus.style.color = res.ok ? "var(--excel-green-dark)" : "var(--error-red)";
+      }
+    });
   }
 
   async function applyCloudProgress() {
@@ -4674,9 +4692,161 @@ function initPlayerAuthUI() {
   }
 }
 
+function initFormulaAutocomplete() {
+  const acBox = document.getElementById("formula-autocomplete");
+  if (!acBox || !formulaInput) return;
+
+  const CATALOG = [
+    ["SUM", "SUM(number1, [number2], ...)"],
+    ["AVERAGE", "AVERAGE(number1, [number2], ...)"],
+    ["MIN", "MIN(number1, [number2], ...)"],
+    ["MAX", "MAX(number1, [number2], ...)"],
+    ["COUNT", "COUNT(value1, [value2], ...)"],
+    ["COUNTA", "COUNTA(value1, [value2], ...)"],
+    ["IF", "IF(logical_test, value_if_true, [value_if_false])"],
+    ["COUNTIF", "COUNTIF(range, criteria)"],
+    ["SUMIF", "SUMIF(range, criteria, [sum_range])"],
+    ["AVERAGEIF", "AVERAGEIF(range, criteria, [average_range])"],
+    ["SUMIFS", "SUMIFS(sum_range, criteria_range1, criteria1, ...)"],
+    ["COUNTIFS", "COUNTIFS(criteria_range1, criteria1, ...)"],
+    ["VLOOKUP", "VLOOKUP(lookup_value, table_array, col_index, [range_lookup])"],
+    ["INDEX", "INDEX(array, row_num, [col_num])"],
+    ["MATCH", "MATCH(lookup_value, lookup_array, [match_type])"],
+    ["CONCATENATE", "CONCATENATE(text1, [text2], ...)"],
+    ["LEFT", "LEFT(text, [num_chars])"],
+    ["RIGHT", "RIGHT(text, [num_chars])"],
+    ["UPPER", "UPPER(text)"],
+    ["ROUND", "ROUND(number, num_digits)"],
+    ["SUMPRODUCT", "SUMPRODUCT(array1, [array2], ...)"],
+    ["IFERROR", "IFERROR(value, value_if_error)"],
+    ["FIND", "FIND(find_text, within_text, [start_num])"],
+    ["SEARCH", "SEARCH(find_text, within_text, [start_num])"],
+    ["SUBSTITUTE", "SUBSTITUTE(text, old_text, new_text, [instance])"],
+    ["REPLACE", "REPLACE(old_text, start_num, num_chars, new_text)"],
+    ["VALUE", "VALUE(text)"],
+    ["TEXT", "TEXT(value, format_text)"],
+    ["YEAR", "YEAR(serial_number)"],
+    ["MONTH", "MONTH(serial_number)"],
+    ["DAY", "DAY(serial_number)"],
+    ["NETWORKDAYS", "NETWORKDAYS(start_date, end_date, [holidays])"],
+    ["EDATE", "EDATE(start_date, months)"],
+    ["EOMONTH", "EOMONTH(start_date, months)"],
+    ["WEEKDAY", "WEEKDAY(serial_number, [return_type])"],
+    ["LARGE", "LARGE(array, k)"],
+    ["SMALL", "SMALL(array, k)"],
+    ["CHOOSE", "CHOOSE(index_num, value1, [value2], ...)"],
+    ["SWITCH", "SWITCH(expression, val1, result1, ..., [default])"],
+    ["FILTER", "FILTER(array, include, [if_empty])"],
+    ["UNIQUE", "UNIQUE(array)"],
+  ];
+
+  let acMatches = [];
+  let acIndex = 0;
+
+  function hideAc() {
+    acBox.hidden = true;
+    acBox.innerHTML = "";
+    acMatches = [];
+  }
+
+  function getPrefixToken() {
+    const val = formulaInput.value || "";
+    if (!val.startsWith("=") || formulaInput.readOnly) return null;
+    const caret = typeof formulaInput.selectionStart === "number" ? formulaInput.selectionStart : val.length;
+    const before = val.slice(0, caret);
+    const m = before.match(/(?:^|[=(,;+\-*/&<>])([A-Za-z]+)$/);
+    if (!m) return null;
+    return {
+      prefix: m[1].toUpperCase(),
+      start: caret - m[1].length,
+      end: caret,
+    };
+  }
+
+  function applyAcItem(fnName, token) {
+    const val = formulaInput.value || "";
+    const insert = `${fnName}(`;
+    const nextVal = val.slice(0, token.start) + insert + val.slice(token.end);
+    const nextPos = token.start + insert.length;
+    formulaInput.value = nextVal;
+    formulaInput.focus();
+    if (typeof formulaInput.setSelectionRange === "function") {
+      try {
+        formulaInput.setSelectionRange(nextPos, nextPos);
+      } catch {
+        // Ignore
+      }
+    }
+    hideAc();
+    highlightReferencedCellsInFormula(nextVal);
+  }
+
+  function renderAc() {
+    const token = getPrefixToken();
+    if (!token || token.prefix.length < 1) {
+      hideAc();
+      return;
+    }
+    acMatches = CATALOG.filter(([name]) => name.startsWith(token.prefix)).slice(0, 6);
+    if (!acMatches.length) {
+      hideAc();
+      return;
+    }
+    acIndex = Math.min(acIndex, acMatches.length - 1);
+    acBox.innerHTML = "";
+    acMatches.forEach(([name, syntax], idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `formula-ac-item${idx === acIndex ? " formula-ac-item--active" : ""}`;
+      btn.setAttribute("role", "option");
+
+      const nSpan = document.createElement("span");
+      nSpan.className = "formula-ac-name";
+      nSpan.textContent = name;
+
+      const sSpan = document.createElement("span");
+      sSpan.className = "formula-ac-syntax";
+      sSpan.textContent = syntax;
+
+      btn.append(nSpan, sSpan);
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        applyAcItem(name, token);
+      });
+      acBox.appendChild(btn);
+    });
+    acBox.hidden = false;
+  }
+
+  formulaInput.addEventListener("input", renderAc);
+  formulaInput.addEventListener("blur", () => {
+    window.setTimeout(hideAc, 120);
+  });
+  formulaInput.addEventListener("keydown", (e) => {
+    if (acBox.hidden || !acMatches.length) return;
+    const token = getPrefixToken();
+    if (!token) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      acIndex = (acIndex + 1) % acMatches.length;
+      renderAc();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      acIndex = (acIndex - 1 + acMatches.length) % acMatches.length;
+      renderAc();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      applyAcItem(acMatches[acIndex][0], token);
+    } else if (e.key === "Escape") {
+      hideAc();
+    }
+  });
+}
+
 buildGrid();
 syncMuteButtons();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);
 syncBackgroundMusic();
 initPlayerAuthUI();
+initFormulaAutocomplete();

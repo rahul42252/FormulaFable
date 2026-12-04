@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Quest</title>
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -138,6 +138,20 @@
           </p>
         </article>
       </div>
+
+      <section class="shortcuts-section" aria-label="Excel Keyboard Shortcuts">
+        <h2 class="shortcuts-section__title">⌨️ Excel Keyboard Shortcuts</h2>
+        <div class="shortcuts-grid">
+          <div class="shortcut-item"><kbd>Shift + Arrows</kbd><span>Select or extend a cell range</span></div>
+          <div class="shortcut-item"><kbd>Ctrl / Cmd + Arrows</kbd><span>Jump to edge of data</span></div>
+          <div class="shortcut-item"><kbd>F4</kbd><span>Toggle <code>$A$1</code> absolute references</span></div>
+          <div class="shortcut-item"><kbd>Alt + =</kbd><span>AutoSum adjacent numbers</span></div>
+          <div class="shortcut-item"><kbd>F2</kbd><span>Toggle formula edit / point mode</span></div>
+          <div class="shortcut-item"><kbd>Tab</kbd> / <kbd>Home</kbd><span>Move across cells or jump to Col A</span></div>
+          <div class="shortcut-item"><kbd>Delete</kbd><span>Clear unlocked cell</span></div>
+          <div class="shortcut-item"><kbd>Escape</kbd><span>Cancel formula edit</span></div>
+        </div>
+      </section>
 
       <div class="guide-footer">
         <button id="guide-start-btn" class="btn btn--primary btn--lg" type="button">
@@ -316,23 +330,26 @@
     <main class="workspace">
       <!-- Left: Formula Bar + Spreadsheet Grid -->
       <section class="sheet-panel" aria-label="Spreadsheet Workspace">
-        <form id="formula-form" class="formula-bar" autocomplete="off">
-          <div class="name-box" title="Selected cell" aria-live="polite">
-            <span id="active-cell-ref">B6</span>
-          </div>
-          <label for="formula-input" class="fx-badge" title="Formula bar">fx</label>
-          <input
-            id="formula-input"
-            class="formula-input"
-            type="text"
-            placeholder="Type a formula starting with = (e.g., =SUM(B2:B5))"
-            aria-label="Formula bar"
-            spellcheck="false"
-          />
-          <button id="submit-btn" class="btn btn--primary" type="submit">
-            Submit
-          </button>
-        </form>
+        <div class="formula-bar-wrap">
+          <form id="formula-form" class="formula-bar" autocomplete="off">
+            <div class="name-box" title="Selected cell" aria-live="polite">
+              <span id="active-cell-ref">B6</span>
+            </div>
+            <label for="formula-input" class="fx-badge" title="Formula bar">fx</label>
+            <input
+              id="formula-input"
+              class="formula-input"
+              type="text"
+              placeholder="Type a formula starting with = (e.g., =SUM(B2:B5))"
+              aria-label="Formula bar"
+              spellcheck="false"
+            />
+            <button id="submit-btn" class="btn btn--primary" type="submit">
+              Submit
+            </button>
+          </form>
+          <div id="formula-autocomplete" class="formula-autocomplete" role="listbox" hidden></div>
+        </div>
 
         <div class="grid-wrapper" role="region" aria-label="Spreadsheet Grid A1 to F10">
           <table id="spreadsheet-grid" class="spreadsheet" role="grid">
@@ -739,6 +756,7 @@
           <input id="auth-password-input" class="practice-input" type="password" required minlength="6" placeholder="Min 6 characters" />
         </label>
         <div id="auth-status" class="auth-note" hidden></div>
+        <button id="auth-forgot-btn" type="button" class="btn-link">Forgot password?</button>
         <div class="celebration-actions celebration-actions--row">
           <button id="auth-submit-btn" type="submit" class="btn btn--primary">Login</button>
           <button id="auth-close-btn" type="button" class="btn btn--ghost">Close</button>
@@ -766,7 +784,7 @@
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=8"></script>
   <script src="extras.js?v=3"></script>
-  <script src="supabase-leaderboard.js?v=4"></script>
-  <script src="app.js?v=17"></script>
+  <script src="supabase-leaderboard.js?v=5"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

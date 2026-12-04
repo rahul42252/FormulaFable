@@ -2065,6 +2065,115 @@ body {
   text-underline-offset: 2px;
 }
 
+/* Formula Auto-Complete Dropdown */
+.formula-bar-wrap {
+  position: relative;
+}
+
+.formula-autocomplete {
+  position: absolute;
+  left: 84px;
+  right: 16px;
+  top: calc(100% - 2px);
+  z-index: 45;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.formula-ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.formula-ac-item:last-child {
+  border-bottom: none;
+}
+
+.formula-ac-item:hover,
+.formula-ac-item--active {
+  background: var(--excel-green-light);
+}
+
+.formula-ac-name {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--excel-green-dark);
+}
+
+.formula-ac-syntax {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Keyboard Shortcuts Cheat Sheet */
+.shortcuts-section {
+  margin: 24px 0;
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.shortcuts-section__title {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.shortcut-item kbd {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-header);
+  color: var(--text-main);
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+  .formula-autocomplete {
+    left: 12px;
+    right: 12px;
+  }
+}
+
 .auth-signout-btn {
   min-height: 28px;
   padding: 3px 10px;

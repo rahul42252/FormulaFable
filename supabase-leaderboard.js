@@ -125,6 +125,29 @@
     }
   }
 
+  async function resetPassword(email) {
+    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
+    const cleanEmail = String(email || "").trim();
+    if (!cleanEmail) return { ok: false, message: "Enter your email address first." };
+    try {
+      const res = await fetch(`${baseUrl()}/auth/v1/recover`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return { ok: false, message: data.msg || data.error_description || "Could not send reset email." };
+      }
+      return { ok: true, message: "Password reset link sent! Check your email." };
+    } catch {
+      return { ok: false, message: "Network error sending reset email." };
+    }
+  }
+
   async function signOut() {
     if (session && session.access_token) {
       try {
@@ -240,6 +263,7 @@
     getCurrentUser,
     signUp,
     signIn,
+    resetPassword,
     signOut,
     saveCloudProgress,
     loadCloudProgress,
