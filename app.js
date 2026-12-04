@@ -194,9 +194,6 @@ const celebrationCloseBtn = document.getElementById("celebration-close-btn");
 
 const dailyChallengeBtn = document.getElementById("daily-challenge-btn");
 const dailyStreakPill = document.getElementById("daily-streak-pill");
-const startTimedBtn = document.getElementById("start-timed-btn");
-const startLeaderboardBtn = document.getElementById("start-leaderboard-btn");
-const startCertificateBtn = document.getElementById("start-certificate-btn");
 const mapCertificateBtn = document.getElementById("map-certificate-btn");
 const mapDailyBtn = document.getElementById("map-daily-btn");
 const mapTimedBtn = document.getElementById("map-timed-btn");
@@ -657,7 +654,6 @@ function updateStartExtrasUI() {
     dailyStreakPill.textContent = todayDone ? `🔥 ${streak} · Done` : `🔥 ${streak}`;
   }
   const certUnlocked = isAllCampaignCompleted();
-  if (startCertificateBtn) startCertificateBtn.hidden = !certUnlocked;
   if (mapCertificateBtn) mapCertificateBtn.hidden = !certUnlocked;
 }
 
@@ -3060,24 +3056,6 @@ function openWorldLevel(worldIndex, levelIndex) {
     dailyChallengeBtn.addEventListener("click", () => {
       playSound("playClick");
       openDailyChallenge();
-    });
-  }
-  if (startTimedBtn) {
-    startTimedBtn.addEventListener("click", () => {
-      playSound("playClick");
-      startTimedMode();
-    });
-  }
-  if (startLeaderboardBtn) {
-    startLeaderboardBtn.addEventListener("click", () => {
-      playSound("playClick");
-      openLeaderboardScreen("all");
-    });
-  }
-  if (startCertificateBtn) {
-    startCertificateBtn.addEventListener("click", () => {
-      playSound("playClick");
-      openCertificateModal();
     });
   }
   if (mapCertificateBtn) {
