@@ -677,6 +677,13 @@ function updateStartResumeButton() {
   updateStartExtrasUI();
 }
 
+function syncBackgroundMusic() {
+  if (!SoundFX || typeof SoundFX.startMusic !== "function") return;
+  const inActiveTimed =
+    currentScreenEl === gameScreen && currentMode === "timed" && timedRun && !levelFinished;
+  SoundFX.startMusic(inActiveTimed ? "timed" : "soothing");
+}
+
 function switchScreen(activeEl) {
   if (activeEl !== gameScreen) {
     stopTimedQuestionClock();
@@ -691,6 +698,7 @@ function switchScreen(activeEl) {
   if (activeEl === startScreen) {
     updateStartResumeButton();
   }
+  syncBackgroundMusic();
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
@@ -2548,13 +2556,25 @@ function updateTimedClockDisplay() {
   if (timedBonusPreviewEl) {
     timedBonusPreviewEl.textContent = `+${computeTimedSpeedBonus(elapsedSec)}`;
   }
+  const wholeSec = Math.floor(elapsedSec);
+  if (wholeSec > (timedRun.lastTickSecond ?? 0)) {
+    timedRun.lastTickSecond = wholeSec;
+    if (SoundFX && typeof SoundFX.playTick === "function") {
+      SoundFX.playTick(wholeSec % 2 === 0);
+    }
+  }
 }
 
 function startTimedQuestionClock() {
   stopTimedQuestionClock();
   if (!timedRun) return;
   timedRun.questionStartMs = Date.now();
+  timedRun.lastTickSecond = 0;
   updateTimedClockDisplay();
+  syncBackgroundMusic();
+  if (SoundFX && typeof SoundFX.playTick === "function") {
+    SoundFX.playTick(true);
+  }
   timedRun.intervalId = window.setInterval(updateTimedClockDisplay, 100);
 }
 
@@ -2779,6 +2799,9 @@ function finishTimedQuestion(isSolution, displayResult) {
     setFeedback(isSprintOver ? "Timed Sprint Complete!" : "Correct!", "success", summaryNote);
   }
   if (level && level.explanation) showExplanation(level.explanation);
+  if (isSprintOver) {
+    syncBackgroundMusic();
+  }
   showAdvanceButtons();
 }
 
@@ -3615,3 +3638,4 @@ buildGrid();
 syncMuteButtons();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);
+syncBackgroundMusic();
