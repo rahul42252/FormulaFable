@@ -181,7 +181,7 @@
 
   function getCombinedLeaderboard(filter, playerName, campaignScore, campaignStreak) {
     const saved = loadLeaderboardEntries().map((e) => ({ ...e, isUser: true }));
-    const entries = [...SEEDED_LEADERBOARD, ...saved];
+    const entries = [...saved];
 
     if (campaignScore > 0) {
       entries.push({

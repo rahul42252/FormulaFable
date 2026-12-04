@@ -367,6 +367,13 @@ function saveState() {
       lastPlayed: gameState.lastPlayed,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    if (CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser()) {
+      CloudLB.saveCloudProgress({
+        ...payload,
+        playerName: playerProfile.playerName,
+        dailyState,
+      });
+    }
   } catch {
     // Ignore storage errors
   }
@@ -4246,8 +4253,190 @@ formulaForm.addEventListener("submit", (event) => {
   }
 });
 
+function initPlayerAuthUI() {
+  const authOpenBtns = document.querySelectorAll(".js-auth-open-btn");
+  const authUserPills = document.querySelectorAll(".js-auth-user-pill");
+  const authUserNames = document.querySelectorAll(".js-auth-user-name");
+  const authLogoutBtns = document.querySelectorAll(".js-auth-logout-btn");
+
+  const authOverlay = document.getElementById("auth-overlay");
+  const authTabLogin = document.getElementById("auth-tab-login");
+  const authTabRegister = document.getElementById("auth-tab-register");
+  const authForm = document.getElementById("auth-form");
+  const authNameWrap = document.getElementById("auth-name-wrap");
+  const authNameInput = document.getElementById("auth-name-input");
+  const authEmailInput = document.getElementById("auth-email-input");
+  const authPasswordInput = document.getElementById("auth-password-input");
+  const authStatus = document.getElementById("auth-status");
+  const authSubmitBtn = document.getElementById("auth-submit-btn");
+  const authCloseBtn = document.getElementById("auth-close-btn");
+
+  let authMode = "login";
+
+  function syncAuthHeader() {
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    const displayName =
+      (user && user.user_metadata && user.user_metadata.full_name) ||
+      (user && user.email) ||
+      playerProfile.playerName;
+
+    authOpenBtns.forEach((btn) => {
+      btn.hidden = Boolean(user);
+    });
+    authUserPills.forEach((pill) => {
+      pill.hidden = !user;
+    });
+    authUserNames.forEach((el) => {
+      el.textContent = user ? `👤 ${displayName}` : "";
+    });
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const isReg = mode === "register";
+    if (authTabLogin) {
+      authTabLogin.classList.toggle("btn--primary", !isReg);
+      authTabLogin.classList.toggle("btn--ghost", isReg);
+    }
+    if (authTabRegister) {
+      authTabRegister.classList.toggle("btn--primary", isReg);
+      authTabRegister.classList.toggle("btn--ghost", !isReg);
+    }
+    if (authNameWrap) authNameWrap.hidden = !isReg;
+    if (authSubmitBtn) authSubmitBtn.textContent = isReg ? "Register" : "Login";
+    if (authStatus) authStatus.hidden = true;
+  }
+
+  async function applyCloudProgress() {
+    if (!CloudLB || !CloudLB.loadCloudProgress) return;
+    const row = await CloudLB.loadCloudProgress();
+    const user = CloudLB.getCurrentUser();
+    const metaName = user && user.user_metadata && user.user_metadata.full_name;
+    if (row && row.player_name) {
+      playerProfile.playerName = row.player_name;
+    } else if (metaName) {
+      playerProfile.playerName = metaName;
+    }
+    if (Extras) Extras.saveProfile(playerProfile);
+
+    const cloud = row && row.progress;
+    if (cloud && typeof cloud === "object") {
+      if (cloud.levelScores && typeof cloud.levelScores === "object") {
+        for (const [k, v] of Object.entries(cloud.levelScores)) {
+          const normKey = normalizeScoreKey(k);
+          const prev = gameState.levelScores.get(normKey);
+          if (typeof v === "number" && (prev === undefined || v > prev)) {
+            gameState.levelScores.set(normKey, v);
+          }
+        }
+      }
+      if (Array.isArray(cloud.noAssistLevels)) {
+        cloud.noAssistLevels.forEach((k) => gameState.noAssistLevels.add(normalizeScoreKey(String(k))));
+      }
+      if (Array.isArray(cloud.unlockedBadges)) {
+        cloud.unlockedBadges.forEach((b) => gameState.unlockedBadges.add(b));
+      }
+      if (typeof cloud.bestStreak === "number" && cloud.bestStreak > gameState.bestStreak) {
+        gameState.bestStreak = cloud.bestStreak;
+      }
+      if (typeof cloud.highestUnlockedWorldIndex === "number" && cloud.highestUnlockedWorldIndex > gameState.highestUnlockedWorldIndex) {
+        gameState.highestUnlockedWorldIndex = cloud.highestUnlockedWorldIndex;
+      }
+      saveState();
+      updateStartResumeButton();
+      renderWorldMap();
+    } else if (getTotalScore() > 0) {
+      saveState();
+    }
+
+    if (getTotalScore() > 0 && CloudLB.submitScore) {
+      CloudLB.submitScore({
+        name: playerProfile.playerName,
+        mode: "Campaign",
+        score: getTotalScore(),
+        timeSec: null,
+        streak: gameState.bestStreak,
+      });
+    }
+    syncAuthHeader();
+    if (currentScreenEl === leaderboardScreen) {
+      renderLeaderboardTable();
+    }
+  }
+
+  authOpenBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("playClick");
+      setAuthMode("login");
+      if (authOverlay) authOverlay.hidden = false;
+    });
+  });
+
+  authLogoutBtns.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      playSound("playClick");
+      if (CloudLB && CloudLB.signOut) await CloudLB.signOut();
+      syncAuthHeader();
+      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+    });
+  });
+
+  if (authTabLogin) authTabLogin.addEventListener("click", () => setAuthMode("login"));
+  if (authTabRegister) authTabRegister.addEventListener("click", () => setAuthMode("register"));
+  if (authCloseBtn) {
+    authCloseBtn.addEventListener("click", () => {
+      if (authOverlay) authOverlay.hidden = true;
+    });
+  }
+
+  if (authForm) {
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!CloudLB) return;
+      const email = authEmailInput ? authEmailInput.value.trim() : "";
+      const password = authPasswordInput ? authPasswordInput.value : "";
+      const name = authNameInput ? authNameInput.value.trim() : "";
+
+      if (authSubmitBtn) authSubmitBtn.disabled = true;
+      if (authStatus) authStatus.hidden = true;
+
+      const res =
+        authMode === "register"
+          ? await CloudLB.signUp(email, password, name)
+          : await CloudLB.signIn(email, password);
+
+      if (authSubmitBtn) authSubmitBtn.disabled = false;
+
+      if (!res.ok) {
+        if (authStatus) {
+          authStatus.textContent = res.message || "Authentication failed.";
+          authStatus.hidden = false;
+        }
+        return;
+      }
+
+      if (res.needsEmailConfirm) {
+        if (authStatus) {
+          authStatus.textContent = res.message;
+          authStatus.hidden = false;
+        }
+        return;
+      }
+
+      if (authOverlay) authOverlay.hidden = true;
+      await applyCloudProgress();
+    });
+  }
+
+  syncAuthHeader();
+  if (CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser()) {
+    applyCloudProgress();
+  }
+}
+
 buildGrid();
 syncMuteButtons();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);
 syncBackgroundMusic();
+initPlayerAuthUI();

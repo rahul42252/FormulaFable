@@ -1996,7 +1996,35 @@ body {
   transform: translateY(-1px);
 }
 
-/* Auth Bar & Google Sign-In */
+.start-top-right {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-top-right .start-mute-btn {
+  position: static;
+}
+
+.auth-tabs {
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form .card-name-field {
+  margin: 0 auto;
+  width: 100%;
+}
 .auth-bar {
   display: flex;
   flex-direction: column;

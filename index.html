@@ -10,14 +10,23 @@
   <!-- Start Screen -->
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
-    <button
-      id="start-mute-btn"
-      class="btn btn--ghost start-mute-btn js-mute-btn"
-      type="button"
-      aria-pressed="false"
-    >
-      🔊 Sound On
-    </button>
+    <div class="start-top-right">
+      <button id="open-auth-btn" class="btn btn--ghost js-auth-open-btn" type="button">
+        Login / Register
+      </button>
+      <div class="auth-user-pill js-auth-user-pill" hidden>
+        <span class="auth-user-name js-auth-user-name"></span>
+        <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
+      </div>
+      <button
+        id="start-mute-btn"
+        class="btn btn--ghost start-mute-btn js-mute-btn"
+        type="button"
+        aria-pressed="false"
+      >
+        🔊 Sound On
+      </button>
+    </div>
     <section class="start-card">
       <div class="brand-badge" aria-hidden="true">
         <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -212,6 +221,13 @@
         <button id="reset-progress-btn" class="btn btn--ghost" type="button">
           Reset
         </button>
+        <button class="btn btn--ghost js-auth-open-btn" type="button">
+          Login / Register
+        </button>
+        <div class="auth-user-pill js-auth-user-pill" hidden>
+          <span class="auth-user-name js-auth-user-name"></span>
+          <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
+        </div>
         <button id="map-home-btn" class="btn btn--ghost" type="button">
           Home
         </button>
@@ -663,6 +679,37 @@
     </div>
   </div>
 
+  <!-- Login / Register Modal -->
+  <div id="auth-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="celebration-card">
+      <h2 id="auth-modal-title" class="celebration-title">Player Account</h2>
+      <p class="celebration-subtitle">Log in or register to save your progress and appear on the live leaderboard.</p>
+      <div class="leaderboard-tabs auth-tabs">
+        <button id="auth-tab-login" type="button" class="btn btn--primary">Login</button>
+        <button id="auth-tab-register" type="button" class="btn btn--ghost">Register</button>
+      </div>
+      <form id="auth-form" class="auth-form">
+        <label id="auth-name-wrap" class="card-name-field" hidden>
+          <span class="practice-label">Player Name</span>
+          <input id="auth-name-input" class="practice-input" type="text" maxlength="28" placeholder="Your name" />
+        </label>
+        <label class="card-name-field">
+          <span class="practice-label">Email</span>
+          <input id="auth-email-input" class="practice-input" type="email" required placeholder="you@example.com" />
+        </label>
+        <label class="card-name-field">
+          <span class="practice-label">Password</span>
+          <input id="auth-password-input" class="practice-input" type="password" required minlength="6" placeholder="Min 6 characters" />
+        </label>
+        <div id="auth-status" class="auth-note" hidden></div>
+        <div class="celebration-actions celebration-actions--row">
+          <button id="auth-submit-btn" type="submit" class="btn btn--primary">Login</button>
+          <button id="auth-close-btn" type="button" class="btn btn--ghost">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Persistent Feedback / Report a Bug Button -->
   <a
     id="feedback-fab"
@@ -681,8 +728,8 @@
   <script src="offlineScenarios.js?v=5"></script>
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=8"></script>
-  <script src="extras.js?v=1"></script>
-  <script src="supabase-leaderboard.js?v=2"></script>
-  <script src="app.js?v=15"></script>
+  <script src="extras.js?v=2"></script>
+  <script src="supabase-leaderboard.js?v=3"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
