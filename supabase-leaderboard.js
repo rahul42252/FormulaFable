@@ -238,6 +238,38 @@
     }
   }
 
+  async function updateDisplayName(displayName) {
+    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
+    if (!session || !session.access_token) {
+      return { ok: false, message: "Log in first to save your display name." };
+    }
+    const cleanName = String(displayName || "").trim().slice(0, 28) || "Excel Explorer";
+    try {
+      const res = await fetch(`${baseUrl()}/auth/v1/user`, {
+        method: "PUT",
+        headers: headers(),
+        body: JSON.stringify({ data: { full_name: cleanName } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          ok: false,
+          message: data.msg || data.error_description || data.error || "Could not update profile name.",
+        };
+      }
+      if (data && data.id) {
+        saveSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token || null,
+          user: data,
+        });
+      }
+      return { ok: true, user: data, name: cleanName, message: "Display name saved!" };
+    } catch {
+      return { ok: false, message: "Network error saving profile." };
+    }
+  }
+
   async function consumeAuthCallbackFromUrl() {
     if (!isConfigured() || !global.location) return null;
     const rawHash = global.location.hash ? global.location.hash.replace(/^#/, "") : "";
@@ -468,6 +500,7 @@
     signIn,
     resetPassword,
     updatePassword,
+    updateDisplayName,
     consumeAuthCallbackFromUrl,
     signOut,
     saveCloudProgress,

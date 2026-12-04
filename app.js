@@ -235,6 +235,7 @@ const certificateCloseBtn = document.getElementById("certificate-close-btn");
 
 const CloudLB = window.FormulaQuestCloudLB;
 const Extras = window.FormulaQuestExtras;
+const Realtime = window.FormulaFableRealtime;
 const HyperFormulaNS = window.HyperFormula;
 const HF = HyperFormulaNS && HyperFormulaNS.HyperFormula;
 const DetailedCellError = HyperFormulaNS && HyperFormulaNS.DetailedCellError;
@@ -253,6 +254,7 @@ let leaderboardFilter = "all";
 let dailyState = Extras ? Extras.loadDailyState() : { dailyStreak: 0, bestDailyStreak: 0, lastCompletedDate: null, completedDates: [], dailyTotalPoints: 0, cachedPuzzles: {} };
 let playerProfile = Extras ? Extras.loadProfile() : { playerName: "Excel Explorer", completionDate: null };
 let timedRun = null;
+let mpRun = null;
 let solutionShown = false;
 let levelFinished = false;
 let lockedCells = new Set();
@@ -705,7 +707,11 @@ function updateStartResumeButton() {
 
 function syncBackgroundMusic() {
   if (!SoundFX || typeof SoundFX.startMusic !== "function") return;
-  if (currentScreenEl === gameScreen && currentMode === "timed" && timedRun && !levelFinished) {
+  if (
+    currentScreenEl === gameScreen &&
+    ((currentMode === "timed" && timedRun) || (currentMode === "multiplayer" && mpRun)) &&
+    !levelFinished
+  ) {
     SoundFX.startMusic("timed");
     return;
   }
@@ -739,6 +745,7 @@ function switchScreen(activeEl) {
     updateStartResumeButton();
   }
   syncBackgroundMusic();
+  syncRealtimePresence();
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
@@ -931,7 +938,7 @@ function renderWorldMap() {
 }
 
 function renderLevelDots() {
-  if (currentMode === "practice" || currentMode === "daily" || currentMode === "timed") {
+  if (currentMode === "practice" || currentMode === "daily" || currentMode === "timed" || currentMode === "multiplayer") {
     levelDots.innerHTML = "";
     levelDots.hidden = true;
     return;
@@ -986,6 +993,9 @@ function syncWorldSelect() {
 }
 
 function updateHud() {
+  const mpLiveBar = document.getElementById("mp-live-bar");
+  if (mpLiveBar) mpLiveBar.hidden = currentMode !== "multiplayer";
+
   if (currentMode === "practice") {
     worldSelect.hidden = true;
     worldLabel.hidden = false;
@@ -1036,6 +1046,29 @@ function updateHud() {
     topbarStreak.textContent = String(timedRun.streak || 0);
     hudStreak.classList.toggle("hud-streak--hot", (timedRun.streak || 0) >= 3);
     totalScoreEl.textContent = String(timedRun.totalScore || 0);
+    levelPointsEl.textContent = `${getPotentialPoints()} + speed`;
+    return;
+  }
+
+  if (currentMode === "multiplayer" && mpRun) {
+    worldSelect.hidden = true;
+    worldLabel.hidden = false;
+    worldLabel.textContent = `⚔️ Room: ${mpRun.roomCode}`;
+    hudLevelGroup.hidden = false;
+    hudStreak.hidden = false;
+    hudScoreBox.hidden = false;
+    if (hudTimerBox) hudTimerBox.hidden = false;
+    levelPointsBox.hidden = false;
+    taskMetaEl.classList.remove("task-meta--two");
+    const doneRounds = mpRun.completedRounds || 0;
+    const totalRounds = mpRun.totalRounds || 5;
+    topbarLevel.textContent = `Duel ${Math.min(mpRun.round + 1, totalRounds)} / ${totalRounds}`;
+    progressFill.style.width = `${Math.round((doneRounds / totalRounds) * 100)}%`;
+    gameProgressBar.setAttribute("aria-valuemax", String(totalRounds));
+    gameProgressBar.setAttribute("aria-valuenow", String(doneRounds));
+    topbarStreak.textContent = String(mpRun.streak || 0);
+    hudStreak.classList.toggle("hud-streak--hot", (mpRun.streak || 0) >= 3);
+    totalScoreEl.textContent = String(mpRun.totalScore || 0);
     levelPointsEl.textContent = `${getPotentialPoints()} + speed`;
     return;
   }
@@ -1588,6 +1621,8 @@ function hideCompletionUI() {
   nextLevelBtn.hidden = true;
   nextWorldBtn.hidden = true;
   if (nextTimedBtn) nextTimedBtn.hidden = true;
+  const nextMpBtn = document.getElementById("next-mp-btn");
+  if (nextMpBtn) nextMpBtn.hidden = true;
   practiceAnotherBtn.hidden = true;
   if (viewCertificateBtn) viewCertificateBtn.hidden = true;
   if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
@@ -1631,6 +1666,26 @@ function showAdvanceButtons() {
       nextTimedBtn.hidden = false;
     }
     if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = false;
+    backToMapBtn.hidden = false;
+    if (dailyHomeBtn) dailyHomeBtn.hidden = false;
+    return;
+  }
+
+  if (currentMode === "multiplayer" && mpRun) {
+    nextLevelBtn.hidden = true;
+    nextWorldBtn.hidden = true;
+    if (nextTimedBtn) nextTimedBtn.hidden = true;
+    practiceAnotherBtn.hidden = true;
+    if (viewCertificateBtn) viewCertificateBtn.hidden = true;
+    if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
+    const nextMpBtn = document.getElementById("next-mp-btn");
+    const moreLeft = mpRun.round + 1 < mpRun.totalRounds;
+    if (nextMpBtn) {
+      nextMpBtn.textContent = moreLeft
+        ? `Next Duel Round (${mpRun.round + 2}/${mpRun.totalRounds})`
+        : "🏆 View Final Match Standings";
+      nextMpBtn.hidden = false;
+    }
     backToMapBtn.hidden = false;
     if (dailyHomeBtn) dailyHomeBtn.hidden = false;
     return;
@@ -2894,6 +2949,10 @@ function stopTimedQuestionClock() {
     window.clearInterval(timedRun.intervalId);
     timedRun.intervalId = null;
   }
+  if (mpRun && mpRun.intervalId) {
+    window.clearInterval(mpRun.intervalId);
+    mpRun.intervalId = null;
+  }
 }
 
 function computeTimedSpeedBonus(elapsedSec) {
@@ -3702,6 +3761,11 @@ showSolutionBtn.addEventListener("click", () => {
     return;
   }
 
+  if (currentMode === "multiplayer") {
+    finishMultiplayerQuestion(true, formatCellValue(level.expectedAnswer));
+    return;
+  }
+
   if (currentMode === "practice") {
     updateAssistControls();
     setFeedback(
@@ -4210,6 +4274,11 @@ formulaForm.addEventListener("submit", (event) => {
       return;
     }
 
+    if (currentMode === "multiplayer") {
+      finishMultiplayerQuestion(false, evalResult.actualDisplay);
+      return;
+    }
+
     if (currentMode === "practice") {
       playSound("playSuccess");
       practiceSolvedCount += 1;
@@ -4306,6 +4375,11 @@ formulaForm.addEventListener("submit", (event) => {
 
     if (currentMode === "timed") {
       finishTimedQuestion(false, displayResult);
+      return;
+    }
+
+    if (currentMode === "multiplayer") {
+      finishMultiplayerQuestion(false, displayResult);
       return;
     }
 
@@ -4671,6 +4745,7 @@ function initPlayerAuthUI() {
       });
     }
     syncAuthHeader();
+    syncRealtimePresence();
     if (currentScreenEl === leaderboardScreen) {
       renderLeaderboardTable();
     }
@@ -4712,6 +4787,7 @@ function initPlayerAuthUI() {
       // Ignore storage errors
     }
     syncAuthHeader();
+    syncRealtimePresence();
     updateStartResumeButton();
     renderWorldMap();
     loadLevel(0, 0, false, false);
@@ -4985,10 +5061,863 @@ function initFormulaAutocomplete() {
   });
 }
 
+function finishMultiplayerQuestion(isSolution, displayResult) {
+  if (typeof window.__finishMultiplayerRound === "function") {
+    window.__finishMultiplayerRound(isSolution, displayResult);
+  }
+}
+
+function syncRealtimePresence() {
+  if (typeof window.__syncRealtimeUser === "function") {
+    window.__syncRealtimeUser();
+  }
+}
+
+function initSocialAndMultiplayerUI() {
+  const profileOverlay = document.getElementById("profile-overlay");
+  const profileEmailLabel = document.getElementById("profile-email-label");
+  const profileStatScore = document.getElementById("profile-stat-score");
+  const profileStatLevels = document.getElementById("profile-stat-levels");
+  const profileStatDaily = document.getElementById("profile-stat-daily");
+  const profileStatBadges = document.getElementById("profile-stat-badges");
+  const profileNameInput = document.getElementById("profile-name-input");
+  const profileStatus = document.getElementById("profile-status");
+  const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
+  const profileChangePwBtn = document.getElementById("profile-change-pw-btn");
+  const profileCertificateBtn = document.getElementById("profile-certificate-btn");
+  const profileCloseBtn = document.getElementById("profile-close-btn");
+  const profileOpenBtns = document.querySelectorAll(".js-profile-open-btn");
+
+  const onlineCountEls = document.querySelectorAll(".js-online-count");
+  const onlineOpenBtns = document.querySelectorAll(".js-online-btn");
+  const startMpBtn = document.getElementById("start-multiplayer-btn");
+  const mapMpBtn = document.getElementById("map-multiplayer-btn");
+  const nextMpBtn = document.getElementById("next-mp-btn");
+
+  const mpOverlay = document.getElementById("mp-overlay");
+  const mpModalTitle = document.getElementById("mp-modal-title");
+  const mpModalSubtitle = document.getElementById("mp-modal-subtitle");
+  const mpSetupView = document.getElementById("mp-setup-view");
+  const mpOnlineList = document.getElementById("mp-online-list");
+  const mpQuickBtn = document.getElementById("mp-quick-btn");
+  const mpCreateBtn = document.getElementById("mp-create-btn");
+  const mpJoinForm = document.getElementById("mp-join-form");
+  const mpJoinCodeInput = document.getElementById("mp-join-code-input");
+  const mpRoomView = document.getElementById("mp-room-view");
+  const mpRoomCodeDisplay = document.getElementById("mp-room-code-display");
+  const mpCopyCodeBtn = document.getElementById("mp-copy-code-btn");
+  const mpRoundsSelect = document.getElementById("mp-rounds-select");
+  const mpRoomPlayersEl = document.getElementById("mp-room-players");
+  const mpRoomStatusEl = document.getElementById("mp-room-status");
+  const mpStartMatchBtn = document.getElementById("mp-start-match-btn");
+  const mpLeaveRoomBtn = document.getElementById("mp-leave-room-btn");
+  const mpResultsView = document.getElementById("mp-results-view");
+  const mpPodiumList = document.getElementById("mp-podium-list");
+  const mpPlayAgainBtn = document.getElementById("mp-play-again-btn");
+  const mpBackLobbyBtn = document.getElementById("mp-back-lobby-btn");
+  const mpResultsCloseBtn = document.getElementById("mp-results-close-btn");
+  const mpFooterCloseWrap = document.getElementById("mp-footer-close-wrap");
+  const mpCloseBtn = document.getElementById("mp-close-btn");
+
+  const mpLiveRoomPill = document.getElementById("mp-live-room-pill");
+  const mpLiveRoundPill = document.getElementById("mp-live-round-pill");
+  const mpLiveStandings = document.getElementById("mp-live-standings");
+
+  const chatFab = document.getElementById("chat-fab");
+  const chatUnreadBadge = document.getElementById("chat-unread-badge");
+  const chatDrawer = document.getElementById("chat-drawer");
+  const chatCloseBtn = document.getElementById("chat-close-btn");
+  const chatTabGlobal = document.getElementById("chat-tab-global");
+  const chatTabRoom = document.getElementById("chat-tab-room");
+  const chatMessagesEl = document.getElementById("chat-messages");
+  const chatForm = document.getElementById("chat-form");
+  const chatInput = document.getElementById("chat-input");
+
+  const guestTag = `Guest-${Math.floor(1000 + Math.random() * 9000)}`;
+  const globalChatLog = [];
+  const roomChatLog = [];
+  let chatScope = "global";
+  let unreadChatCount = 0;
+  let latestRoomPlayers = [];
+  let latestLobbyPlayers = [];
+
+  function getSocialPlayerName() {
+    if (isPlayerLoggedIn()) {
+      const user = CloudLB.getCurrentUser();
+      return (
+        String(playerProfile.playerName || "").trim() ||
+        (user && user.user_metadata && user.user_metadata.full_name) ||
+        (user && user.email ? user.email.split("@")[0] : "Excel Explorer")
+      );
+    }
+    return guestTag;
+  }
+
+  function getTotalCompletedCount() {
+    let done = 0;
+    WORLDS.forEach((w) => {
+      done += getWorldCompletedCount(w);
+    });
+    return done;
+  }
+
+  function openProfileModal() {
+    if (!profileOverlay) return;
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (!user) {
+      const authOverlayEl = document.getElementById("auth-overlay");
+      if (authOverlayEl) authOverlayEl.hidden = false;
+      return;
+    }
+
+    if (profileEmailLabel) {
+      profileEmailLabel.textContent = `Signed in as ${user.email || "Player"}`;
+    }
+    if (profileStatScore) profileStatScore.textContent = String(getTotalScore());
+    if (profileStatLevels) {
+      profileStatLevels.textContent = `${getTotalCompletedCount()} / ${getTotalLevelCount()}`;
+    }
+    if (profileStatDaily && Extras) {
+      profileStatDaily.textContent = `🔥 ${Extras.getEffectiveDailyStreak(dailyState)}d`;
+    }
+    if (profileStatBadges) {
+      profileStatBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
+    }
+    if (profileNameInput) {
+      profileNameInput.value = getSocialPlayerName();
+    }
+    if (profileStatus) profileStatus.textContent = "";
+    if (profileCertificateBtn) {
+      profileCertificateBtn.hidden = !isAllCampaignCompleted();
+    }
+    profileOverlay.hidden = false;
+  }
+
+  profileOpenBtns.forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playSound("playClick");
+      openProfileModal();
+    });
+  });
+
+  if (profileCloseBtn) {
+    profileCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+    });
+  }
+
+  if (profileCertificateBtn) {
+    profileCertificateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+      openCertificateModal();
+    });
+  }
+
+  if (profileChangePwBtn) {
+    profileChangePwBtn.addEventListener("click", () => {
+      playSound("playClick");
+      const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      if (profileOverlay) profileOverlay.hidden = true;
+      const resetOverlayEl = document.getElementById("reset-password-overlay");
+      const resetSubEl = document.getElementById("reset-pw-subtitle");
+      const resetFormEl = document.getElementById("reset-pw-form");
+      const resetReqEl = document.getElementById("reset-request-form");
+      const resetStatusEl = document.getElementById("reset-pw-status");
+      if (resetOverlayEl) {
+        if (resetFormEl) resetFormEl.hidden = false;
+        if (resetReqEl) resetReqEl.hidden = true;
+        if (resetStatusEl) resetStatusEl.hidden = true;
+        if (resetSubEl) {
+          resetSubEl.textContent = `Set a new password for ${(user && user.email) || "your account"}.`;
+        }
+        resetOverlayEl.hidden = false;
+      }
+    });
+  }
+
+  if (profileSaveNameBtn) {
+    profileSaveNameBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      const rawName = profileNameInput ? profileNameInput.value.trim() : "";
+      const cleanName = rawName.slice(0, 28) || "Excel Explorer";
+      playerProfile.playerName = cleanName;
+      if (Extras) Extras.saveProfile(playerProfile);
+
+      if (profileSaveNameBtn) profileSaveNameBtn.disabled = true;
+      let statusText = "Display name saved locally.";
+      let statusColor = "var(--excel-green-dark)";
+
+      if (CloudLB && CloudLB.updateDisplayName && isPlayerLoggedIn()) {
+        const res = await CloudLB.updateDisplayName(cleanName);
+        statusText = res && res.message ? res.message : "Display name saved!";
+        if (res && !res.ok) statusColor = "var(--error-red)";
+      }
+
+      if (profileSaveNameBtn) profileSaveNameBtn.disabled = false;
+      if (profileStatus) {
+        profileStatus.textContent = statusText;
+        profileStatus.style.color = statusColor;
+      }
+
+      saveState();
+      if (isPlayerLoggedIn() && CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+        CloudLB.submitScore({
+          name: cleanName,
+          mode: "Campaign",
+          score: getTotalScore(),
+          timeSec: null,
+          streak: gameState.bestStreak,
+        });
+      }
+      document.querySelectorAll(".js-auth-user-name").forEach((el) => {
+        if (isPlayerLoggedIn()) el.textContent = `👤 ${cleanName}`;
+      });
+      if (playerNameInput) playerNameInput.value = cleanName;
+      syncRealtimePresence();
+      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+    });
+  }
+
+  // ---- Realtime Presence & Chat ----
+  function syncRealtimeUser() {
+    if (!Realtime) return;
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    const status =
+      currentMode === "multiplayer" && mpRun
+        ? `Duel (${mpRun.roomCode})`
+        : currentScreenEl === gameScreen
+          ? "Playing"
+          : currentScreenEl === worldMapScreen
+            ? "World Map"
+            : "Lobby";
+    Realtime.setLobbyUser({
+      name: getSocialPlayerName(),
+      isLoggedIn: Boolean(user),
+      status,
+      userId: user && user.id ? user.id : null,
+    });
+    if (Realtime.getRoomCode && Realtime.getRoomCode()) {
+      Realtime.updateRoomPresence({
+        name: getSocialPlayerName(),
+        isLoggedIn: Boolean(user),
+      });
+    }
+  }
+  window.__syncRealtimeUser = syncRealtimeUser;
+
+  function renderOnlineUI(snapshot) {
+    const count = snapshot && typeof snapshot.count === "number" ? snapshot.count : 1;
+    latestLobbyPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
+    onlineCountEls.forEach((el) => {
+      el.textContent = `${count} Online`;
+    });
+
+    if (mpOnlineList) {
+      mpOnlineList.innerHTML = "";
+      const list = latestLobbyPlayers.length
+        ? latestLobbyPlayers
+        : [{ name: getSocialPlayerName(), status: "Online", isLoggedIn: isPlayerLoggedIn() }];
+      list.forEach((p) => {
+        const chip = document.createElement("span");
+        chip.className = "mp-player-chip";
+        const icon = p.isLoggedIn ? "🟢" : "⚪";
+        chip.textContent = `${icon} ${p.name || "Player"}${p.status ? ` · ${p.status}` : ""}`;
+        mpOnlineList.appendChild(chip);
+      });
+    }
+  }
+
+  function formatChatTime(ts) {
+    try {
+      return new Date(ts || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  }
+
+  function renderChatMessages() {
+    if (!chatMessagesEl) return;
+    const list = chatScope === "room" ? roomChatLog : globalChatLog;
+    const myTabId = Realtime ? Realtime.getTabId() : "";
+    chatMessagesEl.innerHTML = "";
+
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty";
+      empty.textContent =
+        chatScope === "room"
+          ? "No room messages yet. Say hi to your opponents!"
+          : "No messages yet. Say hello to other online Formula Fable players!";
+      chatMessagesEl.appendChild(empty);
+      return;
+    }
+
+    list.forEach((msg) => {
+      const item = document.createElement("div");
+      const isMe = msg.tabId && msg.tabId === myTabId;
+      item.className = `chat-msg${isMe ? " chat-msg--you" : ""}`;
+
+      const meta = document.createElement("div");
+      meta.className = "chat-msg__meta";
+
+      const author = document.createElement("span");
+      author.className = "chat-msg__author";
+      author.textContent = isMe ? `${msg.name} (You)` : msg.name || "Player";
+
+      const time = document.createElement("span");
+      time.textContent = formatChatTime(msg.ts);
+
+      meta.append(author, time);
+
+      const body = document.createElement("div");
+      body.textContent = msg.text || "";
+
+      item.append(meta, body);
+      chatMessagesEl.appendChild(item);
+    });
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+
+  function setChatScope(scope) {
+    const hasRoom = Boolean(Realtime && Realtime.getRoomCode && Realtime.getRoomCode());
+    chatScope = scope === "room" && hasRoom ? "room" : "global";
+    if (chatTabGlobal) {
+      chatTabGlobal.classList.toggle("btn--primary", chatScope === "global");
+      chatTabGlobal.classList.toggle("btn--ghost", chatScope !== "global");
+    }
+    if (chatTabRoom) {
+      chatTabRoom.hidden = !hasRoom;
+      chatTabRoom.classList.toggle("btn--primary", chatScope === "room");
+      chatTabRoom.classList.toggle("btn--ghost", chatScope !== "room");
+    }
+    renderChatMessages();
+  }
+
+  function toggleChatDrawer(open) {
+    if (!chatDrawer || !chatFab) return;
+    const shouldOpen = typeof open === "boolean" ? open : chatDrawer.hidden;
+    chatDrawer.hidden = !shouldOpen;
+    chatFab.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+    if (shouldOpen) {
+      unreadChatCount = 0;
+      if (chatUnreadBadge) {
+        chatUnreadBadge.hidden = true;
+        chatUnreadBadge.textContent = "0";
+      }
+      renderChatMessages();
+      if (chatInput) chatInput.focus();
+    }
+  }
+
+  if (chatFab) {
+    chatFab.addEventListener("click", () => {
+      playSound("playClick");
+      toggleChatDrawer();
+    });
+  }
+  if (chatCloseBtn) {
+    chatCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      toggleChatDrawer(false);
+    });
+  }
+  if (chatTabGlobal) chatTabGlobal.addEventListener("click", () => setChatScope("global"));
+  if (chatTabRoom) chatTabRoom.addEventListener("click", () => setChatScope("room"));
+
+  if (chatForm) {
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!Realtime || !chatInput) return;
+      const text = chatInput.value.trim();
+      if (!text) return;
+      const payload = {
+        tabId: Realtime.getTabId(),
+        name: getSocialPlayerName(),
+        text: text.slice(0, 240),
+        ts: Date.now(),
+      };
+      if (chatScope === "room" && Realtime.getRoomCode()) {
+        Realtime.sendRoomBroadcast("room_chat", payload);
+      } else {
+        Realtime.sendGlobalChat(payload);
+      }
+      chatInput.value = "";
+    });
+  }
+
+  // ---- Multiplayer Arena ----
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildSeededMultiplayerItems(seed, count) {
+    const rng = mulberry32(seed);
+    const formulaKeys = Object.keys(OFFLINE_BANK || {})
+      .sort()
+      .filter((k) => {
+        const list = OFFLINE_BANK[k];
+        return Array.isArray(list) && list.length > 0 && !list[0].interaction && !list[0].initialFormula;
+      });
+    const pool = [...formulaKeys];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const picked = [];
+    for (let i = 0; i < count && pool.length > 0; i += 1) {
+      const fn = pool[i % pool.length];
+      const variants = OFFLINE_BANK[fn];
+      const item = variants[Math.floor(rng() * variants.length)];
+      picked.push({ ...item, fnName: fn });
+    }
+    return picked;
+  }
+
+  function renderMultiplayerLiveStandings() {
+    if (!mpLiveStandings || !mpRun) return;
+    const myTabId = Realtime ? Realtime.getTabId() : "";
+    const roster = latestRoomPlayers.length
+      ? [...latestRoomPlayers]
+      : [
+          {
+            tabId: myTabId,
+            name: getSocialPlayerName(),
+            score: mpRun.totalScore,
+            roundIndex: mpRun.completedRounds,
+            lastSolveText: "",
+            finished: false,
+          },
+        ];
+
+    roster.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    mpLiveStandings.innerHTML = "";
+    roster.forEach((p, idx) => {
+      const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
+      const row = document.createElement("div");
+      row.className = `mp-standing-row${isMe ? " mp-standing-row--you" : ""}`;
+
+      const left = document.createElement("span");
+      const medal = idx === 0 ? "🥇 " : idx === 1 ? "🥈 " : idx === 2 ? "🥉 " : `${idx + 1}. `;
+      left.textContent = `${medal}${p.name || "Player"}${isMe ? " (You)" : ""}`;
+
+      const right = document.createElement("span");
+      const status = p.finished
+        ? "🏁 Done"
+        : `R${Math.min((Number(p.roundIndex) || 0) + 1, mpRun.totalRounds)}/${mpRun.totalRounds}`;
+      const solveBadge = p.lastSolveText ? ` · ${p.lastSolveText}` : "";
+      right.textContent = `${Number(p.score) || 0} pts (${status}${solveBadge})`;
+      right.className = "mp-standing-status";
+
+      row.append(left, right);
+      mpLiveStandings.appendChild(row);
+    });
+
+    if (mpLiveRoomPill) mpLiveRoomPill.textContent = `Room: ${mpRun.roomCode}`;
+    if (mpLiveRoundPill) {
+      mpLiveRoundPill.textContent = `Round ${Math.min(mpRun.round + 1, mpRun.totalRounds)} / ${mpRun.totalRounds}`;
+    }
+  }
+
+  function renderRoomRoster() {
+    if (!mpRoomPlayersEl) return;
+    const myTabId = Realtime ? Realtime.getTabId() : "";
+    mpRoomPlayersEl.innerHTML = "";
+    if (!latestRoomPlayers.length) {
+      const empty = document.createElement("div");
+      empty.className = "mp-roster-row";
+      empty.textContent = "Connecting to room...";
+      mpRoomPlayersEl.appendChild(empty);
+      return;
+    }
+    latestRoomPlayers.forEach((p) => {
+      const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
+      const row = document.createElement("div");
+      row.className = `mp-roster-row${isMe ? " mp-roster-row--you" : ""}`;
+      const left = document.createElement("span");
+      left.textContent = `${p.isLoggedIn ? "🟢" : "⚪"} ${p.name || "Player"}${isMe ? " (You)" : ""}`;
+      const right = document.createElement("span");
+      right.className = "mp-standing-status";
+      right.textContent = p.finished ? `Finished · ${p.score || 0} pts` : "Ready";
+      row.append(left, right);
+      mpRoomPlayersEl.appendChild(row);
+    });
+  }
+
+  function showMpOverlayView(viewName) {
+    if (!mpOverlay) return;
+    if (mpSetupView) mpSetupView.hidden = viewName !== "setup";
+    if (mpRoomView) mpRoomView.hidden = viewName !== "room";
+    if (mpResultsView) mpResultsView.hidden = viewName !== "results";
+    if (mpFooterCloseWrap) mpFooterCloseWrap.hidden = viewName === "results";
+
+    if (mpModalTitle) {
+      mpModalTitle.textContent =
+        viewName === "results"
+          ? "🏆 Match Results"
+          : viewName === "room"
+            ? `⚔️ Room: ${Realtime && Realtime.getRoomCode() ? Realtime.getRoomCode() : "ARENA"}`
+            : "⚔️ Multiplayer Formula Duel";
+    }
+    if (mpModalSubtitle) {
+      mpModalSubtitle.textContent =
+        viewName === "results"
+          ? "Final standings for this Formula Fable duel."
+          : viewName === "room"
+            ? "Share the room code with friends, then click Start Match Now."
+            : "Race other live players on identical Excel spreadsheet challenges in real time.";
+    }
+    mpOverlay.hidden = false;
+  }
+
+  function joinMultiplayerRoom(code) {
+    if (!Realtime) return;
+    roomChatLog.length = 0;
+    const joined = Realtime.joinRoom(code, {
+      name: getSocialPlayerName(),
+      isLoggedIn: isPlayerLoggedIn(),
+      score: 0,
+      roundIndex: 0,
+      lastSolveText: "",
+      finished: false,
+    });
+    if (mpRoomCodeDisplay) mpRoomCodeDisplay.textContent = joined;
+    if (mpRoomStatusEl) {
+      mpRoomStatusEl.textContent = `Joined room ${joined}. Waiting for match start...`;
+    }
+    setChatScope("room");
+    showMpOverlayView("room");
+    syncRealtimeUser();
+  }
+
+  function updateMpClockDisplay() {
+    if (!mpRun || !timedClockEl) return;
+    const elapsedSec = Math.max(0, (Date.now() - mpRun.questionStartMs) / 1000);
+    timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
+    if (timedBonusPreviewEl) {
+      timedBonusPreviewEl.textContent = `+${computeTimedSpeedBonus(elapsedSec)}`;
+    }
+  }
+
+  function startMpQuestionClock() {
+    stopTimedQuestionClock();
+    if (!mpRun) return;
+    mpRun.questionStartMs = Date.now();
+    updateMpClockDisplay();
+    syncBackgroundMusic();
+    mpRun.intervalId = window.setInterval(updateMpClockDisplay, 100);
+  }
+
+  function loadCurrentMultiplayerRound() {
+    if (!mpRun || mpRun.round >= mpRun.items.length) return;
+    const sc = mpRun.items[mpRun.round];
+    if (sc.expectedAnswer === undefined) {
+      sc.expectedAnswer = evaluateScenarioWithHyperFormula(sc);
+    }
+    const badge = `⚔️ Duel · ${mpRun.round + 1}/${mpRun.totalRounds} · ${sc.fnName || "Formula"}`;
+    loadChallengeIntoWorkspace(
+      "multiplayer",
+      sc,
+      badge,
+      `Race your opponents! Enter the formula in ${sc.targetCell} as fast as you can.`
+    );
+    renderMultiplayerLiveStandings();
+    startMpQuestionClock();
+  }
+
+  function beginMultiplayerMatch(payload) {
+    if (!payload || !payload.seed) return;
+    const totalRounds = Number(payload.totalRounds) || 5;
+    const items = buildSeededMultiplayerItems(payload.seed, totalRounds);
+    if (!items.length) return;
+
+    mpRun = {
+      roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
+      matchId: payload.matchId || String(payload.seed),
+      round: 0,
+      totalRounds: items.length,
+      completedRounds: 0,
+      items,
+      totalScore: 0,
+      totalTimeSec: 0,
+      streak: 0,
+      questionStartMs: Date.now(),
+      intervalId: null,
+    };
+
+    if (mpOverlay) mpOverlay.hidden = true;
+    if (Realtime) {
+      Realtime.updateRoomPresence({
+        name: getSocialPlayerName(),
+        isLoggedIn: isPlayerLoggedIn(),
+        score: 0,
+        roundIndex: 0,
+        lastSolveText: "Playing",
+        finished: false,
+      });
+    }
+    syncRealtimeUser();
+    loadCurrentMultiplayerRound();
+  }
+
+  function showMultiplayerResults() {
+    const myTabId = Realtime ? Realtime.getTabId() : "";
+    const roster = latestRoomPlayers.length
+      ? [...latestRoomPlayers]
+      : [
+          {
+            tabId: myTabId,
+            name: getSocialPlayerName(),
+            score: mpRun ? mpRun.totalScore : 0,
+            finished: true,
+          },
+        ];
+    roster.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+
+    if (mpPodiumList) {
+      mpPodiumList.innerHTML = "";
+      roster.forEach((p, idx) => {
+        const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
+        const row = document.createElement("div");
+        row.className = `mp-roster-row${isMe ? " mp-roster-row--you" : ""}`;
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        const left = document.createElement("span");
+        left.textContent = `${medal} ${p.name || "Player"}${isMe ? " (You)" : ""}`;
+        const right = document.createElement("strong");
+        right.textContent = `${Number(p.score) || 0} pts`;
+        row.append(left, right);
+        mpPodiumList.appendChild(row);
+      });
+    }
+    showMpOverlayView("results");
+  }
+
+  window.__finishMultiplayerRound = (isSolution, displayResult) => {
+    if (!mpRun) return;
+    stopTimedQuestionClock();
+    const level = getCurrentLevel();
+    const elapsedSec = Math.max(0.1, Number(((Date.now() - mpRun.questionStartMs) / 1000).toFixed(1)));
+    if (timedClockEl) timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
+
+    let earned = 0;
+    let speedBonus = 0;
+    if (!isSolution) {
+      speedBonus = computeTimedSpeedBonus(elapsedSec);
+      earned = getPotentialPoints() + speedBonus;
+      mpRun.streak += 1;
+    } else {
+      mpRun.streak = 0;
+    }
+
+    mpRun.totalScore += earned;
+    mpRun.totalTimeSec = Number((mpRun.totalTimeSec + elapsedSec).toFixed(1));
+    mpRun.completedRounds += 1;
+    if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = isSolution ? "+0" : `+${speedBonus}`;
+
+    const isMatchOver = mpRun.round + 1 >= mpRun.totalRounds;
+    const lastSolveText = isSolution ? "Skipped" : `+${earned} in ${elapsedSec.toFixed(1)}s`;
+
+    if (Realtime) {
+      Realtime.updateRoomPresence({
+        name: getSocialPlayerName(),
+        isLoggedIn: isPlayerLoggedIn(),
+        score: mpRun.totalScore,
+        roundIndex: mpRun.completedRounds,
+        lastSolveText,
+        finished: isMatchOver,
+        totalTimeSec: mpRun.totalTimeSec,
+      });
+    }
+
+    updateAssistControls();
+    renderMultiplayerLiveStandings();
+
+    const detail = isSolution
+      ? `0 pts awarded (${elapsedSec.toFixed(1)}s).`
+      : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} + ${speedBonus} speed = +${earned} pts).`;
+
+    if (isSolution) {
+      setFeedback(`Solution: ${level.solution}`, "info", detail);
+    } else {
+      playSound(isMatchOver ? "playWorldComplete" : "playSuccess");
+      setFeedback(isMatchOver ? "Duel Complete!" : "Round Solved!", "success", detail);
+    }
+    if (level && level.explanation) showExplanation(level.explanation);
+    syncBackgroundMusic();
+    showAdvanceButtons();
+  };
+
+  if (nextMpBtn) {
+    nextMpBtn.addEventListener("click", () => {
+      if (!levelFinished || !mpRun) return;
+      playSound("playClick");
+      if (mpRun.round + 1 < mpRun.totalRounds) {
+        mpRun.round += 1;
+        loadCurrentMultiplayerRound();
+      } else {
+        showMultiplayerResults();
+      }
+    });
+  }
+
+  function openMultiplayerModal() {
+    playSound("playClick");
+    if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
+      showMpOverlayView("room");
+    } else {
+      showMpOverlayView("setup");
+    }
+  }
+
+  if (startMpBtn) startMpBtn.addEventListener("click", openMultiplayerModal);
+  if (mapMpBtn) mapMpBtn.addEventListener("click", openMultiplayerModal);
+  onlineOpenBtns.forEach((btn) => btn.addEventListener("click", openMultiplayerModal));
+
+  if (mpCloseBtn) {
+    mpCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (mpOverlay) mpOverlay.hidden = true;
+    });
+  }
+  if (mpResultsCloseBtn) {
+    mpResultsCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (mpOverlay) mpOverlay.hidden = true;
+    });
+  }
+  if (mpBackLobbyBtn) {
+    mpBackLobbyBtn.addEventListener("click", () => {
+      playSound("playClick");
+      showMpOverlayView("room");
+    });
+  }
+  if (mpPlayAgainBtn) {
+    mpPlayAgainBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (!Realtime || !Realtime.getRoomCode()) {
+        showMpOverlayView("setup");
+        return;
+      }
+      const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
+      Realtime.sendRoomBroadcast("match_start", {
+        seed: Math.floor(Math.random() * 100000000),
+        totalRounds,
+        matchId: `${Date.now()}`,
+      });
+    });
+  }
+
+  if (mpQuickBtn) {
+    mpQuickBtn.addEventListener("click", () => {
+      playSound("playClick");
+      joinMultiplayerRoom("ARENA");
+    });
+  }
+  if (mpCreateBtn) {
+    mpCreateBtn.addEventListener("click", () => {
+      playSound("playClick");
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "FX";
+      for (let i = 0; i < 4; i += 1) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      joinMultiplayerRoom(code);
+    });
+  }
+  if (mpJoinForm) {
+    mpJoinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = mpJoinCodeInput ? mpJoinCodeInput.value.trim() : "";
+      if (!raw) return;
+      playSound("playClick");
+      joinMultiplayerRoom(raw);
+      if (mpJoinCodeInput) mpJoinCodeInput.value = "";
+    });
+  }
+  if (mpCopyCodeBtn) {
+    mpCopyCodeBtn.addEventListener("click", async () => {
+      const code = (Realtime && Realtime.getRoomCode()) || "ARENA";
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+        }
+        if (mpRoomStatusEl) mpRoomStatusEl.textContent = `Copied room code "${code}"!`;
+      } catch {
+        if (mpRoomStatusEl) mpRoomStatusEl.textContent = `Share room code: ${code}`;
+      }
+    });
+  }
+  if (mpLeaveRoomBtn) {
+    mpLeaveRoomBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (Realtime) Realtime.leaveRoom();
+      latestRoomPlayers = [];
+      setChatScope("global");
+      showMpOverlayView("setup");
+      syncRealtimeUser();
+    });
+  }
+  if (mpStartMatchBtn) {
+    mpStartMatchBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (!Realtime || !Realtime.getRoomCode()) return;
+      const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
+      Realtime.sendRoomBroadcast("match_start", {
+        seed: Math.floor(Math.random() * 100000000),
+        totalRounds,
+        matchId: `${Date.now()}`,
+      });
+    });
+  }
+
+  if (Realtime) {
+    Realtime.onLobbyChange(renderOnlineUI);
+    Realtime.onChatMessage((msg, scope) => {
+      const targetLog = scope === "room" ? roomChatLog : globalChatLog;
+      targetLog.push(msg);
+      if (targetLog.length > 60) targetLog.shift();
+      if (chatDrawer && chatDrawer.hidden) {
+        unreadChatCount += 1;
+        if (chatUnreadBadge) {
+          chatUnreadBadge.textContent = String(Math.min(99, unreadChatCount));
+          chatUnreadBadge.hidden = false;
+        }
+      } else if ((scope === "room" && chatScope === "room") || (scope === "global" && chatScope === "global")) {
+        renderChatMessages();
+      }
+    });
+    Realtime.onRoomPresence((snapshot) => {
+      latestRoomPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
+      renderRoomRoster();
+      if (currentMode === "multiplayer" && mpRun) {
+        renderMultiplayerLiveStandings();
+        if (mpResultsView && !mpResultsView.hidden) {
+          showMultiplayerResults();
+        }
+      }
+    });
+    Realtime.onRoomEvent((evName, payload) => {
+      if (evName === "match_start") {
+        beginMultiplayerMatch(payload);
+      }
+    });
+    syncRealtimeUser();
+  }
+}
+
 buildGrid();
 syncMuteButtons();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);
 syncBackgroundMusic();
 initPlayerAuthUI();
+initSocialAndMultiplayerUI();
 initFormulaAutocomplete();

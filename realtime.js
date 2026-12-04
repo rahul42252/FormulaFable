@@ -1,0 +1,438 @@
+(function (global) {
+  const SUPABASE_URL = "https://tcxnzzggcytocposhvje.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
+  const LOBBY_TOPIC = "realtime:ff-lobby";
+
+  const tabId = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+  let ws = null;
+  let refCounter = 1;
+  let heartbeatTimer = null;
+  let reconnectTimer = null;
+  let reconnectAttempts = 0;
+
+  let lobbyJoined = false;
+  let lobbyPresenceState = {};
+  let lobbyUserMeta = { name: "Guest", isLoggedIn: false, status: "Exploring", userId: null };
+
+  let currentRoomTopic = null;
+  let currentRoomCode = null;
+  let roomJoined = false;
+  let roomPresenceState = {};
+  let roomUserMeta = null;
+
+  const lobbyListeners = new Set();
+  const chatListeners = new Set();
+  const roomListeners = new Set();
+  const roomEventListeners = new Set();
+
+  function nextRef() {
+    refCounter += 1;
+    return String(refCounter);
+  }
+
+  function wsUrl() {
+    const base = SUPABASE_URL.replace(/^http/, "ws").replace(/\/+$/, "");
+    return `${base}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}&vsn=1.0.0`;
+  }
+
+  function sendPacket(packet) {
+    if (!ws || ws.readyState !== 1) return false;
+    try {
+      ws.send(JSON.stringify(packet));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function applyPresenceState(target, payload) {
+    const next = {};
+    if (payload && typeof payload === "object") {
+      Object.entries(payload).forEach(([k, val]) => {
+        if (val && Array.isArray(val.metas) && val.metas.length > 0) {
+          next[k] = { metas: val.metas.slice() };
+        }
+      });
+    }
+    return next;
+  }
+
+  function applyPresenceDiff(current, diff) {
+    const next = { ...current };
+    if (diff && diff.leaves && typeof diff.leaves === "object") {
+      Object.entries(diff.leaves).forEach(([k, val]) => {
+        const leaveRefs = new Set((val && Array.isArray(val.metas) ? val.metas : []).map((m) => m.phx_ref));
+        const existing = next[k] && Array.isArray(next[k].metas) ? next[k].metas : [];
+        const remaining = existing.filter((m) => !leaveRefs.has(m.phx_ref));
+        if (remaining.length > 0) {
+          next[k] = { metas: remaining };
+        } else {
+          delete next[k];
+        }
+      });
+    }
+    if (diff && diff.joins && typeof diff.joins === "object") {
+      Object.entries(diff.joins).forEach(([k, val]) => {
+        const incoming = val && Array.isArray(val.metas) ? val.metas : [];
+        const existing = next[k] && Array.isArray(next[k].metas) ? next[k].metas : [];
+        const byRef = new Map();
+        existing.forEach((m) => {
+          if (m && m.phx_ref) byRef.set(m.phx_ref, m);
+        });
+        incoming.forEach((m) => {
+          if (m && m.phx_ref) byRef.set(m.phx_ref, m);
+        });
+        const merged = Array.from(byRef.values());
+        if (merged.length > 0) {
+          next[k] = { metas: merged };
+        }
+      });
+    }
+    return next;
+  }
+
+  function flattenPresence(stateMap, dedupeByUserId = false) {
+    const out = [];
+    const seenUsers = new Set();
+    Object.entries(stateMap || {}).forEach(([key, entry]) => {
+      const metas = entry && Array.isArray(entry.metas) ? entry.metas : [];
+      const latest = metas[metas.length - 1];
+      if (!latest) return;
+      const uid = latest.userId || key;
+      if (dedupeByUserId && seenUsers.has(uid)) return;
+      if (dedupeByUserId) seenUsers.add(uid);
+      out.push({ key, ...latest });
+    });
+    return out;
+  }
+
+  function notifyLobby() {
+    const players = flattenPresence(lobbyPresenceState, true);
+    const snapshot = {
+      connected: Boolean(ws && ws.readyState === 1 && lobbyJoined),
+      count: Math.max(players.length, lobbyJoined ? 1 : 0),
+      players,
+    };
+    lobbyListeners.forEach((cb) => {
+      try {
+        cb(snapshot);
+      } catch {
+        // Ignore listener errors
+      }
+    });
+  }
+
+  function notifyRoomPresence() {
+    const players = flattenPresence(roomPresenceState, false);
+    const snapshot = {
+      roomCode: currentRoomCode,
+      joined: roomJoined,
+      players,
+    };
+    roomListeners.forEach((cb) => {
+      try {
+        cb(snapshot);
+      } catch {
+        // Ignore listener errors
+      }
+    });
+  }
+
+  function joinChannel(topic, presenceKey) {
+    sendPacket({
+      topic,
+      event: "phx_join",
+      payload: {
+        config: {
+          broadcast: { self: true },
+          presence: { key: presenceKey || tabId },
+        },
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function trackPresence(topic, meta) {
+    return sendPacket({
+      topic,
+      event: "presence",
+      payload: {
+        type: "presence",
+        event: "track",
+        payload: { ...meta, tabId, updatedAt: Date.now() },
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatTimer = global.setInterval(() => {
+      sendPacket({ topic: "phoenix", event: "heartbeat", payload: {}, ref: nextRef() });
+    }, 25000);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatTimer) {
+      global.clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    const delay = Math.min(15000, 1200 * Math.pow(1.6, reconnectAttempts));
+    reconnectAttempts += 1;
+    reconnectTimer = global.setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delay);
+  }
+
+  function handleMessage(rawData) {
+    let msg;
+    try {
+      msg = JSON.parse(rawData);
+    } catch {
+      return;
+    }
+    if (!msg || !msg.topic) return;
+
+    if (msg.topic === LOBBY_TOPIC) {
+      if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !lobbyJoined) {
+        lobbyJoined = true;
+        trackPresence(LOBBY_TOPIC, lobbyUserMeta);
+        notifyLobby();
+      } else if (msg.event === "presence_state") {
+        lobbyPresenceState = applyPresenceState(lobbyPresenceState, msg.payload);
+        notifyLobby();
+      } else if (msg.event === "presence_diff") {
+        lobbyPresenceState = applyPresenceDiff(lobbyPresenceState, msg.payload);
+        notifyLobby();
+      } else if (msg.event === "broadcast" && msg.payload) {
+        if (msg.payload.event === "chat" && msg.payload.payload) {
+          chatListeners.forEach((cb) => {
+            try {
+              cb(msg.payload.payload, "global");
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        }
+      }
+      return;
+    }
+
+    if (currentRoomTopic && msg.topic === currentRoomTopic) {
+      if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !roomJoined) {
+        roomJoined = true;
+        if (roomUserMeta) {
+          trackPresence(currentRoomTopic, roomUserMeta);
+        }
+        notifyRoomPresence();
+      } else if (msg.event === "presence_state") {
+        roomPresenceState = applyPresenceState(roomPresenceState, msg.payload);
+        notifyRoomPresence();
+      } else if (msg.event === "presence_diff") {
+        roomPresenceState = applyPresenceDiff(roomPresenceState, msg.payload);
+        notifyRoomPresence();
+      } else if (msg.event === "broadcast" && msg.payload) {
+        const evName = msg.payload.event;
+        const evPayload = msg.payload.payload;
+        if (evName === "room_chat" && evPayload) {
+          chatListeners.forEach((cb) => {
+            try {
+              cb(evPayload, "room");
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        } else if (evName) {
+          roomEventListeners.forEach((cb) => {
+            try {
+              cb(evName, evPayload);
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        }
+      }
+    }
+  }
+
+  function connect() {
+    if (typeof global.WebSocket !== "function") return false;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return true;
+
+    try {
+      ws = new global.WebSocket(wsUrl());
+    } catch {
+      scheduleReconnect();
+      return false;
+    }
+
+    ws.onopen = () => {
+      reconnectAttempts = 0;
+      lobbyJoined = false;
+      roomJoined = false;
+      startHeartbeat();
+      joinChannel(LOBBY_TOPIC, lobbyUserMeta.userId || tabId);
+      if (currentRoomTopic) {
+        joinChannel(currentRoomTopic, tabId);
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      handleMessage(ev.data);
+    };
+
+    ws.onclose = () => {
+      stopHeartbeat();
+      lobbyJoined = false;
+      roomJoined = false;
+      notifyLobby();
+      notifyRoomPresence();
+      scheduleReconnect();
+    };
+
+    ws.onerror = () => {
+      // onclose handles reconnect cleanly
+    };
+
+    return true;
+  }
+
+  function setLobbyUser(meta) {
+    lobbyUserMeta = {
+      name: String((meta && meta.name) || "Guest").slice(0, 28),
+      isLoggedIn: Boolean(meta && meta.isLoggedIn),
+      status: String((meta && meta.status) || "Exploring").slice(0, 32),
+      userId: (meta && meta.userId) || null,
+    };
+    if (!ws || ws.readyState !== 1) {
+      connect();
+      return;
+    }
+    if (lobbyJoined) {
+      trackPresence(LOBBY_TOPIC, lobbyUserMeta);
+    }
+  }
+
+  function sendGlobalChat(chatPayload) {
+    connect();
+    return sendPacket({
+      topic: LOBBY_TOPIC,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: "chat",
+        payload: chatPayload,
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function joinRoom(roomCode, userMeta) {
+    const cleanCode = String(roomCode || "ARENA").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 12) || "ARENA";
+    const nextTopic = `realtime:ff-room-${cleanCode}`;
+    if (currentRoomTopic && currentRoomTopic !== nextTopic) {
+      leaveRoom();
+    }
+    currentRoomCode = cleanCode;
+    currentRoomTopic = nextTopic;
+    roomUserMeta = { ...(userMeta || {}), tabId };
+    roomPresenceState = {};
+    roomJoined = false;
+    connect();
+    if (ws && ws.readyState === 1) {
+      joinChannel(currentRoomTopic, tabId);
+    }
+    notifyRoomPresence();
+    return cleanCode;
+  }
+
+  function updateRoomPresence(meta) {
+    if (!currentRoomTopic) return false;
+    roomUserMeta = { ...(roomUserMeta || {}), ...(meta || {}), tabId };
+    if (ws && ws.readyState === 1 && roomJoined) {
+      return trackPresence(currentRoomTopic, roomUserMeta);
+    }
+    return false;
+  }
+
+  function leaveRoom() {
+    if (currentRoomTopic && ws && ws.readyState === 1) {
+      sendPacket({
+        topic: currentRoomTopic,
+        event: "phx_leave",
+        payload: {},
+        ref: nextRef(),
+      });
+    }
+    currentRoomTopic = null;
+    currentRoomCode = null;
+    roomJoined = false;
+    roomPresenceState = {};
+    roomUserMeta = null;
+    notifyRoomPresence();
+  }
+
+  function sendRoomBroadcast(eventName, payload) {
+    if (!currentRoomTopic) return false;
+    return sendPacket({
+      topic: currentRoomTopic,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: eventName,
+        payload,
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function getTabId() {
+    return tabId;
+  }
+
+  function getRoomCode() {
+    return currentRoomCode;
+  }
+
+  function onLobbyChange(cb) {
+    if (typeof cb === "function") lobbyListeners.add(cb);
+    return () => lobbyListeners.delete(cb);
+  }
+
+  function onChatMessage(cb) {
+    if (typeof cb === "function") chatListeners.add(cb);
+    return () => chatListeners.delete(cb);
+  }
+
+  function onRoomPresence(cb) {
+    if (typeof cb === "function") roomListeners.add(cb);
+    return () => roomListeners.delete(cb);
+  }
+
+  function onRoomEvent(cb) {
+    if (typeof cb === "function") roomEventListeners.add(cb);
+    return () => roomEventListeners.delete(cb);
+  }
+
+  global.FormulaFableRealtime = {
+    connect,
+    getTabId,
+    getRoomCode,
+    setLobbyUser,
+    sendGlobalChat,
+    joinRoom,
+    updateRoomPresence,
+    leaveRoom,
+    sendRoomBroadcast,
+    onLobbyChange,
+    onChatMessage,
+    onRoomPresence,
+    onRoomEvent,
+  };
+})(window);
