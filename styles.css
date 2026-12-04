@@ -2006,8 +2006,10 @@ body {
   gap: 8px;
 }
 
-.start-top-right .start-mute-btn {
+.start-top-right .start-mute-btn,
+.start-top-right .js-auth-open-btn {
   position: static;
+  background: var(--bg-surface);
 }
 
 .auth-tabs {
