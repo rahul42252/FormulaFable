@@ -2495,6 +2495,11 @@ function applyInteractiveSolution(level) {
 }
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
+  if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+    const authOverlay = document.getElementById("auth-overlay");
+    if (authOverlay) authOverlay.hidden = false;
+    return;
+  }
   stopTimedQuestionClock();
   currentMode = "campaign";
   currentWorldIndex = worldIndex;
