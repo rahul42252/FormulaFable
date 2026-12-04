@@ -232,6 +232,7 @@ const certificateDownloadPdfBtn = document.getElementById("certificate-download-
 const certificateShareBtn = document.getElementById("certificate-share-btn");
 const certificateCloseBtn = document.getElementById("certificate-close-btn");
 
+const CloudLB = window.FormulaQuestCloudLB;
 const Extras = window.FormulaQuestExtras;
 const HyperFormulaNS = window.HyperFormula;
 const HF = HyperFormulaNS && HyperFormulaNS.HyperFormula;
@@ -3092,12 +3093,16 @@ function finishTimedQuestion(isSolution, displayResult) {
 
   const isSprintOver = timedRun.round + 1 >= timedRun.totalRounds;
   if (isSprintOver && Extras) {
-    Extras.addTimedLeaderboardEntry({
+    const entry = {
       name: playerProfile.playerName,
       score: timedRun.totalScore,
       timeSec: timedRun.totalTimeSec,
       streak: timedRun.streak,
-    });
+    };
+    Extras.addTimedLeaderboardEntry(entry);
+    if (CloudLB && CloudLB.isConfigured()) {
+      CloudLB.submitScore({ ...entry, mode: "Timed Mode" });
+    }
   }
 
   const baseNote = isSolution
@@ -3120,14 +3125,7 @@ function finishTimedQuestion(isSolution, displayResult) {
   showAdvanceButtons();
 }
 
-function renderLeaderboardTable() {
-  if (!leaderboardBody || !Extras) return;
-  const rows = Extras.getCombinedLeaderboard(
-    leaderboardFilter,
-    playerProfile.playerName,
-    getTotalScore(),
-    gameState.bestStreak
-  );
+function renderLeaderboardRows(rows) {
   leaderboardBody.innerHTML = "";
   rows.forEach((entry, idx) => {
     const tr = document.createElement("tr");
@@ -3160,6 +3158,26 @@ function renderLeaderboardTable() {
     tr.append(tdRank, tdName, tdMode, tdTime, tdStreak, tdScore);
     leaderboardBody.appendChild(tr);
   });
+}
+
+function renderLeaderboardTable() {
+  if (!leaderboardBody || !Extras) return;
+  const localRows = Extras.getCombinedLeaderboard(
+    leaderboardFilter,
+    playerProfile.playerName,
+    getTotalScore(),
+    gameState.bestStreak
+  );
+  renderLeaderboardRows(localRows);
+
+  if (CloudLB && CloudLB.isConfigured()) {
+    const activeFilter = leaderboardFilter;
+    CloudLB.fetchTopScores(activeFilter).then((cloudRows) => {
+      if (cloudRows && cloudRows.length > 0 && leaderboardFilter === activeFilter) {
+        renderLeaderboardRows(cloudRows);
+      }
+    });
+  }
 }
 
 function openLeaderboardScreen(defaultFilter = leaderboardFilter) {
@@ -4036,6 +4054,15 @@ function completeCampaignLevel(level, detailPrefix) {
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
+  if (CloudLB && CloudLB.isConfigured()) {
+    CloudLB.submitScore({
+      name: playerProfile.playerName,
+      mode: "Campaign",
+      score: getTotalScore(),
+      timeSec: null,
+      streak: gameState.bestStreak,
+    });
+  }
 
   renderLevelDots();
   updateAssistControls();
