@@ -232,6 +232,13 @@ const certificateDownloadPdfBtn = document.getElementById("certificate-download-
 const certificateShareBtn = document.getElementById("certificate-share-btn");
 const certificateCloseBtn = document.getElementById("certificate-close-btn");
 
+const AuthClient = window.FormulaQuestAuth;
+const startSigninBtn = document.getElementById("start-signin-btn");
+const startUserPill = document.getElementById("start-user-pill");
+const startUserName = document.getElementById("start-user-name");
+const startSignoutBtn = document.getElementById("start-signout-btn");
+const startAuthNote = document.getElementById("start-auth-note");
+
 const Extras = window.FormulaQuestExtras;
 const HyperFormulaNS = window.HyperFormula;
 const HF = HyperFormulaNS && HyperFormulaNS.HyperFormula;
@@ -366,6 +373,13 @@ function saveState() {
       lastPlayed: gameState.lastPlayed,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    const user = AuthClient && AuthClient.getCurrentUser();
+    if (user && user.uid) {
+      AuthClient.saveCloudProgress(user.uid, {
+        ...payload,
+        playerName: playerProfile.playerName,
+      });
+    }
   } catch {
     // Ignore storage errors
   }
@@ -4219,8 +4233,74 @@ formulaForm.addEventListener("submit", (event) => {
   }
 });
 
+function initAuthSystem() {
+  if (!AuthClient) return;
+  AuthClient.init();
+
+  if (startSigninBtn) {
+    startSigninBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      if (startAuthNote) startAuthNote.hidden = true;
+      const res = await AuthClient.signInWithGoogle();
+      if (!res.ok && startAuthNote) {
+        startAuthNote.textContent = res.message;
+        startAuthNote.hidden = false;
+      }
+    });
+  }
+
+  if (startSignoutBtn) {
+    startSignoutBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      await AuthClient.signOut();
+    });
+  }
+
+  AuthClient.onAuthChange(async (user) => {
+    if (startSigninBtn) startSigninBtn.hidden = Boolean(user);
+    if (startUserPill) startUserPill.hidden = !user;
+    if (startAuthNote) startAuthNote.hidden = true;
+
+    if (user) {
+      const displayName = user.displayName || user.email || "Excel Explorer";
+      if (startUserName) startUserName.textContent = `👤 ${displayName}`;
+      if (displayName && playerProfile.playerName === "Excel Explorer") {
+        playerProfile.playerName = displayName;
+        if (Extras) Extras.saveProfile(playerProfile);
+      }
+
+      const cloud = await AuthClient.loadCloudProgress(user.uid);
+      if (cloud && cloud.levelScores && typeof cloud.levelScores === "object") {
+        let changed = false;
+        for (const [k, v] of Object.entries(cloud.levelScores)) {
+          const normKey = normalizeScoreKey(k);
+          const prev = gameState.levelScores.get(normKey);
+          if (typeof v === "number" && (prev === undefined || v > prev)) {
+            gameState.levelScores.set(normKey, v);
+            changed = true;
+          }
+        }
+        if (typeof cloud.bestStreak === "number" && cloud.bestStreak > gameState.bestStreak) {
+          gameState.bestStreak = cloud.bestStreak;
+          changed = true;
+        }
+        if (typeof cloud.highestUnlockedWorldIndex === "number" && cloud.highestUnlockedWorldIndex > gameState.highestUnlockedWorldIndex) {
+          gameState.highestUnlockedWorldIndex = cloud.highestUnlockedWorldIndex;
+          changed = true;
+        }
+        if (changed) {
+          saveState();
+          updateStartResumeButton();
+          renderWorldMap();
+        }
+      }
+    }
+  });
+}
+
 buildGrid();
 syncMuteButtons();
 updateStartResumeButton();
 loadLevel(0, 0, false, false);
 syncBackgroundMusic();
+initAuthSystem();

@@ -46,6 +46,16 @@
         <button id="how-to-play-btn" class="btn btn--ghost btn--resume" type="button">
           How to Play
         </button>
+        <div id="start-auth-bar" class="auth-bar">
+          <button id="start-signin-btn" class="btn btn--google btn--resume" type="button">
+            Sign in with Google
+          </button>
+          <div id="start-user-pill" class="auth-user-pill" hidden>
+            <span id="start-user-name" class="auth-user-name"></span>
+            <button id="start-signout-btn" class="btn btn--ghost auth-signout-btn" type="button">Sign out</button>
+          </div>
+          <p id="start-auth-note" class="auth-note" hidden></p>
+        </div>
       </div>
     </section>
   </main>
@@ -676,12 +686,16 @@
     <span>Feedback / Report a Bug</span>
   </a>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="vendor/hyperformula.full.min.js"></script>
   <script src="levels.js?v=4"></script>
   <script src="offlineScenarios.js?v=5"></script>
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=8"></script>
   <script src="extras.js?v=1"></script>
-  <script src="app.js?v=12"></script>
+  <script src="auth.js?v=1"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
