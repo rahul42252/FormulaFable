@@ -492,6 +492,52 @@
     }
   }
 
+  async function fetchTodayGlobalChat() {
+    if (!isConfigured()) return null;
+    try {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const startIso = startOfDay.toISOString();
+      const url = `${baseUrl()}/rest/v1/global_chat_messages?select=id,tab_id,name,text,created_at&created_at=gte.${encodeURIComponent(startIso)}&order=created_at.asc&limit=100`;
+      const res = await fetch(url, { headers: headers() });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return Array.isArray(rows)
+        ? rows.map((r) => ({
+            id: r.id,
+            tabId: r.tab_id || "",
+            name: r.name || "Player",
+            text: r.text || "",
+            ts: r.created_at ? Date.parse(r.created_at) || Date.now() : Date.now(),
+          }))
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveGlobalChatMessage(msg) {
+    if (!isConfigured() || !msg || !msg.text) return false;
+    const user = getCurrentUser();
+    try {
+      const res = await fetch(`${baseUrl()}/rest/v1/global_chat_messages`, {
+        method: "POST",
+        headers: headers({ Prefer: "resolution=ignore-duplicates" }),
+        body: JSON.stringify({
+          id: String(msg.id || `${msg.tabId || "tab"}-${msg.ts || Date.now()}`),
+          tab_id: String(msg.tabId || "").slice(0, 48),
+          user_id: user && user.id ? user.id : null,
+          name: String(msg.name || "Player").slice(0, 28),
+          text: String(msg.text || "").slice(0, 240),
+          created_at: new Date(msg.ts || Date.now()).toISOString(),
+        }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -507,5 +553,7 @@
     loadCloudProgress,
     fetchTopScores,
     submitScore,
+    fetchTodayGlobalChat,
+    saveGlobalChatMessage,
   };
 })(window);

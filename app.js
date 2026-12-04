@@ -5133,6 +5133,7 @@ function initSocialAndMultiplayerUI() {
   const chatForm = document.getElementById("chat-form");
   const chatInput = document.getElementById("chat-input");
 
+  const CHAT_TODAY_STORAGE_KEY = "formula_fable_chat_today_v1";
   const guestTag = `Guest-${Math.floor(1000 + Math.random() * 9000)}`;
   const globalChatLog = [];
   const roomChatLog = [];
@@ -5140,6 +5141,88 @@ function initSocialAndMultiplayerUI() {
   let unreadChatCount = 0;
   let latestRoomPlayers = [];
   let latestLobbyPlayers = [];
+
+  function getStartOfDayMs() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function normalizeChatMsg(msg) {
+    if (!msg || typeof msg.text !== "string" || !msg.text.trim()) return null;
+    const ts = Number(msg.ts) || Date.now();
+    const cleanText = msg.text.trim().slice(0, 240);
+    const cleanName = String(msg.name || "Player").trim().slice(0, 28) || "Player";
+    const tab = String(msg.tabId || "");
+    const id = String(msg.id || `${tab || cleanName}-${ts}-${cleanText.slice(0, 16)}`);
+    return { id, tabId: tab, name: cleanName, text: cleanText, ts };
+  }
+
+  function saveTodayChatCache() {
+    try {
+      const startMs = getStartOfDayMs();
+      const todayMsgs = globalChatLog.filter((m) => m.ts >= startMs).slice(-120);
+      window.localStorage.setItem(CHAT_TODAY_STORAGE_KEY, JSON.stringify(todayMsgs));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function loadTodayChatCache() {
+    try {
+      const raw = window.localStorage.getItem(CHAT_TODAY_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function syncChatBadge(incrementUnread = 0) {
+    if (!chatUnreadBadge) return;
+    if (chatDrawer && !chatDrawer.hidden) {
+      unreadChatCount = 0;
+      chatUnreadBadge.hidden = true;
+      chatUnreadBadge.textContent = "0";
+      return;
+    }
+    unreadChatCount += incrementUnread;
+    const displayCount = unreadChatCount > 0 ? unreadChatCount : globalChatLog.length;
+    if (displayCount > 0) {
+      chatUnreadBadge.textContent = String(Math.min(99, displayCount));
+      chatUnreadBadge.hidden = false;
+    } else {
+      chatUnreadBadge.hidden = true;
+    }
+  }
+
+  function mergeGlobalChatMessages(incomingList, countAsNew = false) {
+    if (!Array.isArray(incomingList) || incomingList.length === 0) return 0;
+    const startMs = getStartOfDayMs();
+    const seenIds = new Set(globalChatLog.map((m) => m.id));
+    let added = 0;
+
+    incomingList.forEach((raw) => {
+      const clean = normalizeChatMsg(raw);
+      if (!clean || clean.ts < startMs || seenIds.has(clean.id)) return;
+      seenIds.add(clean.id);
+      globalChatLog.push(clean);
+      added += 1;
+    });
+
+    if (added > 0) {
+      globalChatLog.sort((a, b) => a.ts - b.ts);
+      while (globalChatLog.length > 120) {
+        globalChatLog.shift();
+      }
+      saveTodayChatCache();
+      syncChatBadge(countAsNew ? added : 0);
+      if (chatDrawer && !chatDrawer.hidden && chatScope === "global") {
+        renderChatMessages();
+      }
+    }
+    return added;
+  }
 
   function getSocialPlayerName() {
     if (isPlayerLoggedIn()) {
@@ -5433,16 +5516,23 @@ function initSocialAndMultiplayerUI() {
       if (!Realtime || !chatInput) return;
       const text = chatInput.value.trim();
       if (!text) return;
+      const nowMs = Date.now();
+      const myTabId = Realtime.getTabId();
       const payload = {
-        tabId: Realtime.getTabId(),
+        id: `${myTabId}-${nowMs}-${Math.random().toString(36).slice(2, 6)}`,
+        tabId: myTabId,
         name: getSocialPlayerName(),
         text: text.slice(0, 240),
-        ts: Date.now(),
+        ts: nowMs,
       };
       if (chatScope === "room" && Realtime.getRoomCode()) {
         Realtime.sendRoomBroadcast("room_chat", payload);
       } else {
+        mergeGlobalChatMessages([payload], false);
         Realtime.sendGlobalChat(payload);
+        if (CloudLB && CloudLB.saveGlobalChatMessage) {
+          CloudLB.saveGlobalChatMessage(payload);
+        }
       }
       chatInput.value = "";
     });
@@ -5878,22 +5968,48 @@ function initSocialAndMultiplayerUI() {
     });
   }
 
+  mergeGlobalChatMessages(loadTodayChatCache(), false);
+  if (CloudLB && CloudLB.fetchTodayGlobalChat) {
+    CloudLB.fetchTodayGlobalChat().then((rows) => {
+      if (Array.isArray(rows) && rows.length > 0) {
+        mergeGlobalChatMessages(rows, false);
+      }
+    });
+  }
+
   if (Realtime) {
     Realtime.onLobbyChange(renderOnlineUI);
     Realtime.onChatMessage((msg, scope) => {
-      const targetLog = scope === "room" ? roomChatLog : globalChatLog;
-      targetLog.push(msg);
-      if (targetLog.length > 60) targetLog.shift();
-      if (chatDrawer && chatDrawer.hidden) {
-        unreadChatCount += 1;
-        if (chatUnreadBadge) {
-          chatUnreadBadge.textContent = String(Math.min(99, unreadChatCount));
-          chatUnreadBadge.hidden = false;
+      if (scope === "room") {
+        const cleanRoomMsg = normalizeChatMsg(msg);
+        if (!cleanRoomMsg) return;
+        roomChatLog.push(cleanRoomMsg);
+        if (roomChatLog.length > 60) roomChatLog.shift();
+        if (chatDrawer && chatDrawer.hidden) {
+          syncChatBadge(1);
+        } else if (chatScope === "room") {
+          renderChatMessages();
         }
-      } else if ((scope === "room" && chatScope === "room") || (scope === "global" && chatScope === "global")) {
-        renderChatMessages();
+        return;
       }
+      mergeGlobalChatMessages([msg], true);
     });
+    if (Realtime.onLobbyChatSync) {
+      Realtime.onLobbyChatSync((evName, payload) => {
+        if (evName === "chat_sync_request" && payload && payload.requesterTabId && payload.requesterTabId !== Realtime.getTabId()) {
+          if (globalChatLog.length > 0) {
+            Realtime.sendGlobalChatHistory(payload.requesterTabId, globalChatLog);
+          }
+        } else if (
+          evName === "chat_history_sync" &&
+          payload &&
+          payload.targetTabId === Realtime.getTabId() &&
+          Array.isArray(payload.messages)
+        ) {
+          mergeGlobalChatMessages(payload.messages, false);
+        }
+      });
+    }
     Realtime.onRoomPresence((snapshot) => {
       latestRoomPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
       renderRoomRoster();

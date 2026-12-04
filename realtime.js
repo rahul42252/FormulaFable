@@ -23,6 +23,7 @@
 
   const lobbyListeners = new Set();
   const chatListeners = new Set();
+  const lobbyChatSyncListeners = new Set();
   const roomListeners = new Set();
   const roomEventListeners = new Set();
 
@@ -203,6 +204,7 @@
       if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !lobbyJoined) {
         lobbyJoined = true;
         trackPresence(LOBBY_TOPIC, lobbyUserMeta);
+        requestGlobalChatSync();
         notifyLobby();
       } else if (msg.event === "presence_state") {
         lobbyPresenceState = applyPresenceState(lobbyPresenceState, msg.payload);
@@ -211,10 +213,20 @@
         lobbyPresenceState = applyPresenceDiff(lobbyPresenceState, msg.payload);
         notifyLobby();
       } else if (msg.event === "broadcast" && msg.payload) {
-        if (msg.payload.event === "chat" && msg.payload.payload) {
+        const evName = msg.payload.event;
+        const evPayload = msg.payload.payload;
+        if (evName === "chat" && evPayload) {
           chatListeners.forEach((cb) => {
             try {
-              cb(msg.payload.payload, "global");
+              cb(evPayload, "global");
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        } else if ((evName === "chat_sync_request" || evName === "chat_history_sync") && evPayload) {
+          lobbyChatSyncListeners.forEach((cb) => {
+            try {
+              cb(evName, evPayload);
             } catch {
               // Ignore listener errors
             }
@@ -333,6 +345,34 @@
     });
   }
 
+  function requestGlobalChatSync() {
+    if (!ws || ws.readyState !== 1) return false;
+    return sendPacket({
+      topic: LOBBY_TOPIC,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: "chat_sync_request",
+        payload: { requesterTabId: tabId, ts: Date.now() },
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function sendGlobalChatHistory(targetTabId, messages) {
+    if (!ws || ws.readyState !== 1 || !Array.isArray(messages) || messages.length === 0) return false;
+    return sendPacket({
+      topic: LOBBY_TOPIC,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: "chat_history_sync",
+        payload: { targetTabId, messages: messages.slice(-60) },
+      },
+      ref: nextRef(),
+    });
+  }
+
   function joinRoom(roomCode, userMeta) {
     const cleanCode = String(roomCode || "ARENA").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 12) || "ARENA";
     const nextTopic = `realtime:ff-room-${cleanCode}`;
@@ -410,6 +450,11 @@
     return () => chatListeners.delete(cb);
   }
 
+  function onLobbyChatSync(cb) {
+    if (typeof cb === "function") lobbyChatSyncListeners.add(cb);
+    return () => lobbyChatSyncListeners.delete(cb);
+  }
+
   function onRoomPresence(cb) {
     if (typeof cb === "function") roomListeners.add(cb);
     return () => roomListeners.delete(cb);
@@ -426,12 +471,15 @@
     getRoomCode,
     setLobbyUser,
     sendGlobalChat,
+    requestGlobalChatSync,
+    sendGlobalChatHistory,
     joinRoom,
     updateRoomPresence,
     leaveRoom,
     sendRoomBroadcast,
     onLobbyChange,
     onChatMessage,
+    onLobbyChatSync,
     onRoomPresence,
     onRoomEvent,
   };
