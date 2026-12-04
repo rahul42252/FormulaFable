@@ -528,6 +528,9 @@ function initEngine(level) {
 }
 
 function evaluateScenarioWithHyperFormula(scenario) {
+  if (scenario && scenario.interaction) {
+    return null;
+  }
   if (!HF) {
     throw new Error("Formula engine failed to load.");
   }
@@ -2130,6 +2133,21 @@ function buildOfflineMistakeExplanation(level, wrong) {
   return `Your formula evaluated to ${actual}, whereas ${level.targetCell} should evaluate to ${expectedText}. ${level.hints && level.hints[0] ? level.hints[0] : "Check the cell range and function arguments."}`;
 }
 
+const PRACTICE_DISPLAY_NAMES = {
+  INDEX: "INDEX / MATCH",
+  TIME_CALC: "Hours Worked (Time)",
+  FIX_ERROR: "Fix the Error",
+  DATA_CLEANING_TOOL: "Data Cleaning Tools",
+  CONDITIONAL_FORMAT: "Conditional Formatting",
+  PIVOT_TABLE: "Pivot Table Builder",
+  CHART_PICKER: "Charts & Sort/Filter",
+  DATA_VALIDATION: "Data Validation",
+};
+
+function getPracticeDisplayName(fnName) {
+  return PRACTICE_DISPLAY_NAMES[fnName] || fnName;
+}
+
 function loadPracticeScenario(scenario) {
   currentMode = "practice";
   practiceLevel = scenario;
@@ -2142,24 +2160,30 @@ function loadPracticeScenario(scenario) {
   const counterText = scenario.scenarioTotal
     ? ` (${scenario.scenarioIndex}/${scenario.scenarioTotal})`
     : "";
-  taskBadge.classList.remove("task-pill--bonus");
-  taskBadge.textContent = `Practice · ${getSelectedPracticeFunction()}${counterText}`;
+  taskBadge.classList.toggle("task-pill--bonus", getSelectedPracticeFunction() === "FIX_ERROR");
+  taskBadge.textContent = `Practice · ${getPracticeDisplayName(getSelectedPracticeFunction())}${counterText}`;
   taskTitle.textContent = scenario.title;
   taskDescription.textContent = scenario.description;
-  targetCellRef.textContent = scenario.targetCell;
+  targetCellRef.textContent = scenario.interaction ? "Interactive" : scenario.targetCell;
 
   renderHints();
   hideMistakeTutor();
   hideCompletionUI();
   renderLevelDots();
   initEngine(scenario);
-  renderInteractiveStage(null);
+  renderInteractiveStage(scenario);
   renderAllCells();
   updateAssistControls();
 
   const target = parseCellId(scenario.targetCell);
-  selectCell(target.colIndex, target.rowIndex, true);
-  setFeedback(`Enter a formula in cell ${scenario.targetCell} and click Submit.`);
+  selectCell(target.colIndex, target.rowIndex, !scenario.interaction);
+  if (scenario.interaction) {
+    setFeedback("Complete the interactive challenge below the sheet and click Submit.");
+  } else if (scenario.initialFormula) {
+    setFeedback(`Fix the broken formula in cell ${scenario.targetCell} and click Submit.`);
+  } else {
+    setFeedback(`Enter a formula in cell ${scenario.targetCell} and click Submit.`);
+  }
 }
 
 function getSelectedPracticeFunction() {
@@ -2193,10 +2217,11 @@ function openPracticeMode() {
     }
   }
 
+  const builtInCount = Object.keys(offlineScenarioBank || {}).length || 46;
   taskBadge.textContent = "Practice Mode · Offline";
   taskTitle.textContent = "Pick an Excel Function";
   taskDescription.textContent =
-    "Choose any of the 20 Excel functions above (30 offline scenarios each) and click Generate New Scenario.";
+    `Choose any of the ${builtInCount} Excel functions and tools above (30 offline scenarios each) and click Generate New Scenario.`;
   targetCellRef.textContent = "--";
 
   renderHints();
@@ -2204,6 +2229,7 @@ function openPracticeMode() {
   hideCompletionUI();
   renderLevelDots();
   initEngine(null);
+  renderInteractiveStage(null);
   renderAllCells();
   updateAssistControls();
   selectCell(0, 0, false);
@@ -2224,7 +2250,7 @@ async function handleGeneratePracticeScenario() {
   if (practiceFnSelect.value !== "__CUSTOM__") {
     const offlineScenario = pickOfflineScenario(fnName);
     if (offlineScenario) {
-      if (offlineScenario.expectedAnswer === undefined) {
+      if (offlineScenario.expectedAnswer === undefined && !offlineScenario.interaction) {
         offlineScenario.expectedAnswer = evaluateScenarioWithHyperFormula(offlineScenario);
       }
       loadPracticeScenario(offlineScenario);
@@ -2232,11 +2258,12 @@ async function handleGeneratePracticeScenario() {
     }
   }
 
+  const builtInCount = Object.keys(offlineScenarioBank || {}).length || 46;
   if (!GeminiClient) {
     setFeedback(
-      "Offline scenarios cover the 20 built-in functions.",
+      `Offline scenarios cover the ${builtInCount} built-in functions & tools.`,
       "error",
-      "Pick one of the 20 functions from the dropdown above."
+      `Pick one of the ${builtInCount} built-in options from the dropdown above.`
     );
     return;
   }
@@ -2274,10 +2301,11 @@ async function handleGeneratePracticeScenario() {
     scenario.expectedAnswer = computedAnswer;
     loadPracticeScenario(scenario);
   } catch (err) {
+    const count = Object.keys(offlineScenarioBank || {}).length || 46;
     setFeedback(
       "Custom function generation needs the backend server.",
       "error",
-      "Pick any of the 20 built-in functions in the dropdown for instant offline practice."
+      `Pick any of the ${count} built-in functions in the dropdown for instant offline practice.`
     );
   } finally {
     generatePracticeBtn.disabled = false;
@@ -2495,7 +2523,13 @@ showSolutionBtn.addEventListener("click", () => {
 
   if (currentMode === "practice") {
     updateAssistControls();
-    setFeedback(`Solution: ${solutionDisplay}`, "info", `Evaluated to ${formatCellValue(level.expectedAnswer)}.`);
+    setFeedback(
+      `Solution: ${solutionDisplay}`,
+      "info",
+      level.interaction
+        ? "Interactive solution applied."
+        : `Evaluated to ${formatCellValue(level.expectedAnswer)}.`
+    );
     if (level.explanation) showExplanation(level.explanation);
     showAdvanceButtons();
     return;
@@ -2687,6 +2721,17 @@ formulaForm.addEventListener("submit", (event) => {
     levelFinished = true;
     lastWrongSubmission = null;
     hideMistakeTutor();
+
+    if (currentMode === "practice") {
+      playSound("playSuccess");
+      practiceSolvedCount += 1;
+      updateAssistControls();
+      setFeedback("Correct!", "success", evalResult.detail);
+      if (level.explanation) showExplanation(level.explanation);
+      showAdvanceButtons();
+      return;
+    }
+
     completeCampaignLevel(level, evalResult.detail);
     return;
   }

@@ -1,4 +1,4 @@
-// Auto-generated & HyperFormula-verified offline practice scenarios (30 per function)
+// Auto-generated & HyperFormula-verified offline practice scenarios (1380 across 46 functions & tools)
 window.OFFLINE_SCENARIOS = {
   "SUM": [
     {
@@ -17566,6 +17566,19875 @@ window.OFFLINE_SCENARIOS = {
       ],
       "explanation": "IFERROR(B2/C2, \"Check\") returns \"Check\" instead of #DIV/0! when C2 is zero.",
       "expectedAnswer": "Check"
+    }
+  ],
+  "FIND": [
+    {
+      "title": "Retail Store Delimiter Index",
+      "description": "Find the 1-based character position of the hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Position",
+        "A2": "SKU-104-XL"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching hyphen '-'.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "SaaS Ops Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Email",
+        "B1": "Position",
+        "A2": "alex.chen@acme.io"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Warehouse Hub Delimiter Index",
+      "description": "Find the 1-based character position of the first slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Order Ref",
+        "B1": "Position",
+        "A2": "ORD/2026/88"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching first slash '/'.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Support Desk Delimiter Index",
+      "description": "Find the 1-based character position of the colon ':' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Serial",
+        "B1": "Position",
+        "A2": "SN:9042-PRO"
+      },
+      "solution": "=FIND(\":\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of colon ':'.",
+        "Type =FIND(\":\",A2) in B2."
+      ],
+      "explanation": "FIND(\":\",A2) returns the 1-based position of the first matching colon ':'.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Logistics Fleet Delimiter Index",
+      "description": "Find the 1-based character position of the '#' sign in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket",
+        "B1": "Position",
+        "A2": "INC#4421-HIGH"
+      },
+      "solution": "=FIND(\"#\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '#' sign.",
+        "Type =FIND(\"#\",A2) in B2."
+      ],
+      "explanation": "FIND(\"#\",A2) returns the 1-based position of the first matching '#' sign.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Marketing Team Delimiter Index",
+      "description": "Find the 1-based character position of the slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Path",
+        "B1": "Position",
+        "A2": "docs/q4_report.pdf"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching slash '/'.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "HR Payroll Delimiter Index",
+      "description": "Find the 1-based character position of the space character in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Full Name",
+        "B1": "Position",
+        "A2": "Maya Lin"
+      },
+      "solution": "=FIND(\" \",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of space character.",
+        "Type =FIND(\" \",A2) in B2."
+      ],
+      "explanation": "FIND(\" \",A2) returns the 1-based position of the first matching space character.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Finance Audit Delimiter Index",
+      "description": "Find the 1-based character position of the underscore '_' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Batch ID",
+        "B1": "Position",
+        "A2": "LOT_883_US"
+      },
+      "solution": "=FIND(\"_\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of underscore '_'.",
+        "Type =FIND(\"_\",A2) in B2."
+      ],
+      "explanation": "FIND(\"_\",A2) returns the 1-based position of the first matching underscore '_'.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Cloud Infra Delimiter Index",
+      "description": "Find the 1-based character position of the first hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Invoice",
+        "B1": "Position",
+        "A2": "INV-2026-091"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching first hyphen '-'.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Pharmacy Supply Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Handle",
+        "B1": "Position",
+        "A2": "sales.team@corp.net"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Coffee Chain Delimiter Index",
+      "description": "Find the 1-based character position of the hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Position",
+        "A2": "XSKU-104-XL"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching hyphen '-'.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Booking Portal Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Email",
+        "B1": "Position",
+        "A2": "Xalex.chen@acme.io"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Fitness Studio Delimiter Index",
+      "description": "Find the 1-based character position of the first slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Order Ref",
+        "B1": "Position",
+        "A2": "XORD/2026/88"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching first slash '/'.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Manufacturing Delimiter Index",
+      "description": "Find the 1-based character position of the colon ':' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Serial",
+        "B1": "Position",
+        "A2": "XSN:9042-PRO"
+      },
+      "solution": "=FIND(\":\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of colon ':'.",
+        "Type =FIND(\":\",A2) in B2."
+      ],
+      "explanation": "FIND(\":\",A2) returns the 1-based position of the first matching colon ':'.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Event Ops Delimiter Index",
+      "description": "Find the 1-based character position of the '#' sign in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket",
+        "B1": "Position",
+        "A2": "XINC#4421-HIGH"
+      },
+      "solution": "=FIND(\"#\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '#' sign.",
+        "Type =FIND(\"#\",A2) in B2."
+      ],
+      "explanation": "FIND(\"#\",A2) returns the 1-based position of the first matching '#' sign.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Hospital Clinic Delimiter Index",
+      "description": "Find the 1-based character position of the slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Path",
+        "B1": "Position",
+        "A2": "Xdocs/q4_report.pdf"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching slash '/'.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "School Admin Delimiter Index",
+      "description": "Find the 1-based character position of the space character in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Full Name",
+        "B1": "Position",
+        "A2": "XMaya Lin"
+      },
+      "solution": "=FIND(\" \",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of space character.",
+        "Type =FIND(\" \",A2) in B2."
+      ],
+      "explanation": "FIND(\" \",A2) returns the 1-based position of the first matching space character.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Grocery Depot Delimiter Index",
+      "description": "Find the 1-based character position of the underscore '_' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Batch ID",
+        "B1": "Position",
+        "A2": "XLOT_883_US"
+      },
+      "solution": "=FIND(\"_\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of underscore '_'.",
+        "Type =FIND(\"_\",A2) in B2."
+      ],
+      "explanation": "FIND(\"_\",A2) returns the 1-based position of the first matching underscore '_'.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Media Agency Delimiter Index",
+      "description": "Find the 1-based character position of the first hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Invoice",
+        "B1": "Position",
+        "A2": "XINV-2026-091"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching first hyphen '-'.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Travel Desk Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Handle",
+        "B1": "Position",
+        "A2": "Xsales.team@corp.net"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Print Shop Delimiter Index",
+      "description": "Find the 1-based character position of the hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Position",
+        "A2": "PRE_SKU-104-XL"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching hyphen '-'.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Hotel Front Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Email",
+        "B1": "Position",
+        "A2": "PRE-alex.chen@acme.io"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 14
+    },
+    {
+      "title": "Tech Support Delimiter Index",
+      "description": "Find the 1-based character position of the first slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Order Ref",
+        "B1": "Position",
+        "A2": "PRE-ORD/2026/88"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching first slash '/'.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "E-Commerce Delimiter Index",
+      "description": "Find the 1-based character position of the colon ':' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Serial",
+        "B1": "Position",
+        "A2": "PRE-SN:9042-PRO"
+      },
+      "solution": "=FIND(\":\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of colon ':'.",
+        "Type =FIND(\":\",A2) in B2."
+      ],
+      "explanation": "FIND(\":\",A2) returns the 1-based position of the first matching colon ':'.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Energy Grid Delimiter Index",
+      "description": "Find the 1-based character position of the '#' sign in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket",
+        "B1": "Position",
+        "A2": "PRE-INC#4421-HIGH"
+      },
+      "solution": "=FIND(\"#\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '#' sign.",
+        "Type =FIND(\"#\",A2) in B2."
+      ],
+      "explanation": "FIND(\"#\",A2) returns the 1-based position of the first matching '#' sign.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Fleet Repair Delimiter Index",
+      "description": "Find the 1-based character position of the slash '/' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Path",
+        "B1": "Position",
+        "A2": "PRE-docs/q4_report.pdf"
+      },
+      "solution": "=FIND(\"/\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of slash '/'.",
+        "Type =FIND(\"/\",A2) in B2."
+      ],
+      "explanation": "FIND(\"/\",A2) returns the 1-based position of the first matching slash '/'.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Real Estate Delimiter Index",
+      "description": "Find the 1-based character position of the space character in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Full Name",
+        "B1": "Position",
+        "A2": "PRE-Maya Lin"
+      },
+      "solution": "=FIND(\" \",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of space character.",
+        "Type =FIND(\" \",A2) in B2."
+      ],
+      "explanation": "FIND(\" \",A2) returns the 1-based position of the first matching space character.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Publishing Delimiter Index",
+      "description": "Find the 1-based character position of the underscore '_' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Batch ID",
+        "B1": "Position",
+        "A2": "PRE-LOT_883_US"
+      },
+      "solution": "=FIND(\"_\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of underscore '_'.",
+        "Type =FIND(\"_\",A2) in B2."
+      ],
+      "explanation": "FIND(\"_\",A2) returns the 1-based position of the first matching underscore '_'.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Vendor Portal Delimiter Index",
+      "description": "Find the 1-based character position of the first hyphen '-' in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Invoice",
+        "B1": "Position",
+        "A2": "PRE_INV-2026-091"
+      },
+      "solution": "=FIND(\"-\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of first hyphen '-'.",
+        "Type =FIND(\"-\",A2) in B2."
+      ],
+      "explanation": "FIND(\"-\",A2) returns the 1-based position of the first matching first hyphen '-'.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Field Service Delimiter Index",
+      "description": "Find the 1-based character position of the '@' symbol in A2 using FIND in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Handle",
+        "B1": "Position",
+        "A2": "PRE-sales.team@corp.net"
+      },
+      "solution": "=FIND(\"@\",A2)",
+      "hints": [
+        "FIND(find_text, within_text) returns the numeric position of '@' symbol.",
+        "Type =FIND(\"@\",A2) in B2."
+      ],
+      "explanation": "FIND(\"@\",A2) returns the 1-based position of the first matching '@' symbol.",
+      "expectedAnswer": 15
+    }
+  ],
+  "SEARCH": [
+    {
+      "title": "Retail Store Keyword Search",
+      "description": "Find the case-insensitive starting position of \"api\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Log Entry",
+        "B1": "Match Pos",
+        "A2": "Error: timeout on API gateway"
+      },
+      "solution": "=SEARCH(\"api\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"api\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"api\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 19
+    },
+    {
+      "title": "SaaS Ops Keyword Search",
+      "description": "Find the case-insensitive starting position of \"noise\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Product Title",
+        "B1": "Match Pos",
+        "A2": "Wireless Noise-Canceling Headphones"
+      },
+      "solution": "=SEARCH(\"noise\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"noise\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"noise\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Warehouse Hub Keyword Search",
+      "description": "Find the case-insensitive starting position of \"express\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Customer Note",
+        "B1": "Match Pos",
+        "A2": "Requested EXPRESS Shipping Upgrade"
+      },
+      "solution": "=SEARCH(\"express\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"express\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"express\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Support Desk Keyword Search",
+      "description": "Find the case-insensitive starting position of \"promo\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Campaign Tag",
+        "B1": "Match Pos",
+        "A2": "Q4_Summer_Promo_Email"
+      },
+      "solution": "=SEARCH(\"promo\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"promo\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"promo\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Logistics Fleet Keyword Search",
+      "description": "Find the case-insensitive starting position of \"primary\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Asset Name",
+        "B1": "Match Pos",
+        "A2": "Backup_DB_Primary_01"
+      },
+      "solution": "=SEARCH(\"primary\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"primary\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"primary\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Marketing Team Keyword Search",
+      "description": "Find the case-insensitive starting position of \"critical\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Alert Subject",
+        "B1": "Match Pos",
+        "A2": "CRITICAL: Disk Usage Exceeds Threshold"
+      },
+      "solution": "=SEARCH(\"critical\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"critical\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"critical\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "HR Payroll Keyword Search",
+      "description": "Find the case-insensitive starting position of \"finance\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Department",
+        "B1": "Match Pos",
+        "A2": "Global_Finance_Ops"
+      },
+      "solution": "=SEARCH(\"finance\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"finance\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"finance\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Finance Audit Keyword Search",
+      "description": "Find the case-insensitive starting position of \"pro\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU Label",
+        "B1": "Match Pos",
+        "A2": "Laptop-Pro-16inch-Silver"
+      },
+      "solution": "=SEARCH(\"pro\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"pro\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"pro\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Cloud Infra Keyword Search",
+      "description": "Find the case-insensitive starting position of \"signed\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "File Name",
+        "B1": "Match Pos",
+        "A2": "Client_Contract_Signed_Final.pdf"
+      },
+      "solution": "=SEARCH(\"signed\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"signed\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"signed\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 17
+    },
+    {
+      "title": "Pharmacy Supply Keyword Search",
+      "description": "Find the case-insensitive starting position of \"refund\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket Note",
+        "B1": "Match Pos",
+        "A2": "Customer requested REFUND on order #78"
+      },
+      "solution": "=SEARCH(\"refund\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"refund\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"refund\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "Coffee Chain Keyword Search",
+      "description": "Find the case-insensitive starting position of \"api\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Log Entry",
+        "B1": "Match Pos",
+        "A2": "[V2] Error: timeout on API gateway"
+      },
+      "solution": "=SEARCH(\"api\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"api\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"api\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 24
+    },
+    {
+      "title": "Booking Portal Keyword Search",
+      "description": "Find the case-insensitive starting position of \"noise\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Product Title",
+        "B1": "Match Pos",
+        "A2": "[V2] Wireless Noise-Canceling Headphones"
+      },
+      "solution": "=SEARCH(\"noise\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"noise\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"noise\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "Fitness Studio Keyword Search",
+      "description": "Find the case-insensitive starting position of \"express\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Customer Note",
+        "B1": "Match Pos",
+        "A2": "[V2] Requested EXPRESS Shipping Upgrade"
+      },
+      "solution": "=SEARCH(\"express\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"express\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"express\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 16
+    },
+    {
+      "title": "Manufacturing Keyword Search",
+      "description": "Find the case-insensitive starting position of \"promo\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Campaign Tag",
+        "B1": "Match Pos",
+        "A2": "[V2] Q4_Summer_Promo_Email"
+      },
+      "solution": "=SEARCH(\"promo\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"promo\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"promo\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 16
+    },
+    {
+      "title": "Event Ops Keyword Search",
+      "description": "Find the case-insensitive starting position of \"primary\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Asset Name",
+        "B1": "Match Pos",
+        "A2": "[V2] Backup_DB_Primary_01"
+      },
+      "solution": "=SEARCH(\"primary\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"primary\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"primary\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 16
+    },
+    {
+      "title": "Hospital Clinic Keyword Search",
+      "description": "Find the case-insensitive starting position of \"critical\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Alert Subject",
+        "B1": "Match Pos",
+        "A2": "[V2] CRITICAL: Disk Usage Exceeds Threshold"
+      },
+      "solution": "=SEARCH(\"critical\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"critical\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"critical\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "School Admin Keyword Search",
+      "description": "Find the case-insensitive starting position of \"finance\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Department",
+        "B1": "Match Pos",
+        "A2": "[V2] Global_Finance_Ops"
+      },
+      "solution": "=SEARCH(\"finance\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"finance\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"finance\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 13
+    },
+    {
+      "title": "Grocery Depot Keyword Search",
+      "description": "Find the case-insensitive starting position of \"pro\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU Label",
+        "B1": "Match Pos",
+        "A2": "[V2] Laptop-Pro-16inch-Silver"
+      },
+      "solution": "=SEARCH(\"pro\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"pro\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"pro\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 13
+    },
+    {
+      "title": "Media Agency Keyword Search",
+      "description": "Find the case-insensitive starting position of \"signed\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "File Name",
+        "B1": "Match Pos",
+        "A2": "[V2] Client_Contract_Signed_Final.pdf"
+      },
+      "solution": "=SEARCH(\"signed\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"signed\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"signed\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 22
+    },
+    {
+      "title": "Travel Desk Keyword Search",
+      "description": "Find the case-insensitive starting position of \"refund\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket Note",
+        "B1": "Match Pos",
+        "A2": "[V2] Customer requested REFUND on order #78"
+      },
+      "solution": "=SEARCH(\"refund\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"refund\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"refund\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 25
+    },
+    {
+      "title": "Print Shop Keyword Search",
+      "description": "Find the case-insensitive starting position of \"API\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Log Entry",
+        "B1": "Match Pos",
+        "A2": "2026 | Error: timeout on API gateway"
+      },
+      "solution": "=SEARCH(\"API\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"API\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"API\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 26
+    },
+    {
+      "title": "Hotel Front Keyword Search",
+      "description": "Find the case-insensitive starting position of \"NOISE\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Product Title",
+        "B1": "Match Pos",
+        "A2": "2026 | Wireless Noise-Canceling Headphones"
+      },
+      "solution": "=SEARCH(\"NOISE\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"NOISE\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"NOISE\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 17
+    },
+    {
+      "title": "Tech Support Keyword Search",
+      "description": "Find the case-insensitive starting position of \"EXPRESS\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Customer Note",
+        "B1": "Match Pos",
+        "A2": "2026 | Requested EXPRESS Shipping Upgrade"
+      },
+      "solution": "=SEARCH(\"EXPRESS\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"EXPRESS\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"EXPRESS\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 18
+    },
+    {
+      "title": "E-Commerce Keyword Search",
+      "description": "Find the case-insensitive starting position of \"PROMO\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Campaign Tag",
+        "B1": "Match Pos",
+        "A2": "2026 | Q4_Summer_Promo_Email"
+      },
+      "solution": "=SEARCH(\"PROMO\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"PROMO\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"PROMO\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 18
+    },
+    {
+      "title": "Energy Grid Keyword Search",
+      "description": "Find the case-insensitive starting position of \"PRIMARY\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Asset Name",
+        "B1": "Match Pos",
+        "A2": "2026 | Backup_DB_Primary_01"
+      },
+      "solution": "=SEARCH(\"PRIMARY\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"PRIMARY\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"PRIMARY\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 18
+    },
+    {
+      "title": "Fleet Repair Keyword Search",
+      "description": "Find the case-insensitive starting position of \"CRITICAL\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Alert Subject",
+        "B1": "Match Pos",
+        "A2": "2026 | CRITICAL: Disk Usage Exceeds Threshold"
+      },
+      "solution": "=SEARCH(\"CRITICAL\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"CRITICAL\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"CRITICAL\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Real Estate Keyword Search",
+      "description": "Find the case-insensitive starting position of \"FINANCE\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Department",
+        "B1": "Match Pos",
+        "A2": "2026 | Global_Finance_Ops"
+      },
+      "solution": "=SEARCH(\"FINANCE\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"FINANCE\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"FINANCE\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "Publishing Keyword Search",
+      "description": "Find the case-insensitive starting position of \"PRO\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU Label",
+        "B1": "Match Pos",
+        "A2": "2026 | Laptop-Pro-16inch-Silver"
+      },
+      "solution": "=SEARCH(\"PRO\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"PRO\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"PRO\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "Vendor Portal Keyword Search",
+      "description": "Find the case-insensitive starting position of \"SIGNED\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "File Name",
+        "B1": "Match Pos",
+        "A2": "2026 | Client_Contract_Signed_Final.pdf"
+      },
+      "solution": "=SEARCH(\"SIGNED\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"SIGNED\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"SIGNED\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 24
+    },
+    {
+      "title": "Field Service Keyword Search",
+      "description": "Find the case-insensitive starting position of \"REFUND\" inside cell A2 in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Ticket Note",
+        "B1": "Match Pos",
+        "A2": "2026 | Customer requested REFUND on order #78"
+      },
+      "solution": "=SEARCH(\"REFUND\",A2)",
+      "hints": [
+        "Use SEARCH (unlike FIND) when letter case might differ.",
+        "Type =SEARCH(\"REFUND\",A2) in B2."
+      ],
+      "explanation": "SEARCH locates \"REFUND\" ignoring uppercase/lowercase differences.",
+      "expectedAnswer": 27
+    }
+  ],
+  "SUBSTITUTE": [
+    {
+      "title": "Retail Store Text Cleanup",
+      "description": "Remove hyphens in cell A2 (replace \"-\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Phone",
+        "B1": "Cleaned",
+        "A2": "415-555-0192"
+      },
+      "solution": "=SUBSTITUTE(A2,\"-\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"-\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"-\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "4155550192"
+    },
+    {
+      "title": "SaaS Ops Text Cleanup",
+      "description": "Replace spaces with hyphens in cell A2 (replace \" \" with \"-\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tag",
+        "B1": "Cleaned",
+        "A2": "Q1 Sales Report"
+      },
+      "solution": "=SUBSTITUTE(A2,\" \",\"-\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" \",\"-\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" \" with \"-\" cleanly inside A2.",
+      "expectedAnswer": "Q1-Sales-Report"
+    },
+    {
+      "title": "Warehouse Hub Text Cleanup",
+      "description": "Update domain text in cell A2 (replace \"oldbrand\" with \"newbrand\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Domain",
+        "B1": "Cleaned",
+        "A2": "help@oldbrand.com"
+      },
+      "solution": "=SUBSTITUTE(A2,\"oldbrand\",\"newbrand\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"oldbrand\",\"newbrand\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"oldbrand\" with \"newbrand\" cleanly inside A2.",
+      "expectedAnswer": "help@newbrand.com"
+    },
+    {
+      "title": "Support Desk Text Cleanup",
+      "description": "Replace OLD with NEW in cell A2 (replace \"OLD\" with \"NEW\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Cleaned",
+        "A2": "OLD-440-OLD"
+      },
+      "solution": "=SUBSTITUTE(A2,\"OLD\",\"NEW\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"OLD\",\"NEW\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"OLD\" with \"NEW\" cleanly inside A2.",
+      "expectedAnswer": "NEW-440-NEW"
+    },
+    {
+      "title": "Logistics Fleet Text Cleanup",
+      "description": "Strip ' USD' suffix in cell A2 (replace \" USD\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Metric",
+        "B1": "Cleaned",
+        "A2": "$1,450 USD"
+      },
+      "solution": "=SUBSTITUTE(A2,\" USD\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" USD\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" USD\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "$1,450"
+    },
+    {
+      "title": "Marketing Team Text Cleanup",
+      "description": "Convert underscores to slashes in cell A2 (replace \"_\" with \"/\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Cleaned",
+        "A2": "A_B_C_100"
+      },
+      "solution": "=SUBSTITUTE(A2,\"_\",\"/\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"_\",\"/\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"_\" with \"/\" cleanly inside A2.",
+      "expectedAnswer": "A/B/C/100"
+    },
+    {
+      "title": "HR Payroll Text Cleanup",
+      "description": "Remove hyphens in cell A2 (replace \"-\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Phone",
+        "B1": "Cleaned",
+        "A2": "415-555-0192-1"
+      },
+      "solution": "=SUBSTITUTE(A2,\"-\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"-\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"-\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "41555501921"
+    },
+    {
+      "title": "Finance Audit Text Cleanup",
+      "description": "Replace spaces with hyphens in cell A2 (replace \" \" with \"-\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tag",
+        "B1": "Cleaned",
+        "A2": "Q1 Sales Report"
+      },
+      "solution": "=SUBSTITUTE(A2,\" \",\"-\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" \",\"-\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" \" with \"-\" cleanly inside A2.",
+      "expectedAnswer": "Q1-Sales-Report"
+    },
+    {
+      "title": "Cloud Infra Text Cleanup",
+      "description": "Update domain text in cell A2 (replace \"oldbrand\" with \"newbrand\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Domain",
+        "B1": "Cleaned",
+        "A2": "help@oldbrand.com"
+      },
+      "solution": "=SUBSTITUTE(A2,\"oldbrand\",\"newbrand\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"oldbrand\",\"newbrand\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"oldbrand\" with \"newbrand\" cleanly inside A2.",
+      "expectedAnswer": "help@newbrand.com"
+    },
+    {
+      "title": "Pharmacy Supply Text Cleanup",
+      "description": "Replace OLD with NEW in cell A2 (replace \"OLD\" with \"NEW\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Cleaned",
+        "A2": "OLD-440-OLD"
+      },
+      "solution": "=SUBSTITUTE(A2,\"OLD\",\"NEW\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"OLD\",\"NEW\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"OLD\" with \"NEW\" cleanly inside A2.",
+      "expectedAnswer": "NEW-440-NEW"
+    },
+    {
+      "title": "Coffee Chain Text Cleanup",
+      "description": "Strip ' USD' suffix in cell A2 (replace \" USD\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Metric",
+        "B1": "Cleaned",
+        "A2": "$1,450 USD"
+      },
+      "solution": "=SUBSTITUTE(A2,\" USD\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" USD\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" USD\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "$1,450"
+    },
+    {
+      "title": "Booking Portal Text Cleanup",
+      "description": "Convert underscores to slashes in cell A2 (replace \"_\" with \"/\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Cleaned",
+        "A2": "A_B_C_100_1"
+      },
+      "solution": "=SUBSTITUTE(A2,\"_\",\"/\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"_\",\"/\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"_\" with \"/\" cleanly inside A2.",
+      "expectedAnswer": "A/B/C/100/1"
+    },
+    {
+      "title": "Fitness Studio Text Cleanup",
+      "description": "Remove hyphens in cell A2 (replace \"-\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Phone",
+        "B1": "Cleaned",
+        "A2": "415-555-0192-2"
+      },
+      "solution": "=SUBSTITUTE(A2,\"-\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"-\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"-\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "41555501922"
+    },
+    {
+      "title": "Manufacturing Text Cleanup",
+      "description": "Replace spaces with hyphens in cell A2 (replace \" \" with \"-\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tag",
+        "B1": "Cleaned",
+        "A2": "Q1 Sales Report"
+      },
+      "solution": "=SUBSTITUTE(A2,\" \",\"-\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" \",\"-\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" \" with \"-\" cleanly inside A2.",
+      "expectedAnswer": "Q1-Sales-Report"
+    },
+    {
+      "title": "Event Ops Text Cleanup",
+      "description": "Update domain text in cell A2 (replace \"oldbrand\" with \"newbrand\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Domain",
+        "B1": "Cleaned",
+        "A2": "help@oldbrand.com"
+      },
+      "solution": "=SUBSTITUTE(A2,\"oldbrand\",\"newbrand\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"oldbrand\",\"newbrand\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"oldbrand\" with \"newbrand\" cleanly inside A2.",
+      "expectedAnswer": "help@newbrand.com"
+    },
+    {
+      "title": "Hospital Clinic Text Cleanup",
+      "description": "Replace OLD with NEW in cell A2 (replace \"OLD\" with \"NEW\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Cleaned",
+        "A2": "OLD-440-OLD"
+      },
+      "solution": "=SUBSTITUTE(A2,\"OLD\",\"NEW\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"OLD\",\"NEW\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"OLD\" with \"NEW\" cleanly inside A2.",
+      "expectedAnswer": "NEW-440-NEW"
+    },
+    {
+      "title": "School Admin Text Cleanup",
+      "description": "Strip ' USD' suffix in cell A2 (replace \" USD\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Metric",
+        "B1": "Cleaned",
+        "A2": "$1,450 USD"
+      },
+      "solution": "=SUBSTITUTE(A2,\" USD\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" USD\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" USD\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "$1,450"
+    },
+    {
+      "title": "Grocery Depot Text Cleanup",
+      "description": "Convert underscores to slashes in cell A2 (replace \"_\" with \"/\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Cleaned",
+        "A2": "A_B_C_100_2"
+      },
+      "solution": "=SUBSTITUTE(A2,\"_\",\"/\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"_\",\"/\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"_\" with \"/\" cleanly inside A2.",
+      "expectedAnswer": "A/B/C/100/2"
+    },
+    {
+      "title": "Media Agency Text Cleanup",
+      "description": "Remove hyphens in cell A2 (replace \"-\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Phone",
+        "B1": "Cleaned",
+        "A2": "415-555-0192-3"
+      },
+      "solution": "=SUBSTITUTE(A2,\"-\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"-\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"-\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "41555501923"
+    },
+    {
+      "title": "Travel Desk Text Cleanup",
+      "description": "Replace spaces with hyphens in cell A2 (replace \" \" with \"-\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tag",
+        "B1": "Cleaned",
+        "A2": "Q1 Sales Report"
+      },
+      "solution": "=SUBSTITUTE(A2,\" \",\"-\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" \",\"-\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" \" with \"-\" cleanly inside A2.",
+      "expectedAnswer": "Q1-Sales-Report"
+    },
+    {
+      "title": "Print Shop Text Cleanup",
+      "description": "Update domain text in cell A2 (replace \"oldbrand\" with \"newbrand\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Domain",
+        "B1": "Cleaned",
+        "A2": "help@oldbrand.com"
+      },
+      "solution": "=SUBSTITUTE(A2,\"oldbrand\",\"newbrand\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"oldbrand\",\"newbrand\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"oldbrand\" with \"newbrand\" cleanly inside A2.",
+      "expectedAnswer": "help@newbrand.com"
+    },
+    {
+      "title": "Hotel Front Text Cleanup",
+      "description": "Replace OLD with NEW in cell A2 (replace \"OLD\" with \"NEW\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Cleaned",
+        "A2": "OLD-440-OLD"
+      },
+      "solution": "=SUBSTITUTE(A2,\"OLD\",\"NEW\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"OLD\",\"NEW\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"OLD\" with \"NEW\" cleanly inside A2.",
+      "expectedAnswer": "NEW-440-NEW"
+    },
+    {
+      "title": "Tech Support Text Cleanup",
+      "description": "Strip ' USD' suffix in cell A2 (replace \" USD\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Metric",
+        "B1": "Cleaned",
+        "A2": "$1,450 USD"
+      },
+      "solution": "=SUBSTITUTE(A2,\" USD\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" USD\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" USD\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "$1,450"
+    },
+    {
+      "title": "E-Commerce Text Cleanup",
+      "description": "Convert underscores to slashes in cell A2 (replace \"_\" with \"/\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Cleaned",
+        "A2": "A_B_C_100_3"
+      },
+      "solution": "=SUBSTITUTE(A2,\"_\",\"/\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"_\",\"/\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"_\" with \"/\" cleanly inside A2.",
+      "expectedAnswer": "A/B/C/100/3"
+    },
+    {
+      "title": "Energy Grid Text Cleanup",
+      "description": "Remove hyphens in cell A2 (replace \"-\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Phone",
+        "B1": "Cleaned",
+        "A2": "415-555-0192-4"
+      },
+      "solution": "=SUBSTITUTE(A2,\"-\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"-\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"-\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "41555501924"
+    },
+    {
+      "title": "Fleet Repair Text Cleanup",
+      "description": "Replace spaces with hyphens in cell A2 (replace \" \" with \"-\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tag",
+        "B1": "Cleaned",
+        "A2": "Q1 Sales Report"
+      },
+      "solution": "=SUBSTITUTE(A2,\" \",\"-\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" \",\"-\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" \" with \"-\" cleanly inside A2.",
+      "expectedAnswer": "Q1-Sales-Report"
+    },
+    {
+      "title": "Real Estate Text Cleanup",
+      "description": "Update domain text in cell A2 (replace \"oldbrand\" with \"newbrand\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Domain",
+        "B1": "Cleaned",
+        "A2": "help@oldbrand.com"
+      },
+      "solution": "=SUBSTITUTE(A2,\"oldbrand\",\"newbrand\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"oldbrand\",\"newbrand\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"oldbrand\" with \"newbrand\" cleanly inside A2.",
+      "expectedAnswer": "help@newbrand.com"
+    },
+    {
+      "title": "Publishing Text Cleanup",
+      "description": "Replace OLD with NEW in cell A2 (replace \"OLD\" with \"NEW\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Cleaned",
+        "A2": "OLD-440-OLD"
+      },
+      "solution": "=SUBSTITUTE(A2,\"OLD\",\"NEW\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"OLD\",\"NEW\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"OLD\" with \"NEW\" cleanly inside A2.",
+      "expectedAnswer": "NEW-440-NEW"
+    },
+    {
+      "title": "Vendor Portal Text Cleanup",
+      "description": "Strip ' USD' suffix in cell A2 (replace \" USD\" with \"\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Metric",
+        "B1": "Cleaned",
+        "A2": "$1,450 USD"
+      },
+      "solution": "=SUBSTITUTE(A2,\" USD\",\"\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\" USD\",\"\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \" USD\" with \"\" cleanly inside A2.",
+      "expectedAnswer": "$1,450"
+    },
+    {
+      "title": "Field Service Text Cleanup",
+      "description": "Convert underscores to slashes in cell A2 (replace \"_\" with \"/\") using SUBSTITUTE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Cleaned",
+        "A2": "A_B_C_100_4"
+      },
+      "solution": "=SUBSTITUTE(A2,\"_\",\"/\")",
+      "hints": [
+        "SUBSTITUTE(text, old_text, new_text) swaps every matching substring.",
+        "Type =SUBSTITUTE(A2,\"_\",\"/\") in B2."
+      ],
+      "explanation": "SUBSTITUTE replaces \"_\" with \"/\" cleanly inside A2.",
+      "expectedAnswer": "A/B/C/100/4"
+    }
+  ],
+  "REPLACE": [
+    {
+      "title": "Retail Store Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-100-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "SaaS Ops Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-117"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-117"
+    },
+    {
+      "title": "Warehouse Hub Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-134"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-134"
+    },
+    {
+      "title": "Support Desk Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-151-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Logistics Fleet Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-168"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-168"
+    },
+    {
+      "title": "Marketing Team Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-185"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-185"
+    },
+    {
+      "title": "HR Payroll Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-202-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Finance Audit Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-219"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-219"
+    },
+    {
+      "title": "Cloud Infra Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-236"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-236"
+    },
+    {
+      "title": "Pharmacy Supply Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-253-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Coffee Chain Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-270"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-270"
+    },
+    {
+      "title": "Booking Portal Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-287"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-287"
+    },
+    {
+      "title": "Fitness Studio Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-304-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Manufacturing Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-321"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-321"
+    },
+    {
+      "title": "Event Ops Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-338"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-338"
+    },
+    {
+      "title": "Hospital Clinic Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-355-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "School Admin Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-372"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-372"
+    },
+    {
+      "title": "Grocery Depot Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-389"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-389"
+    },
+    {
+      "title": "Media Agency Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-406-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Travel Desk Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-423"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-423"
+    },
+    {
+      "title": "Print Shop Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-440"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-440"
+    },
+    {
+      "title": "Hotel Front Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-457-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Tech Support Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-474"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-474"
+    },
+    {
+      "title": "E-Commerce Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-491"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-491"
+    },
+    {
+      "title": "Energy Grid Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-508-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Fleet Repair Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-525"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-525"
+    },
+    {
+      "title": "Real Estate Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-542"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-542"
+    },
+    {
+      "title": "Publishing Positional Replace",
+      "description": "Replace 3 characters starting at position 6 in A2 with \"XXX\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "CARD-559-88"
+      },
+      "solution": "=REPLACE(A2,6,3,\"XXX\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,6,3,\"XXX\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 6 with \"XXX\".",
+      "expectedAnswer": "CARD-XXX-88"
+    },
+    {
+      "title": "Vendor Portal Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"NEW\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "US-OLD-576"
+      },
+      "solution": "=REPLACE(A2,4,3,\"NEW\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"NEW\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"NEW\".",
+      "expectedAnswer": "US-NEW-576"
+    },
+    {
+      "title": "Field Service Positional Replace",
+      "description": "Replace 3 characters starting at position 4 in A2 with \"100\" using REPLACE in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Raw Code",
+        "B1": "Updated Code",
+        "A2": "EMP-999-593"
+      },
+      "solution": "=REPLACE(A2,4,3,\"100\")",
+      "hints": [
+        "REPLACE(old_text, start_num, num_chars, new_text) modifies characters by index.",
+        "Type =REPLACE(A2,4,3,\"100\") in B2."
+      ],
+      "explanation": "REPLACE swaps 3 characters starting at position 4 with \"100\".",
+      "expectedAnswer": "EMP1009-593"
+    }
+  ],
+  "VALUE": [
+    {
+      "title": "Retail Store Text-to-Number Fix",
+      "description": "Convert the text number \"0120.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "0120.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 120.5
+    },
+    {
+      "title": "SaaS Ops Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($20) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "155",
+        "B2": 20
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 175
+    },
+    {
+      "title": "Warehouse Hub Text-to-Number Fix",
+      "description": "Convert the text number \"190\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "190"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 190
+    },
+    {
+      "title": "Support Desk Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($30) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "0225",
+        "B2": 30
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 255
+    },
+    {
+      "title": "Logistics Fleet Text-to-Number Fix",
+      "description": "Convert the text number \"260.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "260.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 260.5
+    },
+    {
+      "title": "Marketing Team Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($15) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "295",
+        "B2": 15
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 310
+    },
+    {
+      "title": "HR Payroll Text-to-Number Fix",
+      "description": "Convert the text number \"0330\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "0330"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 330
+    },
+    {
+      "title": "Finance Audit Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($25) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "365",
+        "B2": 25
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 390
+    },
+    {
+      "title": "Cloud Infra Text-to-Number Fix",
+      "description": "Convert the text number \"400.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "400.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 400.5
+    },
+    {
+      "title": "Pharmacy Supply Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($35) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "0435",
+        "B2": 35
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 470
+    },
+    {
+      "title": "Coffee Chain Text-to-Number Fix",
+      "description": "Convert the text number \"470\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "470"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 470
+    },
+    {
+      "title": "Booking Portal Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($20) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "505",
+        "B2": 20
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 525
+    },
+    {
+      "title": "Fitness Studio Text-to-Number Fix",
+      "description": "Convert the text number \"0540.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "0540.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 540.5
+    },
+    {
+      "title": "Manufacturing Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($30) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "575",
+        "B2": 30
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 605
+    },
+    {
+      "title": "Event Ops Text-to-Number Fix",
+      "description": "Convert the text number \"610\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "610"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 610
+    },
+    {
+      "title": "Hospital Clinic Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($15) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "0645",
+        "B2": 15
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 660
+    },
+    {
+      "title": "School Admin Text-to-Number Fix",
+      "description": "Convert the text number \"680.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "680.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 680.5
+    },
+    {
+      "title": "Grocery Depot Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($25) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "715",
+        "B2": 25
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 740
+    },
+    {
+      "title": "Media Agency Text-to-Number Fix",
+      "description": "Convert the text number \"0750\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "0750"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 750
+    },
+    {
+      "title": "Travel Desk Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($35) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "785",
+        "B2": 35
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 820
+    },
+    {
+      "title": "Print Shop Text-to-Number Fix",
+      "description": "Convert the text number \"820.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "820.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 820.5
+    },
+    {
+      "title": "Hotel Front Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($20) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "0855",
+        "B2": 20
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 875
+    },
+    {
+      "title": "Tech Support Text-to-Number Fix",
+      "description": "Convert the text number \"890\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "890"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 890
+    },
+    {
+      "title": "E-Commerce Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($30) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "925",
+        "B2": 30
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 955
+    },
+    {
+      "title": "Energy Grid Text-to-Number Fix",
+      "description": "Convert the text number \"0960.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "0960.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 960.5
+    },
+    {
+      "title": "Fleet Repair Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($15) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "995",
+        "B2": 15
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 1010
+    },
+    {
+      "title": "Real Estate Text-to-Number Fix",
+      "description": "Convert the text number \"1030\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "1030"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 1030
+    },
+    {
+      "title": "Publishing Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($25) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "01065",
+        "B2": 25
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 1090
+    },
+    {
+      "title": "Vendor Portal Text-to-Number Fix",
+      "description": "Convert the text number \"1100.5\" in A2 into a real numeric value in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Imported Text",
+        "B1": "Numeric Value",
+        "A2": "1100.5"
+      },
+      "solution": "=VALUE(A2)",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2) in B2."
+      ],
+      "explanation": "VALUE(A2) converts numeric text into a real number ready for formulas.",
+      "expectedAnswer": 1100.5
+    },
+    {
+      "title": "Field Service Text-to-Number Fix",
+      "description": "Convert the text string in A2 into a number with VALUE and add the B2 fee ($35) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Text Price",
+        "B1": "Fee",
+        "C1": "Total",
+        "A2": "1135",
+        "B2": 35
+      },
+      "solution": "=VALUE(A2)+B2",
+      "hints": [
+        "VALUE(text) parses numeric text into a calculable Excel number.",
+        "Use =VALUE(A2)+B2 in C2."
+      ],
+      "explanation": "VALUE(A2) converts the text to a number so +B2 computes the numeric sum.",
+      "expectedAnswer": 1170
+    }
+  ],
+  "TEXT": [
+    {
+      "title": "Retail Store Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 45
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$45.00"
+    },
+    {
+      "title": "SaaS Ops Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 10
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0010"
+    },
+    {
+      "title": "Warehouse Hub Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-03-07"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-03-07"
+    },
+    {
+      "title": "Support Desk Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 81
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$81.00"
+    },
+    {
+      "title": "Logistics Fleet Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 19
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0019"
+    },
+    {
+      "title": "Marketing Team Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-06-16"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-06-16"
+    },
+    {
+      "title": "HR Payroll Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 117
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$117.00"
+    },
+    {
+      "title": "Finance Audit Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 28
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0028"
+    },
+    {
+      "title": "Cloud Infra Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-09-25"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-09-25"
+    },
+    {
+      "title": "Pharmacy Supply Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 153
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$153.00"
+    },
+    {
+      "title": "Coffee Chain Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 37
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0037"
+    },
+    {
+      "title": "Booking Portal Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-12-07"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-12-07"
+    },
+    {
+      "title": "Fitness Studio Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 189
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$189.00"
+    },
+    {
+      "title": "Manufacturing Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 46
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0046"
+    },
+    {
+      "title": "Event Ops Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-03-16"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-03-16"
+    },
+    {
+      "title": "Hospital Clinic Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 225
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$225.00"
+    },
+    {
+      "title": "School Admin Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 55
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0055"
+    },
+    {
+      "title": "Grocery Depot Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-06-25"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-06-25"
+    },
+    {
+      "title": "Media Agency Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 261
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$261.00"
+    },
+    {
+      "title": "Travel Desk Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 64
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0064"
+    },
+    {
+      "title": "Print Shop Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-09-07"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-09-07"
+    },
+    {
+      "title": "Hotel Front Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 297
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$297.00"
+    },
+    {
+      "title": "Tech Support Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 73
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0073"
+    },
+    {
+      "title": "E-Commerce Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-12-16"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-12-16"
+    },
+    {
+      "title": "Energy Grid Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 333
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$333.00"
+    },
+    {
+      "title": "Fleet Repair Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 82
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0082"
+    },
+    {
+      "title": "Real Estate Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-03-25"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-03-25"
+    },
+    {
+      "title": "Publishing Format with TEXT",
+      "description": "Format the number in A2 as currency with 2 decimals (\"$0.00\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Amount",
+        "B1": "Formatted",
+        "A2": 369
+      },
+      "solution": "=TEXT(A2,\"$0.00\")",
+      "hints": [
+        "Use TEXT(A2, \"$0.00\") to add a dollar sign and two decimals.",
+        "Type =TEXT(A2,\"$0.00\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "$369.00"
+    },
+    {
+      "title": "Vendor Portal Format with TEXT",
+      "description": "Format the ID number in A2 as a 4-digit zero-padded string (\"0000\") using TEXT in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Badge Num",
+        "B1": "Padded Code",
+        "A2": 91
+      },
+      "solution": "=TEXT(A2,\"0000\")",
+      "hints": [
+        "Use TEXT(A2, \"0000\") to preserve leading zeros.",
+        "Type =TEXT(A2,\"0000\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "0091"
+    },
+    {
+      "title": "Field Service Format with TEXT",
+      "description": "Convert the date in A2 to an explicit text string in \"yyyy-mm-dd\" format using TEXT in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "ISO String",
+        "A2": "2026-06-07"
+      },
+      "solution": "=TEXT(A2,\"yyyy-mm-dd\")",
+      "hints": [
+        "Use TEXT(A2, \"yyyy-mm-dd\").",
+        "Type =TEXT(A2,\"yyyy-mm-dd\") in B2."
+      ],
+      "explanation": "TEXT formats values according to the supplied display pattern string.",
+      "expectedAnswer": "2026-06-07"
+    }
+  ],
+  "DATA_CLEANING_TOOL": [
+    {
+      "title": "Retail Store · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "SaaS Ops · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Warehouse Hub · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "Support Desk · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Logistics Fleet · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Marketing Team · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "HR Payroll · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Finance Audit · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "Cloud Infra · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Pharmacy Supply · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Coffee Chain · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Booking Portal · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Fitness Studio · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "Manufacturing · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Event Ops · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Hospital Clinic · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "School Admin · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Grocery Depot · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "Media Agency · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Travel Desk · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Print Shop · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Hotel Front · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Tech Support · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "E-Commerce · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Energy Grid · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Fleet Repair · Remove Duplicate Orders",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Order",
+        "B1": "Customer",
+        "C1": "Amount",
+        "A2": "#101",
+        "B2": "Ana",
+        "C2": 120,
+        "A3": "#102",
+        "B3": "Ben",
+        "C3": 240,
+        "A4": "#102",
+        "B4": "Ben",
+        "C4": 240,
+        "A5": "#103",
+        "B5": "Cai",
+        "C5": 95
+      },
+      "choiceConfig": {
+        "prompt": "Rows 3 and 5 are exact duplicate order records. Which Excel tool removes them permanently?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Real Estate · Split Comma-Delimited Records",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Raw Record",
+        "A2": "Maya,Lin,Sales",
+        "A3": "Omar,Ali,Finance",
+        "A4": "Priya,Rao,Engineering"
+      },
+      "choiceConfig": {
+        "prompt": "Column A contains 'First,Last,Dept' squeezed into single cells. Which tool splits them into A, B, C?",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    },
+    {
+      "title": "Publishing · Clean Extra Whitespace",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Client Name",
+        "A2": "  Acme   Corp ",
+        "A3": " North   Star  ",
+        "A4": "Zenith   Labs"
+      },
+      "choiceConfig": {
+        "prompt": "Imported client names have invisible extra spaces like '  Acme   Corp '. Which function cleans whitespace?",
+        "correctId": "trim",
+        "solutionLabel": "TRIM() Function",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "trim",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick TRIM() Function."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "trim"
+    },
+    {
+      "title": "Vendor Portal · Deduplicate Email Sign-Ups",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Email",
+        "B1": "Plan",
+        "A2": "lee@co.io",
+        "B2": "Pro",
+        "A3": "sara@co.io",
+        "B3": "Basic",
+        "A4": "lee@co.io",
+        "B4": "Pro"
+      },
+      "choiceConfig": {
+        "prompt": "A 500-row sign-up sheet shows the same email entered 3 times. How do you keep 1 row per email?",
+        "correctId": "dedup",
+        "solutionLabel": "Data → Remove Duplicates",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "dedup",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Remove Duplicates."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "dedup"
+    },
+    {
+      "title": "Field Service · Split Hyphenated SKU Codes",
+      "description": "Review the dataset in the grid and pick the cleanest Excel data-cleaning tool below.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Product Code",
+        "A2": "USA-2026-PRO",
+        "A3": "CAN-2026-LITE",
+        "A4": "GBR-2026-ENT"
+      },
+      "choiceConfig": {
+        "prompt": "Product codes look like 'USA-2026-PRO' and you need Country, Year, and Tier in 3 separate columns:",
+        "correctId": "split",
+        "solutionLabel": "Data → Text to Columns",
+        "options": [
+          {
+            "id": "dedup",
+            "icon": "🧹",
+            "label": "Data → Remove Duplicates",
+            "detail": "Keep unique rows and delete repeated entries"
+          },
+          {
+            "id": "split",
+            "icon": "✂️",
+            "label": "Data → Text to Columns",
+            "detail": "Split delimited text across separate columns"
+          },
+          {
+            "id": "trim",
+            "icon": "✨",
+            "label": "TRIM() Function",
+            "detail": "Remove leading, trailing, and extra spaces"
+          },
+          {
+            "id": "sort",
+            "icon": "↕️",
+            "label": "Sort A → Z",
+            "detail": "Reorder rows alphabetically without changing text"
+          }
+        ]
+      },
+      "solution": "split",
+      "hints": [
+        "Match the exact problem in the grid: repeated rows, combined delimiters, or messy spaces.",
+        "Pick Data → Text to Columns."
+      ],
+      "explanation": "Choosing the right built-in cleaning action keeps datasets structured cleanly.",
+      "expectedAnswer": "split"
+    }
+  ],
+  "YEAR": [
+    {
+      "title": "Retail Store Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2022-01-01"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2022-01-01\") extracts 2022.",
+      "expectedAnswer": 2022
+    },
+    {
+      "title": "SaaS Ops Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2023-06-08"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2023-06-08\") extracts 2023.",
+      "expectedAnswer": 2023
+    },
+    {
+      "title": "Warehouse Hub Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2024-11-15"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2024-11-15\") extracts 2024.",
+      "expectedAnswer": 2024
+    },
+    {
+      "title": "Support Desk Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2025-04-22"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2025-04-22\") extracts 2025.",
+      "expectedAnswer": 2025
+    },
+    {
+      "title": "Logistics Fleet Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2026-09-02"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2026-09-02\") extracts 2026.",
+      "expectedAnswer": 2026
+    },
+    {
+      "title": "Marketing Team Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2027-02-09"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2027-02-09\") extracts 2027.",
+      "expectedAnswer": 2027
+    },
+    {
+      "title": "HR Payroll Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2022-07-16"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2022-07-16\") extracts 2022.",
+      "expectedAnswer": 2022
+    },
+    {
+      "title": "Finance Audit Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2023-12-23"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2023-12-23\") extracts 2023.",
+      "expectedAnswer": 2023
+    },
+    {
+      "title": "Cloud Infra Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2024-05-03"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2024-05-03\") extracts 2024.",
+      "expectedAnswer": 2024
+    },
+    {
+      "title": "Pharmacy Supply Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2025-10-10"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2025-10-10\") extracts 2025.",
+      "expectedAnswer": 2025
+    },
+    {
+      "title": "Coffee Chain Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2026-03-17"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2026-03-17\") extracts 2026.",
+      "expectedAnswer": 2026
+    },
+    {
+      "title": "Booking Portal Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2027-08-24"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2027-08-24\") extracts 2027.",
+      "expectedAnswer": 2027
+    },
+    {
+      "title": "Fitness Studio Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2022-01-04"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2022-01-04\") extracts 2022.",
+      "expectedAnswer": 2022
+    },
+    {
+      "title": "Manufacturing Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2023-06-11"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2023-06-11\") extracts 2023.",
+      "expectedAnswer": 2023
+    },
+    {
+      "title": "Event Ops Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2024-11-18"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2024-11-18\") extracts 2024.",
+      "expectedAnswer": 2024
+    },
+    {
+      "title": "Hospital Clinic Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2025-04-25"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2025-04-25\") extracts 2025.",
+      "expectedAnswer": 2025
+    },
+    {
+      "title": "School Admin Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2026-09-05"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2026-09-05\") extracts 2026.",
+      "expectedAnswer": 2026
+    },
+    {
+      "title": "Grocery Depot Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2027-02-12"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2027-02-12\") extracts 2027.",
+      "expectedAnswer": 2027
+    },
+    {
+      "title": "Media Agency Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2022-07-19"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2022-07-19\") extracts 2022.",
+      "expectedAnswer": 2022
+    },
+    {
+      "title": "Travel Desk Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2023-12-26"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2023-12-26\") extracts 2023.",
+      "expectedAnswer": 2023
+    },
+    {
+      "title": "Print Shop Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2024-05-06"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2024-05-06\") extracts 2024.",
+      "expectedAnswer": 2024
+    },
+    {
+      "title": "Hotel Front Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2025-10-13"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2025-10-13\") extracts 2025.",
+      "expectedAnswer": 2025
+    },
+    {
+      "title": "Tech Support Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2026-03-20"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2026-03-20\") extracts 2026.",
+      "expectedAnswer": 2026
+    },
+    {
+      "title": "E-Commerce Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2027-08-27"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2027-08-27\") extracts 2027.",
+      "expectedAnswer": 2027
+    },
+    {
+      "title": "Energy Grid Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2022-01-07"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2022-01-07\") extracts 2022.",
+      "expectedAnswer": 2022
+    },
+    {
+      "title": "Fleet Repair Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2023-06-14"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2023-06-14\") extracts 2023.",
+      "expectedAnswer": 2023
+    },
+    {
+      "title": "Real Estate Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2024-11-21"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2024-11-21\") extracts 2024.",
+      "expectedAnswer": 2024
+    },
+    {
+      "title": "Publishing Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2025-04-01"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2025-04-01\") extracts 2025.",
+      "expectedAnswer": 2025
+    },
+    {
+      "title": "Vendor Portal Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2026-09-08"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2026-09-08\") extracts 2026.",
+      "expectedAnswer": 2026
+    },
+    {
+      "title": "Field Service Date YEAR",
+      "description": "Extract the 4-digit year from the date in A2 using YEAR in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "YEAR",
+        "A2": "2027-02-15"
+      },
+      "solution": "=YEAR(A2)",
+      "hints": [
+        "YEAR(date) extracts just the year integer.",
+        "Type =YEAR(A2) in B2."
+      ],
+      "explanation": "YEAR(\"2027-02-15\") extracts 2027.",
+      "expectedAnswer": 2027
+    }
+  ],
+  "MONTH": [
+    {
+      "title": "Retail Store Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2022-01-01"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2022-01-01\") extracts 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "SaaS Ops Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2023-06-08"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2023-06-08\") extracts 6.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Warehouse Hub Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2024-11-15"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2024-11-15\") extracts 11.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Support Desk Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2025-04-22"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2025-04-22\") extracts 4.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Logistics Fleet Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2026-09-02"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2026-09-02\") extracts 9.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Marketing Team Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2027-02-09"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2027-02-09\") extracts 2.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "HR Payroll Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2022-07-16"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2022-07-16\") extracts 7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Finance Audit Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2023-12-23"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2023-12-23\") extracts 12.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Cloud Infra Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2024-05-03"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2024-05-03\") extracts 5.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Pharmacy Supply Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2025-10-10"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2025-10-10\") extracts 10.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Coffee Chain Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2026-03-17"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2026-03-17\") extracts 3.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Booking Portal Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2027-08-24"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2027-08-24\") extracts 8.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Fitness Studio Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2022-01-04"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2022-01-04\") extracts 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Manufacturing Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2023-06-11"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2023-06-11\") extracts 6.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Event Ops Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2024-11-18"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2024-11-18\") extracts 11.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Hospital Clinic Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2025-04-25"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2025-04-25\") extracts 4.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "School Admin Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2026-09-05"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2026-09-05\") extracts 9.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Grocery Depot Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2027-02-12"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2027-02-12\") extracts 2.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Media Agency Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2022-07-19"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2022-07-19\") extracts 7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Travel Desk Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2023-12-26"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2023-12-26\") extracts 12.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Print Shop Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2024-05-06"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2024-05-06\") extracts 5.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Hotel Front Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2025-10-13"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2025-10-13\") extracts 10.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Tech Support Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2026-03-20"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2026-03-20\") extracts 3.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "E-Commerce Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2027-08-27"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2027-08-27\") extracts 8.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Energy Grid Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2022-01-07"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2022-01-07\") extracts 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Fleet Repair Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2023-06-14"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2023-06-14\") extracts 6.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Real Estate Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2024-11-21"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2024-11-21\") extracts 11.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Publishing Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2025-04-01"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2025-04-01\") extracts 4.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Vendor Portal Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2026-09-08"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2026-09-08\") extracts 9.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Field Service Date MONTH",
+      "description": "Extract the month number (1–12) from the date in A2 using MONTH in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "MONTH",
+        "A2": "2027-02-15"
+      },
+      "solution": "=MONTH(A2)",
+      "hints": [
+        "MONTH(date) extracts just the month integer.",
+        "Type =MONTH(A2) in B2."
+      ],
+      "explanation": "MONTH(\"2027-02-15\") extracts 2.",
+      "expectedAnswer": 2
+    }
+  ],
+  "DAY": [
+    {
+      "title": "Retail Store Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2022-01-01"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2022-01-01\") extracts 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "SaaS Ops Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2023-06-08"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2023-06-08\") extracts 8.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Warehouse Hub Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2024-11-15"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2024-11-15\") extracts 15.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "Support Desk Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2025-04-22"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2025-04-22\") extracts 22.",
+      "expectedAnswer": 22
+    },
+    {
+      "title": "Logistics Fleet Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2026-09-02"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2026-09-02\") extracts 2.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Marketing Team Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2027-02-09"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2027-02-09\") extracts 9.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "HR Payroll Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2022-07-16"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2022-07-16\") extracts 16.",
+      "expectedAnswer": 16
+    },
+    {
+      "title": "Finance Audit Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2023-12-23"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2023-12-23\") extracts 23.",
+      "expectedAnswer": 23
+    },
+    {
+      "title": "Cloud Infra Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2024-05-03"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2024-05-03\") extracts 3.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Pharmacy Supply Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2025-10-10"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2025-10-10\") extracts 10.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Coffee Chain Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2026-03-17"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2026-03-17\") extracts 17.",
+      "expectedAnswer": 17
+    },
+    {
+      "title": "Booking Portal Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2027-08-24"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2027-08-24\") extracts 24.",
+      "expectedAnswer": 24
+    },
+    {
+      "title": "Fitness Studio Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2022-01-04"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2022-01-04\") extracts 4.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Manufacturing Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2023-06-11"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2023-06-11\") extracts 11.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Event Ops Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2024-11-18"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2024-11-18\") extracts 18.",
+      "expectedAnswer": 18
+    },
+    {
+      "title": "Hospital Clinic Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2025-04-25"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2025-04-25\") extracts 25.",
+      "expectedAnswer": 25
+    },
+    {
+      "title": "School Admin Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2026-09-05"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2026-09-05\") extracts 5.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Grocery Depot Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2027-02-12"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2027-02-12\") extracts 12.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Media Agency Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2022-07-19"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2022-07-19\") extracts 19.",
+      "expectedAnswer": 19
+    },
+    {
+      "title": "Travel Desk Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2023-12-26"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2023-12-26\") extracts 26.",
+      "expectedAnswer": 26
+    },
+    {
+      "title": "Print Shop Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2024-05-06"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2024-05-06\") extracts 6.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Hotel Front Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2025-10-13"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2025-10-13\") extracts 13.",
+      "expectedAnswer": 13
+    },
+    {
+      "title": "Tech Support Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2026-03-20"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2026-03-20\") extracts 20.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "E-Commerce Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2027-08-27"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2027-08-27\") extracts 27.",
+      "expectedAnswer": 27
+    },
+    {
+      "title": "Energy Grid Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2022-01-07"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2022-01-07\") extracts 7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Fleet Repair Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2023-06-14"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2023-06-14\") extracts 14.",
+      "expectedAnswer": 14
+    },
+    {
+      "title": "Real Estate Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2024-11-21"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2024-11-21\") extracts 21.",
+      "expectedAnswer": 21
+    },
+    {
+      "title": "Publishing Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2025-04-01"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2025-04-01\") extracts 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Vendor Portal Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2026-09-08"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2026-09-08\") extracts 8.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Field Service Date DAY",
+      "description": "Extract the day of the month (1–31) from the date in A2 using DAY in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Record Date",
+        "B1": "DAY",
+        "A2": "2027-02-15"
+      },
+      "solution": "=DAY(A2)",
+      "hints": [
+        "DAY(date) extracts just the day integer.",
+        "Type =DAY(A2) in B2."
+      ],
+      "explanation": "DAY(\"2027-02-15\") extracts 15.",
+      "expectedAnswer": 15
+    }
+  ],
+  "NETWORKDAYS": [
+    {
+      "title": "Retail Store Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-01-01",
+        "B2": "2026-01-08",
+        "C2": "2026-01-03"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "SaaS Ops Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-02-02",
+        "B2": "2026-02-10"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Warehouse Hub Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-03-03",
+        "B2": "2026-03-12"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Support Desk Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-04-04",
+        "B2": "2026-04-14",
+        "C2": "2026-04-06"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Logistics Fleet Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-05-05",
+        "B2": "2026-05-16"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Marketing Team Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-06-06",
+        "B2": "2026-06-18"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "HR Payroll Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-07-07",
+        "B2": "2026-07-20",
+        "C2": "2026-07-09"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Finance Audit Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-08-08",
+        "B2": "2026-08-22"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Cloud Infra Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-09-09",
+        "B2": "2026-09-24"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Pharmacy Supply Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-10-10",
+        "B2": "2026-10-26",
+        "C2": "2026-10-12"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Coffee Chain Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-01-01",
+        "B2": "2026-01-08"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Booking Portal Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-02-02",
+        "B2": "2026-02-10"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Fitness Studio Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-03-03",
+        "B2": "2026-03-12",
+        "C2": "2026-03-05"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Manufacturing Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-04-04",
+        "B2": "2026-04-14"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Event Ops Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-05-05",
+        "B2": "2026-05-16"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Hospital Clinic Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-06-06",
+        "B2": "2026-06-18",
+        "C2": "2026-06-08"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "School Admin Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-07-07",
+        "B2": "2026-07-20"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Grocery Depot Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-08-08",
+        "B2": "2026-08-22"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Media Agency Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-09-09",
+        "B2": "2026-09-24",
+        "C2": "2026-09-11"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Travel Desk Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-10-10",
+        "B2": "2026-10-26"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 11
+    },
+    {
+      "title": "Print Shop Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-01-01",
+        "B2": "2026-01-08"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Hotel Front Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-02-02",
+        "B2": "2026-02-10",
+        "C2": "2026-02-04"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Tech Support Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-03-03",
+        "B2": "2026-03-12"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "E-Commerce Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-04-04",
+        "B2": "2026-04-14"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Energy Grid Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-05-05",
+        "B2": "2026-05-16",
+        "C2": "2026-05-07"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Fleet Repair Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-06-06",
+        "B2": "2026-06-18"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Real Estate Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-07-07",
+        "B2": "2026-07-20"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Publishing Workdays Count",
+      "description": "Calculate Monday–Friday working days from Start (A2) to End (B2), excluding the holiday in C2, in D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Holiday",
+        "D1": "Workdays",
+        "A2": "2026-08-08",
+        "B2": "2026-08-22",
+        "C2": "2026-08-10"
+      },
+      "solution": "=NETWORKDAYS(A2,B2,C2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Pass C2 as the 3rd argument: =NETWORKDAYS(A2,B2,C2)."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 9
+    },
+    {
+      "title": "Vendor Portal Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-09-09",
+        "B2": "2026-09-24"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 12
+    },
+    {
+      "title": "Field Service Workdays Count",
+      "description": "Calculate Monday–Friday working days between Start (A2) and End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Workdays",
+        "A2": "2026-10-10",
+        "B2": "2026-10-26"
+      },
+      "solution": "=NETWORKDAYS(A2,B2)",
+      "hints": [
+        "NETWORKDAYS(start_date, end_date, [holidays]) skips Saturdays and Sundays automatically.",
+        "Type =NETWORKDAYS(A2,B2) in C2."
+      ],
+      "explanation": "NETWORKDAYS counts business weekdays inclusively between start and end dates.",
+      "expectedAnswer": 11
+    }
+  ],
+  "EDATE": [
+    {
+      "title": "Retail Store Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-01-05",
+        "B2": 1
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-01-05\" forward by 1 calendar month(s).",
+      "expectedAnswer": "2026-02-05",
+      "alternateAnswers": [
+        46058
+      ]
+    },
+    {
+      "title": "SaaS Ops Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-02-06",
+        "B2": 2
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-02-06\" forward by 2 calendar month(s).",
+      "expectedAnswer": "2026-04-06",
+      "alternateAnswers": [
+        46118
+      ]
+    },
+    {
+      "title": "Warehouse Hub Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-03-07",
+        "B2": 3
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-03-07\" forward by 3 calendar month(s).",
+      "expectedAnswer": "2026-06-07",
+      "alternateAnswers": [
+        46180
+      ]
+    },
+    {
+      "title": "Support Desk Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-04-08",
+        "B2": 4
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-04-08\" forward by 4 calendar month(s).",
+      "expectedAnswer": "2026-08-08",
+      "alternateAnswers": [
+        46242
+      ]
+    },
+    {
+      "title": "Logistics Fleet Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-05-09",
+        "B2": 5
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-05-09\" forward by 5 calendar month(s).",
+      "expectedAnswer": "2026-10-09",
+      "alternateAnswers": [
+        46304
+      ]
+    },
+    {
+      "title": "Marketing Team Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-06-10",
+        "B2": 6
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-06-10\" forward by 6 calendar month(s).",
+      "expectedAnswer": "2026-12-10",
+      "alternateAnswers": [
+        46366
+      ]
+    },
+    {
+      "title": "HR Payroll Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-07-11",
+        "B2": 1
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-07-11\" forward by 1 calendar month(s).",
+      "expectedAnswer": "2026-08-11",
+      "alternateAnswers": [
+        46245
+      ]
+    },
+    {
+      "title": "Finance Audit Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-08-12",
+        "B2": 2
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-08-12\" forward by 2 calendar month(s).",
+      "expectedAnswer": "2026-10-12",
+      "alternateAnswers": [
+        46307
+      ]
+    },
+    {
+      "title": "Cloud Infra Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-09-13",
+        "B2": 3
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-09-13\" forward by 3 calendar month(s).",
+      "expectedAnswer": "2026-12-13",
+      "alternateAnswers": [
+        46369
+      ]
+    },
+    {
+      "title": "Pharmacy Supply Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-01-14",
+        "B2": 4
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-01-14\" forward by 4 calendar month(s).",
+      "expectedAnswer": "2026-05-14",
+      "alternateAnswers": [
+        46156
+      ]
+    },
+    {
+      "title": "Coffee Chain Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-02-15",
+        "B2": 5
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-02-15\" forward by 5 calendar month(s).",
+      "expectedAnswer": "2026-07-15",
+      "alternateAnswers": [
+        46218
+      ]
+    },
+    {
+      "title": "Booking Portal Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-03-16",
+        "B2": 6
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-03-16\" forward by 6 calendar month(s).",
+      "expectedAnswer": "2026-09-16",
+      "alternateAnswers": [
+        46281
+      ]
+    },
+    {
+      "title": "Fitness Studio Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-04-17",
+        "B2": 1
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-04-17\" forward by 1 calendar month(s).",
+      "expectedAnswer": "2026-05-17",
+      "alternateAnswers": [
+        46159
+      ]
+    },
+    {
+      "title": "Manufacturing Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-05-18",
+        "B2": 2
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-05-18\" forward by 2 calendar month(s).",
+      "expectedAnswer": "2026-07-18",
+      "alternateAnswers": [
+        46221
+      ]
+    },
+    {
+      "title": "Event Ops Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-06-19",
+        "B2": 3
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-06-19\" forward by 3 calendar month(s).",
+      "expectedAnswer": "2026-09-19",
+      "alternateAnswers": [
+        46284
+      ]
+    },
+    {
+      "title": "Hospital Clinic Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-07-20",
+        "B2": 4
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-07-20\" forward by 4 calendar month(s).",
+      "expectedAnswer": "2026-11-20",
+      "alternateAnswers": [
+        46346
+      ]
+    },
+    {
+      "title": "School Admin Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-08-21",
+        "B2": 5
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-08-21\" forward by 5 calendar month(s).",
+      "expectedAnswer": "2027-01-21",
+      "alternateAnswers": [
+        46408
+      ]
+    },
+    {
+      "title": "Grocery Depot Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-09-22",
+        "B2": 6
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-09-22\" forward by 6 calendar month(s).",
+      "expectedAnswer": "2027-03-22",
+      "alternateAnswers": [
+        46468
+      ]
+    },
+    {
+      "title": "Media Agency Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-01-23",
+        "B2": 1
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-01-23\" forward by 1 calendar month(s).",
+      "expectedAnswer": "2026-02-23",
+      "alternateAnswers": [
+        46076
+      ]
+    },
+    {
+      "title": "Travel Desk Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-02-24",
+        "B2": 2
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-02-24\" forward by 2 calendar month(s).",
+      "expectedAnswer": "2026-04-24",
+      "alternateAnswers": [
+        46136
+      ]
+    },
+    {
+      "title": "Print Shop Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-03-05",
+        "B2": 3
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-03-05\" forward by 3 calendar month(s).",
+      "expectedAnswer": "2026-06-05",
+      "alternateAnswers": [
+        46178
+      ]
+    },
+    {
+      "title": "Hotel Front Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-04-06",
+        "B2": 4
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-04-06\" forward by 4 calendar month(s).",
+      "expectedAnswer": "2026-08-06",
+      "alternateAnswers": [
+        46240
+      ]
+    },
+    {
+      "title": "Tech Support Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-05-07",
+        "B2": 5
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-05-07\" forward by 5 calendar month(s).",
+      "expectedAnswer": "2026-10-07",
+      "alternateAnswers": [
+        46302
+      ]
+    },
+    {
+      "title": "E-Commerce Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-06-08",
+        "B2": 6
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-06-08\" forward by 6 calendar month(s).",
+      "expectedAnswer": "2026-12-08",
+      "alternateAnswers": [
+        46364
+      ]
+    },
+    {
+      "title": "Energy Grid Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-07-09",
+        "B2": 1
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-07-09\" forward by 1 calendar month(s).",
+      "expectedAnswer": "2026-08-09",
+      "alternateAnswers": [
+        46243
+      ]
+    },
+    {
+      "title": "Fleet Repair Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-08-10",
+        "B2": 2
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-08-10\" forward by 2 calendar month(s).",
+      "expectedAnswer": "2026-10-10",
+      "alternateAnswers": [
+        46305
+      ]
+    },
+    {
+      "title": "Real Estate Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-09-11",
+        "B2": 3
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-09-11\" forward by 3 calendar month(s).",
+      "expectedAnswer": "2026-12-11",
+      "alternateAnswers": [
+        46367
+      ]
+    },
+    {
+      "title": "Publishing Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-01-12",
+        "B2": 4
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-01-12\" forward by 4 calendar month(s).",
+      "expectedAnswer": "2026-05-12",
+      "alternateAnswers": [
+        46154
+      ]
+    },
+    {
+      "title": "Vendor Portal Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-02-13",
+        "B2": 5
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-02-13\" forward by 5 calendar month(s).",
+      "expectedAnswer": "2026-07-13",
+      "alternateAnswers": [
+        46216
+      ]
+    },
+    {
+      "title": "Field Service Renewal Date",
+      "description": "Find the date exactly B2 months after Start Date A2 using EDATE in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Start Date",
+        "B1": "Months",
+        "C1": "Target Date",
+        "A2": "2026-03-14",
+        "B2": 6
+      },
+      "solution": "=EDATE(A2,B2)",
+      "hints": [
+        "EDATE(start_date, months) shifts a date cleanly by calendar months.",
+        "Type =EDATE(A2,B2) in C2."
+      ],
+      "explanation": "EDATE shifts \"2026-03-14\" forward by 6 calendar month(s).",
+      "expectedAnswer": "2026-09-14",
+      "alternateAnswers": [
+        46279
+      ]
+    }
+  ],
+  "EOMONTH": [
+    {
+      "title": "Retail Store Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-01-03",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-01-03\".",
+      "expectedAnswer": "2026-01-31",
+      "alternateAnswers": [
+        46053
+      ]
+    },
+    {
+      "title": "SaaS Ops Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-02-04",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-02-04\".",
+      "expectedAnswer": "2026-03-31",
+      "alternateAnswers": [
+        46112
+      ]
+    },
+    {
+      "title": "Warehouse Hub Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-03-05",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-03-05\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "Support Desk Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-04-06",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-04-06\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "Logistics Fleet Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-05-07",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-05-07\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "Marketing Team Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-06-08",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-06-08\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "HR Payroll Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-07-09",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-07-09\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "Finance Audit Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-08-10",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-08-10\".",
+      "expectedAnswer": "2026-11-30",
+      "alternateAnswers": [
+        46356
+      ]
+    },
+    {
+      "title": "Cloud Infra Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-09-11",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-09-11\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "Pharmacy Supply Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-10-12",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-10-12\".",
+      "expectedAnswer": "2026-11-30",
+      "alternateAnswers": [
+        46356
+      ]
+    },
+    {
+      "title": "Coffee Chain Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-01-13",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-01-13\".",
+      "expectedAnswer": "2026-03-31",
+      "alternateAnswers": [
+        46112
+      ]
+    },
+    {
+      "title": "Booking Portal Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-02-14",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-02-14\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "Fitness Studio Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-03-15",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-03-15\".",
+      "expectedAnswer": "2026-03-31",
+      "alternateAnswers": [
+        46112
+      ]
+    },
+    {
+      "title": "Manufacturing Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-04-16",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-04-16\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "Event Ops Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-05-17",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-05-17\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "Hospital Clinic Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-06-18",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-06-18\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "School Admin Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-07-19",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-07-19\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "Grocery Depot Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-08-20",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-08-20\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "Media Agency Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-09-21",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-09-21\".",
+      "expectedAnswer": "2026-11-30",
+      "alternateAnswers": [
+        46356
+      ]
+    },
+    {
+      "title": "Travel Desk Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-10-22",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-10-22\".",
+      "expectedAnswer": "2027-01-31",
+      "alternateAnswers": [
+        46418
+      ]
+    },
+    {
+      "title": "Print Shop Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-01-23",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-01-23\".",
+      "expectedAnswer": "2026-01-31",
+      "alternateAnswers": [
+        46053
+      ]
+    },
+    {
+      "title": "Hotel Front Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-02-24",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-02-24\".",
+      "expectedAnswer": "2026-03-31",
+      "alternateAnswers": [
+        46112
+      ]
+    },
+    {
+      "title": "Tech Support Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-03-03",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-03-03\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "E-Commerce Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-04-04",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-04-04\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "Energy Grid Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-05-05",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-05-05\".",
+      "expectedAnswer": "2026-05-31",
+      "alternateAnswers": [
+        46173
+      ]
+    },
+    {
+      "title": "Fleet Repair Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-06-06",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-06-06\".",
+      "expectedAnswer": "2026-07-31",
+      "alternateAnswers": [
+        46234
+      ]
+    },
+    {
+      "title": "Real Estate Month-End Date",
+      "description": "Return the last calendar day 2 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-07-07",
+        "B2": 2
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 2 month(s) from \"2026-07-07\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "Publishing Month-End Date",
+      "description": "Return the last calendar day 3 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-08-08",
+        "B2": 3
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 3 month(s) from \"2026-08-08\".",
+      "expectedAnswer": "2026-11-30",
+      "alternateAnswers": [
+        46356
+      ]
+    },
+    {
+      "title": "Vendor Portal Month-End Date",
+      "description": "Return the last day of A2's own month using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-09-09",
+        "B2": 0
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 0 month(s) from \"2026-09-09\".",
+      "expectedAnswer": "2026-09-30",
+      "alternateAnswers": [
+        46295
+      ]
+    },
+    {
+      "title": "Field Service Month-End Date",
+      "description": "Return the last calendar day 1 month(s) after A2 using EOMONTH in cell C2.",
+      "targetCell": "C2",
+      "isDateCellTarget": true,
+      "cells": {
+        "A1": "Invoice Date",
+        "B1": "Months Offset",
+        "C1": "Month End",
+        "A2": "2026-10-10",
+        "B2": 1
+      },
+      "solution": "=EOMONTH(A2,B2)",
+      "hints": [
+        "EOMONTH(start_date, months) jumps to the last day of the target month.",
+        "Type =EOMONTH(A2,B2) in C2."
+      ],
+      "explanation": "EOMONTH returns the month-end date 1 month(s) from \"2026-10-10\".",
+      "expectedAnswer": "2026-11-30",
+      "alternateAnswers": [
+        46356
+      ]
+    }
+  ],
+  "WEEKDAY": [
+    {
+      "title": "Retail Store Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-01-01"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "SaaS Ops Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-02-02"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Warehouse Hub Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-03-03"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Support Desk Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-04-04"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Logistics Fleet Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-05-05"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Marketing Team Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-06-06"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "HR Payroll Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-07-07"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Finance Audit Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-08-08"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Cloud Infra Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-09-09"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Pharmacy Supply Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-10-10"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Coffee Chain Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-11-11"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Booking Portal Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-12-12"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Fitness Studio Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-01-13"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 2
+    },
+    {
+      "title": "Manufacturing Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-02-14"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Event Ops Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-03-15"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Hospital Clinic Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-04-16"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "School Admin Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-05-17"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Grocery Depot Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-06-18"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Media Agency Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-07-19"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Travel Desk Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-08-20"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Print Shop Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-09-21"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Hotel Front Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-10-22"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Tech Support Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-11-23"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "E-Commerce Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-12-24"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Energy Grid Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-01-25"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Fleet Repair Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-02-26"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Real Estate Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-03-27"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "Publishing Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-04-01"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Vendor Portal Weekday Index",
+      "description": "Find the day-of-week number (1 = Monday … 7 = Sunday) for date A2 using return_type 2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-05-02"
+      },
+      "solution": "=WEEKDAY(A2,2)",
+      "hints": [
+        "Pass 2 as the second argument so Monday is 1 and Sunday is 7.",
+        "Type =WEEKDAY(A2,2) in B2."
+      ],
+      "explanation": "WEEKDAY(date, 2) maps Monday=1 through Sunday=7.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Field Service Weekday Index",
+      "description": "Find the standard day-of-week number (1 = Sunday … 7 = Saturday) for date A2 in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Date",
+        "B1": "Weekday Num",
+        "A2": "2026-06-03"
+      },
+      "solution": "=WEEKDAY(A2)",
+      "hints": [
+        "WEEKDAY(date) returns 1 for Sunday through 7 for Saturday.",
+        "Type =WEEKDAY(A2) in B2."
+      ],
+      "explanation": "WEEKDAY(date) maps Sunday=1 through Saturday=7.",
+      "expectedAnswer": 4
+    }
+  ],
+  "TIME_CALC": [
+    {
+      "title": "Retail Store Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "07:00",
+        "B2": "11:00",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 3.5
+    },
+    {
+      "title": "SaaS Ops Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "13:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 5.5
+    },
+    {
+      "title": "Warehouse Hub Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "09:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Support Desk Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "10:00",
+        "B2": "17:30",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Logistics Fleet Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "07:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Marketing Team Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "17:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 9.5
+    },
+    {
+      "title": "HR Payroll Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "09:00",
+        "B2": "13:00",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 3.5
+    },
+    {
+      "title": "Finance Audit Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "10:00",
+        "B2": "15:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 5.5
+    },
+    {
+      "title": "Cloud Infra Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "07:00",
+        "B2": "13:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Pharmacy Supply Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "08:00",
+        "B2": "15:30",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Coffee Chain Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "09:00",
+        "B2": "17:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Booking Portal Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "10:00",
+        "B2": "19:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 9.5
+    },
+    {
+      "title": "Fitness Studio Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "07:00",
+        "B2": "11:00",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 3.5
+    },
+    {
+      "title": "Manufacturing Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "13:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 5.5
+    },
+    {
+      "title": "Event Ops Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "09:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Hospital Clinic Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "10:00",
+        "B2": "17:30",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "School Admin Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "07:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Grocery Depot Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "17:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 9.5
+    },
+    {
+      "title": "Media Agency Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "09:00",
+        "B2": "13:00",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 3.5
+    },
+    {
+      "title": "Travel Desk Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "10:00",
+        "B2": "15:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 5.5
+    },
+    {
+      "title": "Print Shop Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "07:00",
+        "B2": "13:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Hotel Front Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "08:00",
+        "B2": "15:30",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Tech Support Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "09:00",
+        "B2": "17:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "E-Commerce Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "10:00",
+        "B2": "19:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 9.5
+    },
+    {
+      "title": "Energy Grid Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "07:00",
+        "B2": "11:00",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 3.5
+    },
+    {
+      "title": "Fleet Repair Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "13:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 5.5
+    },
+    {
+      "title": "Real Estate Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "09:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Publishing Shift Hours",
+      "description": "Calculate net hours worked from Start (A2) to End (B2) minus the C2 break (0.5 hr) in cell D2.",
+      "targetCell": "D2",
+      "cells": {
+        "A1": "Clock In",
+        "B1": "Clock Out",
+        "C1": "Break (hr)",
+        "D1": "Net Hours",
+        "A2": "10:00",
+        "B2": "17:30",
+        "C2": 0.5
+      },
+      "solution": "=(B2-A2)*24-C2",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24-C2 in D2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Vendor Portal Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "07:00",
+        "B2": "15:00"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Field Service Shift Hours",
+      "description": "Calculate total elapsed hours from Start (A2) to End (B2) in cell C2.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Start",
+        "B1": "End",
+        "C1": "Hours",
+        "A2": "08:00",
+        "B2": "17:30"
+      },
+      "solution": "=(B2-A2)*24",
+      "hints": [
+        "Excel stores times as fractions of a day — multiply (End - Start) by 24 to get hours.",
+        "Type =(B2-A2)*24 in C2."
+      ],
+      "explanation": "Subtracting two times gives days, and multiplying by 24 converts cleanly into decimal hours.",
+      "expectedAnswer": 9.5
+    }
+  ],
+  "CONDITIONAL_FORMAT": [
+    {
+      "title": "Retail Store CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 10000 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Region",
+        "B1": "Revenue",
+        "A2": "North",
+        "B2": 12500,
+        "A3": "South",
+        "B3": 7400,
+        "A4": "East",
+        "B4": 15200,
+        "A5": "West",
+        "B5": 9800,
+        "A6": "Central",
+        "B6": 11100
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Revenue is greater than (>) 10000 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 10000,
+        "expectedColor": "green",
+        "solutionLabel": "> 10000 → Green"
+      },
+      "solution": "gt:10000:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 10000.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 10000.",
+      "expectedAnswer": 10000
+    },
+    {
+      "title": "SaaS Ops CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 20 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Item",
+        "B1": "Stock",
+        "A2": "Mouse",
+        "B2": 12,
+        "A3": "Monitor",
+        "B3": 45,
+        "A4": "Cable",
+        "B4": 8,
+        "A5": "Dock",
+        "B5": 29,
+        "A6": "Webcam",
+        "B6": 15
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Stock is less than (<) 20 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 20,
+        "expectedColor": "red",
+        "solutionLabel": "< 20 → Light Red"
+      },
+      "solution": "lt:20:red",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 20.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 20.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "Warehouse Hub CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 90 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Rep",
+        "B1": "Score",
+        "A2": "Ava",
+        "B2": 94,
+        "A3": "Liam",
+        "B3": 85,
+        "A4": "Mia",
+        "B4": 97,
+        "A5": "Noah",
+        "B5": 78,
+        "A6": "Zoe",
+        "B6": 91
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Score is greater than (>) 90 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 90,
+        "expectedColor": "green",
+        "solutionLabel": "> 90 → Green"
+      },
+      "solution": "gt:90:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 90.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 90.",
+      "expectedAnswer": 90
+    },
+    {
+      "title": "Support Desk CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 200 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Server",
+        "B1": "Latency",
+        "A2": "US-1",
+        "B2": 140,
+        "A3": "EU-1",
+        "B3": 230,
+        "A4": "AP-1",
+        "B4": 185,
+        "A5": "US-2",
+        "B5": 260,
+        "A6": "EU-2",
+        "B6": 190
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Latency is greater than (>) 200 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 200,
+        "expectedColor": "red",
+        "solutionLabel": "> 200 → Light Red"
+      },
+      "solution": "gt:200:red",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 200.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 200.",
+      "expectedAnswer": 200
+    },
+    {
+      "title": "Logistics Fleet CF Highlight",
+      "description": "Highlight cells in B2:B6 that are equal to (=) 0 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Lot",
+        "B1": "Defects",
+        "A2": "Lot A",
+        "B2": 0,
+        "A3": "Lot B",
+        "B3": 3,
+        "A4": "Lot C",
+        "B4": 0,
+        "A5": "Lot D",
+        "B5": 1,
+        "A6": "Lot E",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Defects is equal to (=) 0 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "eq",
+        "expectedValue": 0,
+        "expectedColor": "green",
+        "solutionLabel": "= 0 → Green"
+      },
+      "solution": "eq:0:green",
+      "hints": [
+        "Set Condition to equal to (=) and Threshold Value to 0.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching equal to (=) 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Marketing Team CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 5 in Yellow (Amber).",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Task",
+        "B1": "Hours",
+        "A2": "Spec",
+        "B2": 4,
+        "A3": "Build",
+        "B3": 12,
+        "A4": "QA",
+        "B4": 3,
+        "A5": "Docs",
+        "B5": 8,
+        "A6": "Ship",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Hours is less than (<) 5 with Yellow (Amber) fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 5,
+        "expectedColor": "amber",
+        "solutionLabel": "< 5 → Yellow (Amber)"
+      },
+      "solution": "lt:5:amber",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 5.",
+        "Choose Yellow (Amber) fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 5.",
+      "expectedAnswer": 5
+    },
+    {
+      "title": "HR Payroll CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 11000 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Region",
+        "B1": "Revenue",
+        "A2": "North",
+        "B2": 13500,
+        "A3": "South",
+        "B3": 8400,
+        "A4": "East",
+        "B4": 16200,
+        "A5": "West",
+        "B5": 10800,
+        "A6": "Central",
+        "B6": 12100
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Revenue is greater than (>) 11000 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 11000,
+        "expectedColor": "green",
+        "solutionLabel": "> 11000 → Green"
+      },
+      "solution": "gt:11000:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 11000.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 11000.",
+      "expectedAnswer": 11000
+    },
+    {
+      "title": "Finance Audit CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 21 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Item",
+        "B1": "Stock",
+        "A2": "Mouse",
+        "B2": 13,
+        "A3": "Monitor",
+        "B3": 46,
+        "A4": "Cable",
+        "B4": 9,
+        "A5": "Dock",
+        "B5": 30,
+        "A6": "Webcam",
+        "B6": 16
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Stock is less than (<) 21 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 21,
+        "expectedColor": "red",
+        "solutionLabel": "< 21 → Light Red"
+      },
+      "solution": "lt:21:red",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 21.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 21.",
+      "expectedAnswer": 21
+    },
+    {
+      "title": "Cloud Infra CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 92 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Rep",
+        "B1": "Score",
+        "A2": "Ava",
+        "B2": 96,
+        "A3": "Liam",
+        "B3": 87,
+        "A4": "Mia",
+        "B4": 99,
+        "A5": "Noah",
+        "B5": 80,
+        "A6": "Zoe",
+        "B6": 93
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Score is greater than (>) 92 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 92,
+        "expectedColor": "green",
+        "solutionLabel": "> 92 → Green"
+      },
+      "solution": "gt:92:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 92.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 92.",
+      "expectedAnswer": 92
+    },
+    {
+      "title": "Pharmacy Supply CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 202 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Server",
+        "B1": "Latency",
+        "A2": "US-1",
+        "B2": 142,
+        "A3": "EU-1",
+        "B3": 232,
+        "A4": "AP-1",
+        "B4": 187,
+        "A5": "US-2",
+        "B5": 262,
+        "A6": "EU-2",
+        "B6": 192
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Latency is greater than (>) 202 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 202,
+        "expectedColor": "red",
+        "solutionLabel": "> 202 → Light Red"
+      },
+      "solution": "gt:202:red",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 202.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 202.",
+      "expectedAnswer": 202
+    },
+    {
+      "title": "Coffee Chain CF Highlight",
+      "description": "Highlight cells in B2:B6 that are equal to (=) 0 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Lot",
+        "B1": "Defects",
+        "A2": "Lot A",
+        "B2": 0,
+        "A3": "Lot B",
+        "B3": 3,
+        "A4": "Lot C",
+        "B4": 0,
+        "A5": "Lot D",
+        "B5": 1,
+        "A6": "Lot E",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Defects is equal to (=) 0 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "eq",
+        "expectedValue": 0,
+        "expectedColor": "green",
+        "solutionLabel": "= 0 → Green"
+      },
+      "solution": "eq:0:green",
+      "hints": [
+        "Set Condition to equal to (=) and Threshold Value to 0.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching equal to (=) 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Booking Portal CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 6 in Yellow (Amber).",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Task",
+        "B1": "Hours",
+        "A2": "Spec",
+        "B2": 5,
+        "A3": "Build",
+        "B3": 13,
+        "A4": "QA",
+        "B4": 4,
+        "A5": "Docs",
+        "B5": 9,
+        "A6": "Ship",
+        "B6": 3
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Hours is less than (<) 6 with Yellow (Amber) fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 6,
+        "expectedColor": "amber",
+        "solutionLabel": "< 6 → Yellow (Amber)"
+      },
+      "solution": "lt:6:amber",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 6.",
+        "Choose Yellow (Amber) fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 6.",
+      "expectedAnswer": 6
+    },
+    {
+      "title": "Fitness Studio CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 12000 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Region",
+        "B1": "Revenue",
+        "A2": "North",
+        "B2": 14500,
+        "A3": "South",
+        "B3": 9400,
+        "A4": "East",
+        "B4": 17200,
+        "A5": "West",
+        "B5": 11800,
+        "A6": "Central",
+        "B6": 13100
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Revenue is greater than (>) 12000 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 12000,
+        "expectedColor": "green",
+        "solutionLabel": "> 12000 → Green"
+      },
+      "solution": "gt:12000:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 12000.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 12000.",
+      "expectedAnswer": 12000
+    },
+    {
+      "title": "Manufacturing CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 22 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Item",
+        "B1": "Stock",
+        "A2": "Mouse",
+        "B2": 14,
+        "A3": "Monitor",
+        "B3": 47,
+        "A4": "Cable",
+        "B4": 10,
+        "A5": "Dock",
+        "B5": 31,
+        "A6": "Webcam",
+        "B6": 17
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Stock is less than (<) 22 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 22,
+        "expectedColor": "red",
+        "solutionLabel": "< 22 → Light Red"
+      },
+      "solution": "lt:22:red",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 22.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 22.",
+      "expectedAnswer": 22
+    },
+    {
+      "title": "Event Ops CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 94 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Rep",
+        "B1": "Score",
+        "A2": "Ava",
+        "B2": 98,
+        "A3": "Liam",
+        "B3": 89,
+        "A4": "Mia",
+        "B4": 101,
+        "A5": "Noah",
+        "B5": 82,
+        "A6": "Zoe",
+        "B6": 95
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Score is greater than (>) 94 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 94,
+        "expectedColor": "green",
+        "solutionLabel": "> 94 → Green"
+      },
+      "solution": "gt:94:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 94.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 94.",
+      "expectedAnswer": 94
+    },
+    {
+      "title": "Hospital Clinic CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 204 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Server",
+        "B1": "Latency",
+        "A2": "US-1",
+        "B2": 144,
+        "A3": "EU-1",
+        "B3": 234,
+        "A4": "AP-1",
+        "B4": 189,
+        "A5": "US-2",
+        "B5": 264,
+        "A6": "EU-2",
+        "B6": 194
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Latency is greater than (>) 204 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 204,
+        "expectedColor": "red",
+        "solutionLabel": "> 204 → Light Red"
+      },
+      "solution": "gt:204:red",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 204.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 204.",
+      "expectedAnswer": 204
+    },
+    {
+      "title": "School Admin CF Highlight",
+      "description": "Highlight cells in B2:B6 that are equal to (=) 0 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Lot",
+        "B1": "Defects",
+        "A2": "Lot A",
+        "B2": 0,
+        "A3": "Lot B",
+        "B3": 3,
+        "A4": "Lot C",
+        "B4": 0,
+        "A5": "Lot D",
+        "B5": 1,
+        "A6": "Lot E",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Defects is equal to (=) 0 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "eq",
+        "expectedValue": 0,
+        "expectedColor": "green",
+        "solutionLabel": "= 0 → Green"
+      },
+      "solution": "eq:0:green",
+      "hints": [
+        "Set Condition to equal to (=) and Threshold Value to 0.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching equal to (=) 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Grocery Depot CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 7 in Yellow (Amber).",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Task",
+        "B1": "Hours",
+        "A2": "Spec",
+        "B2": 6,
+        "A3": "Build",
+        "B3": 14,
+        "A4": "QA",
+        "B4": 5,
+        "A5": "Docs",
+        "B5": 10,
+        "A6": "Ship",
+        "B6": 4
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Hours is less than (<) 7 with Yellow (Amber) fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 7,
+        "expectedColor": "amber",
+        "solutionLabel": "< 7 → Yellow (Amber)"
+      },
+      "solution": "lt:7:amber",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 7.",
+        "Choose Yellow (Amber) fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 7.",
+      "expectedAnswer": 7
+    },
+    {
+      "title": "Media Agency CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 13000 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Region",
+        "B1": "Revenue",
+        "A2": "North",
+        "B2": 15500,
+        "A3": "South",
+        "B3": 10400,
+        "A4": "East",
+        "B4": 18200,
+        "A5": "West",
+        "B5": 12800,
+        "A6": "Central",
+        "B6": 14100
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Revenue is greater than (>) 13000 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 13000,
+        "expectedColor": "green",
+        "solutionLabel": "> 13000 → Green"
+      },
+      "solution": "gt:13000:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 13000.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 13000.",
+      "expectedAnswer": 13000
+    },
+    {
+      "title": "Travel Desk CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 23 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Item",
+        "B1": "Stock",
+        "A2": "Mouse",
+        "B2": 15,
+        "A3": "Monitor",
+        "B3": 48,
+        "A4": "Cable",
+        "B4": 11,
+        "A5": "Dock",
+        "B5": 32,
+        "A6": "Webcam",
+        "B6": 18
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Stock is less than (<) 23 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 23,
+        "expectedColor": "red",
+        "solutionLabel": "< 23 → Light Red"
+      },
+      "solution": "lt:23:red",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 23.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 23.",
+      "expectedAnswer": 23
+    },
+    {
+      "title": "Print Shop CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 96 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Rep",
+        "B1": "Score",
+        "A2": "Ava",
+        "B2": 100,
+        "A3": "Liam",
+        "B3": 91,
+        "A4": "Mia",
+        "B4": 103,
+        "A5": "Noah",
+        "B5": 84,
+        "A6": "Zoe",
+        "B6": 97
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Score is greater than (>) 96 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 96,
+        "expectedColor": "green",
+        "solutionLabel": "> 96 → Green"
+      },
+      "solution": "gt:96:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 96.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 96.",
+      "expectedAnswer": 96
+    },
+    {
+      "title": "Hotel Front CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 206 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Server",
+        "B1": "Latency",
+        "A2": "US-1",
+        "B2": 146,
+        "A3": "EU-1",
+        "B3": 236,
+        "A4": "AP-1",
+        "B4": 191,
+        "A5": "US-2",
+        "B5": 266,
+        "A6": "EU-2",
+        "B6": 196
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Latency is greater than (>) 206 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 206,
+        "expectedColor": "red",
+        "solutionLabel": "> 206 → Light Red"
+      },
+      "solution": "gt:206:red",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 206.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 206.",
+      "expectedAnswer": 206
+    },
+    {
+      "title": "Tech Support CF Highlight",
+      "description": "Highlight cells in B2:B6 that are equal to (=) 0 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Lot",
+        "B1": "Defects",
+        "A2": "Lot A",
+        "B2": 0,
+        "A3": "Lot B",
+        "B3": 3,
+        "A4": "Lot C",
+        "B4": 0,
+        "A5": "Lot D",
+        "B5": 1,
+        "A6": "Lot E",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Defects is equal to (=) 0 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "eq",
+        "expectedValue": 0,
+        "expectedColor": "green",
+        "solutionLabel": "= 0 → Green"
+      },
+      "solution": "eq:0:green",
+      "hints": [
+        "Set Condition to equal to (=) and Threshold Value to 0.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching equal to (=) 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "E-Commerce CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 8 in Yellow (Amber).",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Task",
+        "B1": "Hours",
+        "A2": "Spec",
+        "B2": 7,
+        "A3": "Build",
+        "B3": 15,
+        "A4": "QA",
+        "B4": 6,
+        "A5": "Docs",
+        "B5": 11,
+        "A6": "Ship",
+        "B6": 5
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Hours is less than (<) 8 with Yellow (Amber) fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 8,
+        "expectedColor": "amber",
+        "solutionLabel": "< 8 → Yellow (Amber)"
+      },
+      "solution": "lt:8:amber",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 8.",
+        "Choose Yellow (Amber) fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 8.",
+      "expectedAnswer": 8
+    },
+    {
+      "title": "Energy Grid CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 14000 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Region",
+        "B1": "Revenue",
+        "A2": "North",
+        "B2": 16500,
+        "A3": "South",
+        "B3": 11400,
+        "A4": "East",
+        "B4": 19200,
+        "A5": "West",
+        "B5": 13800,
+        "A6": "Central",
+        "B6": 15100
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Revenue is greater than (>) 14000 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 14000,
+        "expectedColor": "green",
+        "solutionLabel": "> 14000 → Green"
+      },
+      "solution": "gt:14000:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 14000.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 14000.",
+      "expectedAnswer": 14000
+    },
+    {
+      "title": "Fleet Repair CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 24 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Item",
+        "B1": "Stock",
+        "A2": "Mouse",
+        "B2": 16,
+        "A3": "Monitor",
+        "B3": 49,
+        "A4": "Cable",
+        "B4": 12,
+        "A5": "Dock",
+        "B5": 33,
+        "A6": "Webcam",
+        "B6": 19
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Stock is less than (<) 24 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 24,
+        "expectedColor": "red",
+        "solutionLabel": "< 24 → Light Red"
+      },
+      "solution": "lt:24:red",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 24.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 24.",
+      "expectedAnswer": 24
+    },
+    {
+      "title": "Real Estate CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 98 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Rep",
+        "B1": "Score",
+        "A2": "Ava",
+        "B2": 102,
+        "A3": "Liam",
+        "B3": 93,
+        "A4": "Mia",
+        "B4": 105,
+        "A5": "Noah",
+        "B5": 86,
+        "A6": "Zoe",
+        "B6": 99
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Score is greater than (>) 98 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 98,
+        "expectedColor": "green",
+        "solutionLabel": "> 98 → Green"
+      },
+      "solution": "gt:98:green",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 98.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 98.",
+      "expectedAnswer": 98
+    },
+    {
+      "title": "Publishing CF Highlight",
+      "description": "Highlight cells in B2:B6 that are greater than (>) 208 in Light Red.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Server",
+        "B1": "Latency",
+        "A2": "US-1",
+        "B2": 148,
+        "A3": "EU-1",
+        "B3": 238,
+        "A4": "AP-1",
+        "B4": 193,
+        "A5": "US-2",
+        "B5": 268,
+        "A6": "EU-2",
+        "B6": 198
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Latency is greater than (>) 208 with Light Red fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "gt",
+        "expectedValue": 208,
+        "expectedColor": "red",
+        "solutionLabel": "> 208 → Light Red"
+      },
+      "solution": "gt:208:red",
+      "hints": [
+        "Set Condition to greater than (>) and Threshold Value to 208.",
+        "Choose Light Red fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching greater than (>) 208.",
+      "expectedAnswer": 208
+    },
+    {
+      "title": "Vendor Portal CF Highlight",
+      "description": "Highlight cells in B2:B6 that are equal to (=) 0 in Green.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Lot",
+        "B1": "Defects",
+        "A2": "Lot A",
+        "B2": 0,
+        "A3": "Lot B",
+        "B3": 3,
+        "A4": "Lot C",
+        "B4": 0,
+        "A5": "Lot D",
+        "B5": 1,
+        "A6": "Lot E",
+        "B6": 2
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Defects is equal to (=) 0 with Green fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "eq",
+        "expectedValue": 0,
+        "expectedColor": "green",
+        "solutionLabel": "= 0 → Green"
+      },
+      "solution": "eq:0:green",
+      "hints": [
+        "Set Condition to equal to (=) and Threshold Value to 0.",
+        "Choose Green fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching equal to (=) 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Field Service CF Highlight",
+      "description": "Highlight cells in B2:B6 that are less than (<) 9 in Yellow (Amber).",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Task",
+        "B1": "Hours",
+        "A2": "Spec",
+        "B2": 8,
+        "A3": "Build",
+        "B3": 16,
+        "A4": "QA",
+        "B4": 7,
+        "A5": "Docs",
+        "B5": 12,
+        "A6": "Ship",
+        "B6": 6
+      },
+      "ruleConfig": {
+        "mode": "conditional-formatting",
+        "prompt": "Format B2:B6 when Hours is less than (<) 9 with Yellow (Amber) fill:",
+        "watchRange": {
+          "col": 1,
+          "startRow": 1,
+          "endRow": 5
+        },
+        "expectedOperator": "lt",
+        "expectedValue": 9,
+        "expectedColor": "amber",
+        "solutionLabel": "< 9 → Yellow (Amber)"
+      },
+      "solution": "lt:9:amber",
+      "hints": [
+        "Set Condition to less than (<) and Threshold Value to 9.",
+        "Choose Yellow (Amber) fill and click Submit."
+      ],
+      "explanation": "Conditional Formatting dynamically highlights B2:B6 cells matching less than (<) 9.",
+      "expectedAnswer": 9
+    }
+  ],
+  "PIVOT_TABLE": [
+    {
+      "title": "Retail Store Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 1200,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 1800,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 1500,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 1100
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "SaaS Ops Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 4200,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 2800,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 5100,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 3100
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Warehouse Hub Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 6000,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 8500,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 4500,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 7200
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "Support Desk Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 340,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 210,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 410,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 190
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Logistics Fleet Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 9000,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 14000,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 7500,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 12500
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    },
+    {
+      "title": "Marketing Team Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 1500,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 2250,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 1875,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 1375
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "HR Payroll Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 5250,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 3500,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 6375,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 3875
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Finance Audit Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 7500,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 10625,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 5625,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 9000
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "Cloud Infra Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 425,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 263,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 513,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 238
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Pharmacy Supply Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 11250,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 17500,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 9375,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 15625
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    },
+    {
+      "title": "Coffee Chain Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 1800,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 2700,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 2250,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 1650
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "Booking Portal Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 6300,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 4200,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 7650,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 4650
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Fitness Studio Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 9000,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 12750,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 6750,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 10800
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "Manufacturing Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 510,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 315,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 615,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 285
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Event Ops Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 13500,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 21000,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 11250,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 18750
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    },
+    {
+      "title": "Hospital Clinic Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 2100,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 3150,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 2625,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 1925
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "School Admin Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 7350,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 4900,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 8925,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 5425
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Grocery Depot Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 10500,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 14875,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 7875,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 12600
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "Media Agency Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 595,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 368,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 718,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 333
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Travel Desk Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 15750,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 24500,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 13125,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 21875
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    },
+    {
+      "title": "Print Shop Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 2400,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 3600,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 3000,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 2200
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "Hotel Front Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 8400,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 5600,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 10200,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 6200
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Tech Support Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 12000,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 17000,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 9000,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 14400
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "E-Commerce Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 680,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 420,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 820,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 380
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Energy Grid Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 18000,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 28000,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 15000,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 25000
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    },
+    {
+      "title": "Fleet Repair Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Revenue grouped by Region.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Month",
+        "B1": "Region",
+        "C1": "Revenue",
+        "A2": "Jan",
+        "B2": "East",
+        "C2": 2700,
+        "A3": "Jan",
+        "B3": "West",
+        "C3": 4050,
+        "A4": "Feb",
+        "B4": "East",
+        "C4": 3375,
+        "A5": "Feb",
+        "B5": "West",
+        "C5": 2475
+      },
+      "dragConfig": {
+        "prompt": "Place Region in Rows and Revenue in Values:",
+        "fields": [
+          "Month",
+          "Region",
+          "Revenue",
+          "Units"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Region"
+          ],
+          "columns": [],
+          "values": [
+            "Revenue"
+          ]
+        },
+        "solutionLabel": "Rows: Region · Values: Sum(Revenue)"
+      },
+      "solution": "Region|Revenue",
+      "hints": [
+        "Row groupings go under Rows (Region).",
+        "Numeric totals go under Values (Revenue)."
+      ],
+      "explanation": "Placing Region in Rows and Revenue in Values totals each Region automatically.",
+      "expectedAnswer": "Revenue"
+    },
+    {
+      "title": "Real Estate Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Sales grouped by Category.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Quarter",
+        "B1": "Category",
+        "C1": "Sales",
+        "A2": "Q1",
+        "B2": "Software",
+        "C2": 9450,
+        "A3": "Q1",
+        "B3": "Hardware",
+        "C3": 6300,
+        "A4": "Q2",
+        "B4": "Software",
+        "C4": 11475,
+        "A5": "Q2",
+        "B5": "Hardware",
+        "C5": 6975
+      },
+      "dragConfig": {
+        "prompt": "Place Category in Rows and Sales in Values:",
+        "fields": [
+          "Quarter",
+          "Category",
+          "Sales",
+          "Cost"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Category"
+          ],
+          "columns": [],
+          "values": [
+            "Sales"
+          ]
+        },
+        "solutionLabel": "Rows: Category · Values: Sum(Sales)"
+      },
+      "solution": "Category|Sales",
+      "hints": [
+        "Row groupings go under Rows (Category).",
+        "Numeric totals go under Values (Sales)."
+      ],
+      "explanation": "Placing Category in Rows and Sales in Values totals each Category automatically.",
+      "expectedAnswer": "Sales"
+    },
+    {
+      "title": "Publishing Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Budget grouped by Department.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Team",
+        "B1": "Department",
+        "C1": "Budget",
+        "A2": "Alpha",
+        "B2": "Ops",
+        "C2": 13500,
+        "A3": "Beta",
+        "B3": "Sales",
+        "C3": 19125,
+        "A4": "Gamma",
+        "B4": "Ops",
+        "C4": 10125,
+        "A5": "Delta",
+        "B5": "Sales",
+        "C5": 16200
+      },
+      "dragConfig": {
+        "prompt": "Place Department in Rows and Budget in Values:",
+        "fields": [
+          "Team",
+          "Department",
+          "Budget",
+          "Headcount"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Department"
+          ],
+          "columns": [],
+          "values": [
+            "Budget"
+          ]
+        },
+        "solutionLabel": "Rows: Department · Values: Sum(Budget)"
+      },
+      "solution": "Department|Budget",
+      "hints": [
+        "Row groupings go under Rows (Department).",
+        "Numeric totals go under Values (Budget)."
+      ],
+      "explanation": "Placing Department in Rows and Budget in Values totals each Department automatically.",
+      "expectedAnswer": "Budget"
+    },
+    {
+      "title": "Vendor Portal Pivot Summary",
+      "description": "Build a Pivot Table summarizing total Orders grouped by Country.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Country",
+        "C1": "Orders",
+        "A2": "Web",
+        "B2": "USA",
+        "C2": 765,
+        "A3": "App",
+        "B3": "CAN",
+        "C3": 473,
+        "A4": "Web",
+        "B4": "USA",
+        "C4": 923,
+        "A5": "App",
+        "B5": "CAN",
+        "C5": 428
+      },
+      "dragConfig": {
+        "prompt": "Place Country in Rows and Orders in Values:",
+        "fields": [
+          "Channel",
+          "Country",
+          "Orders",
+          "Refunds"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Country"
+          ],
+          "columns": [],
+          "values": [
+            "Orders"
+          ]
+        },
+        "solutionLabel": "Rows: Country · Values: Sum(Orders)"
+      },
+      "solution": "Country|Orders",
+      "hints": [
+        "Row groupings go under Rows (Country).",
+        "Numeric totals go under Values (Orders)."
+      ],
+      "explanation": "Placing Country in Rows and Orders in Values totals each Country automatically.",
+      "expectedAnswer": "Orders"
+    },
+    {
+      "title": "Field Service Pivot Summary",
+      "description": "Build a Pivot Table summarizing total ARR grouped by Product.",
+      "targetCell": "B2",
+      "interaction": "drag",
+      "cells": {
+        "A1": "Tier",
+        "B1": "Product",
+        "C1": "ARR",
+        "A2": "Pro",
+        "B2": "CRM",
+        "C2": 20250,
+        "A3": "Ent",
+        "B3": "BI",
+        "C3": 31500,
+        "A4": "Pro",
+        "B4": "CRM",
+        "C4": 16875,
+        "A5": "Ent",
+        "B5": "BI",
+        "C5": 28125
+      },
+      "dragConfig": {
+        "prompt": "Place Product in Rows and ARR in Values:",
+        "fields": [
+          "Tier",
+          "Product",
+          "ARR",
+          "Seats"
+        ],
+        "zones": [
+          {
+            "id": "rows",
+            "label": "Rows"
+          },
+          {
+            "id": "columns",
+            "label": "Columns"
+          },
+          {
+            "id": "values",
+            "label": "Values (Sum)"
+          }
+        ],
+        "expected": {
+          "rows": [
+            "Product"
+          ],
+          "columns": [],
+          "values": [
+            "ARR"
+          ]
+        },
+        "solutionLabel": "Rows: Product · Values: Sum(ARR)"
+      },
+      "solution": "Product|ARR",
+      "hints": [
+        "Row groupings go under Rows (Product).",
+        "Numeric totals go under Values (ARR)."
+      ],
+      "explanation": "Placing Product in Rows and ARR in Values totals each Product automatically.",
+      "expectedAnswer": "ARR"
+    }
+  ],
+  "CHART_PICKER": [
+    {
+      "title": "Retail Store · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "SaaS Ops · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Warehouse Hub · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Support Desk · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Logistics Fleet · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Marketing Team · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "HR Payroll · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Finance Audit · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Cloud Infra · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Pharmacy Supply · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Coffee Chain · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Booking Portal · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Fitness Studio · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Manufacturing · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Event Ops · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Hospital Clinic · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "School Admin · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Grocery Depot · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Media Agency · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Travel Desk · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Print Shop · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Hotel Front · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Tech Support · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "E-Commerce · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Energy Grid · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Fleet Repair · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    },
+    {
+      "title": "Real Estate · Budget Percentage Share",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Channel",
+        "B1": "Share",
+        "A2": "Search",
+        "B2": 0.45,
+        "A3": "Social",
+        "B3": 0.3,
+        "A4": "Email",
+        "B4": 0.25
+      },
+      "choiceConfig": {
+        "prompt": "Visualize how 3 parts add up to 100% of total marketing budget:",
+        "correctId": "pie",
+        "solutionLabel": "Pie Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "pie",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "pie"
+    },
+    {
+      "title": "Publishing · Rank Deals Largest First",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Deal",
+        "B1": "Value",
+        "A2": "Acme",
+        "B2": 4200,
+        "A3": "Beta",
+        "B3": 19500,
+        "A4": "Core",
+        "B4": 8700
+      },
+      "choiceConfig": {
+        "prompt": "Reorder this table so the highest deal value appears right at row 2:",
+        "correctId": "sort",
+        "solutionLabel": "Sort Largest → Smallest",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "sort",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "sort"
+    },
+    {
+      "title": "Vendor Portal · Monthly Revenue Trend",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Month",
+        "B1": "Revenue",
+        "A2": "Jan",
+        "B2": 12000,
+        "A3": "Feb",
+        "B3": 13800,
+        "A4": "Mar",
+        "B4": 15100,
+        "A5": "Apr",
+        "B5": 17400
+      },
+      "choiceConfig": {
+        "prompt": "You want to show how revenue grows over Jan–Apr. Which chart or tool fits best?",
+        "correctId": "line",
+        "solutionLabel": "Line Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "line",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "line"
+    },
+    {
+      "title": "Field Service · Regional Sales Comparison",
+      "description": "Choose the right visual or analysis action for the data shown in the grid.",
+      "targetCell": "B2",
+      "interaction": "choice",
+      "cells": {
+        "A1": "Region",
+        "B1": "Sales",
+        "A2": "North",
+        "B2": 4500,
+        "A3": "South",
+        "B3": 3200,
+        "A4": "East",
+        "B4": 6100,
+        "A5": "West",
+        "B5": 5400
+      },
+      "choiceConfig": {
+        "prompt": "Compare sales totals across 4 separate regions side by side:",
+        "correctId": "column",
+        "solutionLabel": "Column / Bar Chart",
+        "options": [
+          {
+            "id": "line",
+            "icon": "📈",
+            "label": "Line Chart",
+            "detail": "Show continuous change or trends over time"
+          },
+          {
+            "id": "column",
+            "icon": "📊",
+            "label": "Column / Bar Chart",
+            "detail": "Compare totals across distinct categories"
+          },
+          {
+            "id": "pie",
+            "icon": "🥧",
+            "label": "Pie Chart",
+            "detail": "Show shares of a 100% whole across few categories"
+          },
+          {
+            "id": "sort",
+            "icon": "🔽",
+            "label": "Sort Largest → Smallest",
+            "detail": "Rank table rows numerically from top to bottom"
+          }
+        ]
+      },
+      "solution": "column",
+      "hints": [
+        "Consider whether you are tracking time, comparing categories, showing 100% parts, or ranking rows.",
+        "Pick the matching visual/tool card above."
+      ],
+      "explanation": "Picking the right chart or sort makes patterns immediately clear to readers.",
+      "expectedAnswer": "column"
+    }
+  ],
+  "DATA_VALIDATION": [
+    {
+      "title": "Retail Store Status Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Pending, Shipped, Cancelled.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Status"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Pending, Shipped, Cancelled",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Pending",
+          "Shipped",
+          "Cancelled"
+        ],
+        "solutionLabel": "Allow: List (Pending, Shipped, Cancelled)"
+      },
+      "solution": "list:Pending, Shipped, Cancelled",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Pending, Shipped, Cancelled\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Pending, Shipped, Cancelled"
+    },
+    {
+      "title": "SaaS Ops Priority Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Low, Medium, High.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Priority"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Low, Medium, High",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "solutionLabel": "Allow: List (Low, Medium, High)"
+      },
+      "solution": "list:Low, Medium, High",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Low, Medium, High\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Low, Medium, High"
+    },
+    {
+      "title": "Warehouse Hub Tier Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Free, Pro, Enterprise.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Tier"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Free, Pro, Enterprise",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "solutionLabel": "Allow: List (Free, Pro, Enterprise)"
+      },
+      "solution": "list:Free, Pro, Enterprise",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Free, Pro, Enterprise\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Free, Pro, Enterprise"
+    },
+    {
+      "title": "Support Desk Approval Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Draft, Review, Approved.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Approval"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Draft, Review, Approved",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Draft",
+          "Review",
+          "Approved"
+        ],
+        "solutionLabel": "Allow: List (Draft, Review, Approved)"
+      },
+      "solution": "list:Draft, Review, Approved",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Draft, Review, Approved\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Draft, Review, Approved"
+    },
+    {
+      "title": "Logistics Fleet Region Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: North, South, East, West.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Region"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: North, South, East, West",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "North",
+          "South",
+          "East",
+          "West"
+        ],
+        "solutionLabel": "Allow: List (North, South, East, West)"
+      },
+      "solution": "list:North, South, East, West",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"North, South, East, West\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "North, South, East, West"
+    },
+    {
+      "title": "Marketing Team Payment Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Card, Wire, Invoice.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Payment"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Card, Wire, Invoice",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Card",
+          "Wire",
+          "Invoice"
+        ],
+        "solutionLabel": "Allow: List (Card, Wire, Invoice)"
+      },
+      "solution": "list:Card, Wire, Invoice",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Card, Wire, Invoice\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Card, Wire, Invoice"
+    },
+    {
+      "title": "HR Payroll Status Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Pending, Shipped, Cancelled.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Status"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Pending, Shipped, Cancelled",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Pending",
+          "Shipped",
+          "Cancelled"
+        ],
+        "solutionLabel": "Allow: List (Pending, Shipped, Cancelled)"
+      },
+      "solution": "list:Pending, Shipped, Cancelled",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Pending, Shipped, Cancelled\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Pending, Shipped, Cancelled"
+    },
+    {
+      "title": "Finance Audit Priority Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Low, Medium, High.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Priority"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Low, Medium, High",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "solutionLabel": "Allow: List (Low, Medium, High)"
+      },
+      "solution": "list:Low, Medium, High",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Low, Medium, High\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Low, Medium, High"
+    },
+    {
+      "title": "Cloud Infra Tier Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Free, Pro, Enterprise.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Tier"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Free, Pro, Enterprise",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "solutionLabel": "Allow: List (Free, Pro, Enterprise)"
+      },
+      "solution": "list:Free, Pro, Enterprise",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Free, Pro, Enterprise\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Free, Pro, Enterprise"
+    },
+    {
+      "title": "Pharmacy Supply Approval Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Draft, Review, Approved.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Approval"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Draft, Review, Approved",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Draft",
+          "Review",
+          "Approved"
+        ],
+        "solutionLabel": "Allow: List (Draft, Review, Approved)"
+      },
+      "solution": "list:Draft, Review, Approved",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Draft, Review, Approved\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Draft, Review, Approved"
+    },
+    {
+      "title": "Coffee Chain Region Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: North, South, East, West.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Region"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: North, South, East, West",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "North",
+          "South",
+          "East",
+          "West"
+        ],
+        "solutionLabel": "Allow: List (North, South, East, West)"
+      },
+      "solution": "list:North, South, East, West",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"North, South, East, West\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "North, South, East, West"
+    },
+    {
+      "title": "Booking Portal Payment Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Card, Wire, Invoice.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Payment"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Card, Wire, Invoice",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Card",
+          "Wire",
+          "Invoice"
+        ],
+        "solutionLabel": "Allow: List (Card, Wire, Invoice)"
+      },
+      "solution": "list:Card, Wire, Invoice",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Card, Wire, Invoice\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Card, Wire, Invoice"
+    },
+    {
+      "title": "Fitness Studio Status Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Pending, Shipped, Cancelled.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Status"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Pending, Shipped, Cancelled",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Pending",
+          "Shipped",
+          "Cancelled"
+        ],
+        "solutionLabel": "Allow: List (Pending, Shipped, Cancelled)"
+      },
+      "solution": "list:Pending, Shipped, Cancelled",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Pending, Shipped, Cancelled\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Pending, Shipped, Cancelled"
+    },
+    {
+      "title": "Manufacturing Priority Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Low, Medium, High.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Priority"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Low, Medium, High",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "solutionLabel": "Allow: List (Low, Medium, High)"
+      },
+      "solution": "list:Low, Medium, High",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Low, Medium, High\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Low, Medium, High"
+    },
+    {
+      "title": "Event Ops Tier Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Free, Pro, Enterprise.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Tier"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Free, Pro, Enterprise",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "solutionLabel": "Allow: List (Free, Pro, Enterprise)"
+      },
+      "solution": "list:Free, Pro, Enterprise",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Free, Pro, Enterprise\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Free, Pro, Enterprise"
+    },
+    {
+      "title": "Hospital Clinic Approval Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Draft, Review, Approved.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Approval"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Draft, Review, Approved",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Draft",
+          "Review",
+          "Approved"
+        ],
+        "solutionLabel": "Allow: List (Draft, Review, Approved)"
+      },
+      "solution": "list:Draft, Review, Approved",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Draft, Review, Approved\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Draft, Review, Approved"
+    },
+    {
+      "title": "School Admin Region Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: North, South, East, West.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Region"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: North, South, East, West",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "North",
+          "South",
+          "East",
+          "West"
+        ],
+        "solutionLabel": "Allow: List (North, South, East, West)"
+      },
+      "solution": "list:North, South, East, West",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"North, South, East, West\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "North, South, East, West"
+    },
+    {
+      "title": "Grocery Depot Payment Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Card, Wire, Invoice.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Payment"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Card, Wire, Invoice",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Card",
+          "Wire",
+          "Invoice"
+        ],
+        "solutionLabel": "Allow: List (Card, Wire, Invoice)"
+      },
+      "solution": "list:Card, Wire, Invoice",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Card, Wire, Invoice\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Card, Wire, Invoice"
+    },
+    {
+      "title": "Media Agency Status Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Pending, Shipped, Cancelled.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Status"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Pending, Shipped, Cancelled",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Pending",
+          "Shipped",
+          "Cancelled"
+        ],
+        "solutionLabel": "Allow: List (Pending, Shipped, Cancelled)"
+      },
+      "solution": "list:Pending, Shipped, Cancelled",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Pending, Shipped, Cancelled\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Pending, Shipped, Cancelled"
+    },
+    {
+      "title": "Travel Desk Priority Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Low, Medium, High.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Priority"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Low, Medium, High",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "solutionLabel": "Allow: List (Low, Medium, High)"
+      },
+      "solution": "list:Low, Medium, High",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Low, Medium, High\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Low, Medium, High"
+    },
+    {
+      "title": "Print Shop Tier Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Free, Pro, Enterprise.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Tier"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Free, Pro, Enterprise",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "solutionLabel": "Allow: List (Free, Pro, Enterprise)"
+      },
+      "solution": "list:Free, Pro, Enterprise",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Free, Pro, Enterprise\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Free, Pro, Enterprise"
+    },
+    {
+      "title": "Hotel Front Approval Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Draft, Review, Approved.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Approval"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Draft, Review, Approved",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Draft",
+          "Review",
+          "Approved"
+        ],
+        "solutionLabel": "Allow: List (Draft, Review, Approved)"
+      },
+      "solution": "list:Draft, Review, Approved",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Draft, Review, Approved\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Draft, Review, Approved"
+    },
+    {
+      "title": "Tech Support Region Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: North, South, East, West.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Region"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: North, South, East, West",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "North",
+          "South",
+          "East",
+          "West"
+        ],
+        "solutionLabel": "Allow: List (North, South, East, West)"
+      },
+      "solution": "list:North, South, East, West",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"North, South, East, West\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "North, South, East, West"
+    },
+    {
+      "title": "E-Commerce Payment Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Card, Wire, Invoice.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Payment"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Card, Wire, Invoice",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Card",
+          "Wire",
+          "Invoice"
+        ],
+        "solutionLabel": "Allow: List (Card, Wire, Invoice)"
+      },
+      "solution": "list:Card, Wire, Invoice",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Card, Wire, Invoice\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Card, Wire, Invoice"
+    },
+    {
+      "title": "Energy Grid Status Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Pending, Shipped, Cancelled.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Status"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Pending, Shipped, Cancelled",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Pending",
+          "Shipped",
+          "Cancelled"
+        ],
+        "solutionLabel": "Allow: List (Pending, Shipped, Cancelled)"
+      },
+      "solution": "list:Pending, Shipped, Cancelled",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Pending, Shipped, Cancelled\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Pending, Shipped, Cancelled"
+    },
+    {
+      "title": "Fleet Repair Priority Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Low, Medium, High.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Priority"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Low, Medium, High",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "solutionLabel": "Allow: List (Low, Medium, High)"
+      },
+      "solution": "list:Low, Medium, High",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Low, Medium, High\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Low, Medium, High"
+    },
+    {
+      "title": "Real Estate Tier Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Free, Pro, Enterprise.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Tier"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Free, Pro, Enterprise",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "solutionLabel": "Allow: List (Free, Pro, Enterprise)"
+      },
+      "solution": "list:Free, Pro, Enterprise",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Free, Pro, Enterprise\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Free, Pro, Enterprise"
+    },
+    {
+      "title": "Publishing Approval Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Draft, Review, Approved.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Approval"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Draft, Review, Approved",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Draft",
+          "Review",
+          "Approved"
+        ],
+        "solutionLabel": "Allow: List (Draft, Review, Approved)"
+      },
+      "solution": "list:Draft, Review, Approved",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Draft, Review, Approved\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Draft, Review, Approved"
+    },
+    {
+      "title": "Vendor Portal Region Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: North, South, East, West.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Region"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: North, South, East, West",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "North",
+          "South",
+          "East",
+          "West"
+        ],
+        "solutionLabel": "Allow: List (North, South, East, West)"
+      },
+      "solution": "list:North, South, East, West",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"North, South, East, West\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "North, South, East, West"
+    },
+    {
+      "title": "Field Service Payment Dropdown",
+      "description": "Restrict cell B2 so users must choose from a dropdown list: Card, Wire, Invoice.",
+      "targetCell": "B2",
+      "interaction": "rule",
+      "cells": {
+        "A1": "Field",
+        "B1": "Allowed Input",
+        "A2": "Payment"
+      },
+      "ruleConfig": {
+        "mode": "data-validation",
+        "prompt": "Configure a List validation rule allowing: Card, Wire, Invoice",
+        "expectedAllow": "list",
+        "expectedItems": [
+          "Card",
+          "Wire",
+          "Invoice"
+        ],
+        "solutionLabel": "Allow: List (Card, Wire, Invoice)"
+      },
+      "solution": "list:Card, Wire, Invoice",
+      "hints": [
+        "Set Allow to \"List (Dropdown)\".",
+        "Enter \"Card, Wire, Invoice\" in Source Items."
+      ],
+      "explanation": "Data Validation Lists enforce clean inputs and prevent typos.",
+      "expectedAnswer": "Card, Wire, Invoice"
+    }
+  ],
+  "LARGE": [
+    {
+      "title": "Retail Store 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 140,
+        "A3": "Item 2",
+        "B3": 295,
+        "A4": "Item 3",
+        "B4": 180,
+        "A5": "Item 4",
+        "B5": 410,
+        "A6": "Item 5",
+        "B6": 235,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 295
+    },
+    {
+      "title": "SaaS Ops 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 151,
+        "A3": "Item 2",
+        "B3": 306,
+        "A4": "Item 3",
+        "B4": 191,
+        "A5": "Item 4",
+        "B5": 421,
+        "A6": "Item 5",
+        "B6": 246,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 246
+    },
+    {
+      "title": "Warehouse Hub 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 162,
+        "A3": "Item 2",
+        "B3": 317,
+        "A4": "Item 3",
+        "B4": 202,
+        "A5": "Item 4",
+        "B5": 432,
+        "A6": "Item 5",
+        "B6": 257,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 317
+    },
+    {
+      "title": "Support Desk 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 173,
+        "A3": "Item 2",
+        "B3": 328,
+        "A4": "Item 3",
+        "B4": 213,
+        "A5": "Item 4",
+        "B5": 443,
+        "A6": "Item 5",
+        "B6": 268,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 268
+    },
+    {
+      "title": "Logistics Fleet 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 184,
+        "A3": "Item 2",
+        "B3": 339,
+        "A4": "Item 3",
+        "B4": 224,
+        "A5": "Item 4",
+        "B5": 454,
+        "A6": "Item 5",
+        "B6": 279,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 339
+    },
+    {
+      "title": "Marketing Team 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 195,
+        "A3": "Item 2",
+        "B3": 350,
+        "A4": "Item 3",
+        "B4": 235,
+        "A5": "Item 4",
+        "B5": 465,
+        "A6": "Item 5",
+        "B6": 290,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 290
+    },
+    {
+      "title": "HR Payroll 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 206,
+        "A3": "Item 2",
+        "B3": 361,
+        "A4": "Item 3",
+        "B4": 246,
+        "A5": "Item 4",
+        "B5": 476,
+        "A6": "Item 5",
+        "B6": 301,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 361
+    },
+    {
+      "title": "Finance Audit 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 217,
+        "A3": "Item 2",
+        "B3": 372,
+        "A4": "Item 3",
+        "B4": 257,
+        "A5": "Item 4",
+        "B5": 487,
+        "A6": "Item 5",
+        "B6": 312,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 312
+    },
+    {
+      "title": "Cloud Infra 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 228,
+        "A3": "Item 2",
+        "B3": 383,
+        "A4": "Item 3",
+        "B4": 268,
+        "A5": "Item 4",
+        "B5": 498,
+        "A6": "Item 5",
+        "B6": 323,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 383
+    },
+    {
+      "title": "Pharmacy Supply 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 239,
+        "A3": "Item 2",
+        "B3": 394,
+        "A4": "Item 3",
+        "B4": 279,
+        "A5": "Item 4",
+        "B5": 509,
+        "A6": "Item 5",
+        "B6": 334,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 334
+    },
+    {
+      "title": "Coffee Chain 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 250,
+        "A3": "Item 2",
+        "B3": 405,
+        "A4": "Item 3",
+        "B4": 290,
+        "A5": "Item 4",
+        "B5": 520,
+        "A6": "Item 5",
+        "B6": 345,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 405
+    },
+    {
+      "title": "Booking Portal 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 261,
+        "A3": "Item 2",
+        "B3": 416,
+        "A4": "Item 3",
+        "B4": 301,
+        "A5": "Item 4",
+        "B5": 531,
+        "A6": "Item 5",
+        "B6": 356,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 356
+    },
+    {
+      "title": "Fitness Studio 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 272,
+        "A3": "Item 2",
+        "B3": 427,
+        "A4": "Item 3",
+        "B4": 312,
+        "A5": "Item 4",
+        "B5": 542,
+        "A6": "Item 5",
+        "B6": 367,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 427
+    },
+    {
+      "title": "Manufacturing 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 283,
+        "A3": "Item 2",
+        "B3": 438,
+        "A4": "Item 3",
+        "B4": 323,
+        "A5": "Item 4",
+        "B5": 553,
+        "A6": "Item 5",
+        "B6": 378,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 378
+    },
+    {
+      "title": "Event Ops 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 294,
+        "A3": "Item 2",
+        "B3": 449,
+        "A4": "Item 3",
+        "B4": 334,
+        "A5": "Item 4",
+        "B5": 564,
+        "A6": "Item 5",
+        "B6": 389,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 449
+    },
+    {
+      "title": "Hospital Clinic 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 305,
+        "A3": "Item 2",
+        "B3": 460,
+        "A4": "Item 3",
+        "B4": 345,
+        "A5": "Item 4",
+        "B5": 575,
+        "A6": "Item 5",
+        "B6": 400,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 400
+    },
+    {
+      "title": "School Admin 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 316,
+        "A3": "Item 2",
+        "B3": 471,
+        "A4": "Item 3",
+        "B4": 356,
+        "A5": "Item 4",
+        "B5": 586,
+        "A6": "Item 5",
+        "B6": 411,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 471
+    },
+    {
+      "title": "Grocery Depot 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 327,
+        "A3": "Item 2",
+        "B3": 482,
+        "A4": "Item 3",
+        "B4": 367,
+        "A5": "Item 4",
+        "B5": 597,
+        "A6": "Item 5",
+        "B6": 422,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 422
+    },
+    {
+      "title": "Media Agency 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 338,
+        "A3": "Item 2",
+        "B3": 493,
+        "A4": "Item 3",
+        "B4": 378,
+        "A5": "Item 4",
+        "B5": 608,
+        "A6": "Item 5",
+        "B6": 433,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 493
+    },
+    {
+      "title": "Travel Desk 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 349,
+        "A3": "Item 2",
+        "B3": 504,
+        "A4": "Item 3",
+        "B4": 389,
+        "A5": "Item 4",
+        "B5": 619,
+        "A6": "Item 5",
+        "B6": 444,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 444
+    },
+    {
+      "title": "Print Shop 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 360,
+        "A3": "Item 2",
+        "B3": 515,
+        "A4": "Item 3",
+        "B4": 400,
+        "A5": "Item 4",
+        "B5": 630,
+        "A6": "Item 5",
+        "B6": 455,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 515
+    },
+    {
+      "title": "Hotel Front 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 371,
+        "A3": "Item 2",
+        "B3": 526,
+        "A4": "Item 3",
+        "B4": 411,
+        "A5": "Item 4",
+        "B5": 641,
+        "A6": "Item 5",
+        "B6": 466,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 466
+    },
+    {
+      "title": "Tech Support 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 382,
+        "A3": "Item 2",
+        "B3": 537,
+        "A4": "Item 3",
+        "B4": 422,
+        "A5": "Item 4",
+        "B5": 652,
+        "A6": "Item 5",
+        "B6": 477,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 537
+    },
+    {
+      "title": "E-Commerce 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 393,
+        "A3": "Item 2",
+        "B3": 548,
+        "A4": "Item 3",
+        "B4": 433,
+        "A5": "Item 4",
+        "B5": 663,
+        "A6": "Item 5",
+        "B6": 488,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 488
+    },
+    {
+      "title": "Energy Grid 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 404,
+        "A3": "Item 2",
+        "B3": 559,
+        "A4": "Item 3",
+        "B4": 444,
+        "A5": "Item 4",
+        "B5": 674,
+        "A6": "Item 5",
+        "B6": 499,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 559
+    },
+    {
+      "title": "Fleet Repair 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 415,
+        "A3": "Item 2",
+        "B3": 570,
+        "A4": "Item 3",
+        "B4": 455,
+        "A5": "Item 4",
+        "B5": 685,
+        "A6": "Item 5",
+        "B6": 510,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 510
+    },
+    {
+      "title": "Real Estate 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 426,
+        "A3": "Item 2",
+        "B3": 581,
+        "A4": "Item 3",
+        "B4": 466,
+        "A5": "Item 4",
+        "B5": 696,
+        "A6": "Item 5",
+        "B6": 521,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 581
+    },
+    {
+      "title": "Publishing 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 437,
+        "A3": "Item 2",
+        "B3": 592,
+        "A4": "Item 3",
+        "B4": 477,
+        "A5": "Item 4",
+        "B5": 707,
+        "A6": "Item 5",
+        "B6": 532,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 532
+    },
+    {
+      "title": "Vendor Portal 2nd Highest",
+      "description": "Find the 2nd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 448,
+        "A3": "Item 2",
+        "B3": 603,
+        "A4": "Item 3",
+        "B4": 488,
+        "A5": "Item 4",
+        "B5": 718,
+        "A6": "Item 5",
+        "B6": 543,
+        "A7": "2nd Place"
+      },
+      "solution": "=LARGE(B2:B6,2)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,2) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 603
+    },
+    {
+      "title": "Field Service 3rd Highest",
+      "description": "Find the 3rd largest value in B2:B6 using LARGE in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 459,
+        "A3": "Item 2",
+        "B3": 614,
+        "A4": "Item 3",
+        "B4": 499,
+        "A5": "Item 4",
+        "B5": 729,
+        "A6": "Item 5",
+        "B6": 554,
+        "A7": "3rd Place"
+      },
+      "solution": "=LARGE(B2:B6,3)",
+      "hints": [
+        "LARGE(array, k) picks the k-th largest number.",
+        "Type =LARGE(B2:B6,3) in B7."
+      ],
+      "explanation": "LARGE(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 554
+    }
+  ],
+  "SMALL": [
+    {
+      "title": "Retail Store 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 140,
+        "A3": "Item 2",
+        "B3": 295,
+        "A4": "Item 3",
+        "B4": 180,
+        "A5": "Item 4",
+        "B5": 410,
+        "A6": "Item 5",
+        "B6": 235,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 180
+    },
+    {
+      "title": "SaaS Ops 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 151,
+        "A3": "Item 2",
+        "B3": 306,
+        "A4": "Item 3",
+        "B4": 191,
+        "A5": "Item 4",
+        "B5": 421,
+        "A6": "Item 5",
+        "B6": 246,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 246
+    },
+    {
+      "title": "Warehouse Hub 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 162,
+        "A3": "Item 2",
+        "B3": 317,
+        "A4": "Item 3",
+        "B4": 202,
+        "A5": "Item 4",
+        "B5": 432,
+        "A6": "Item 5",
+        "B6": 257,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 202
+    },
+    {
+      "title": "Support Desk 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 173,
+        "A3": "Item 2",
+        "B3": 328,
+        "A4": "Item 3",
+        "B4": 213,
+        "A5": "Item 4",
+        "B5": 443,
+        "A6": "Item 5",
+        "B6": 268,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 268
+    },
+    {
+      "title": "Logistics Fleet 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 184,
+        "A3": "Item 2",
+        "B3": 339,
+        "A4": "Item 3",
+        "B4": 224,
+        "A5": "Item 4",
+        "B5": 454,
+        "A6": "Item 5",
+        "B6": 279,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 224
+    },
+    {
+      "title": "Marketing Team 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 195,
+        "A3": "Item 2",
+        "B3": 350,
+        "A4": "Item 3",
+        "B4": 235,
+        "A5": "Item 4",
+        "B5": 465,
+        "A6": "Item 5",
+        "B6": 290,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 290
+    },
+    {
+      "title": "HR Payroll 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 206,
+        "A3": "Item 2",
+        "B3": 361,
+        "A4": "Item 3",
+        "B4": 246,
+        "A5": "Item 4",
+        "B5": 476,
+        "A6": "Item 5",
+        "B6": 301,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 246
+    },
+    {
+      "title": "Finance Audit 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 217,
+        "A3": "Item 2",
+        "B3": 372,
+        "A4": "Item 3",
+        "B4": 257,
+        "A5": "Item 4",
+        "B5": 487,
+        "A6": "Item 5",
+        "B6": 312,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 312
+    },
+    {
+      "title": "Cloud Infra 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 228,
+        "A3": "Item 2",
+        "B3": 383,
+        "A4": "Item 3",
+        "B4": 268,
+        "A5": "Item 4",
+        "B5": 498,
+        "A6": "Item 5",
+        "B6": 323,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 268
+    },
+    {
+      "title": "Pharmacy Supply 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 239,
+        "A3": "Item 2",
+        "B3": 394,
+        "A4": "Item 3",
+        "B4": 279,
+        "A5": "Item 4",
+        "B5": 509,
+        "A6": "Item 5",
+        "B6": 334,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 334
+    },
+    {
+      "title": "Coffee Chain 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 250,
+        "A3": "Item 2",
+        "B3": 405,
+        "A4": "Item 3",
+        "B4": 290,
+        "A5": "Item 4",
+        "B5": 520,
+        "A6": "Item 5",
+        "B6": 345,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 290
+    },
+    {
+      "title": "Booking Portal 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 261,
+        "A3": "Item 2",
+        "B3": 416,
+        "A4": "Item 3",
+        "B4": 301,
+        "A5": "Item 4",
+        "B5": 531,
+        "A6": "Item 5",
+        "B6": 356,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 356
+    },
+    {
+      "title": "Fitness Studio 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 272,
+        "A3": "Item 2",
+        "B3": 427,
+        "A4": "Item 3",
+        "B4": 312,
+        "A5": "Item 4",
+        "B5": 542,
+        "A6": "Item 5",
+        "B6": 367,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 312
+    },
+    {
+      "title": "Manufacturing 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 283,
+        "A3": "Item 2",
+        "B3": 438,
+        "A4": "Item 3",
+        "B4": 323,
+        "A5": "Item 4",
+        "B5": 553,
+        "A6": "Item 5",
+        "B6": 378,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 378
+    },
+    {
+      "title": "Event Ops 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 294,
+        "A3": "Item 2",
+        "B3": 449,
+        "A4": "Item 3",
+        "B4": 334,
+        "A5": "Item 4",
+        "B5": 564,
+        "A6": "Item 5",
+        "B6": 389,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 334
+    },
+    {
+      "title": "Hospital Clinic 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 305,
+        "A3": "Item 2",
+        "B3": 460,
+        "A4": "Item 3",
+        "B4": 345,
+        "A5": "Item 4",
+        "B5": 575,
+        "A6": "Item 5",
+        "B6": 400,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 400
+    },
+    {
+      "title": "School Admin 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 316,
+        "A3": "Item 2",
+        "B3": 471,
+        "A4": "Item 3",
+        "B4": 356,
+        "A5": "Item 4",
+        "B5": 586,
+        "A6": "Item 5",
+        "B6": 411,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 356
+    },
+    {
+      "title": "Grocery Depot 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 327,
+        "A3": "Item 2",
+        "B3": 482,
+        "A4": "Item 3",
+        "B4": 367,
+        "A5": "Item 4",
+        "B5": 597,
+        "A6": "Item 5",
+        "B6": 422,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 422
+    },
+    {
+      "title": "Media Agency 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 338,
+        "A3": "Item 2",
+        "B3": 493,
+        "A4": "Item 3",
+        "B4": 378,
+        "A5": "Item 4",
+        "B5": 608,
+        "A6": "Item 5",
+        "B6": 433,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 378
+    },
+    {
+      "title": "Travel Desk 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 349,
+        "A3": "Item 2",
+        "B3": 504,
+        "A4": "Item 3",
+        "B4": 389,
+        "A5": "Item 4",
+        "B5": 619,
+        "A6": "Item 5",
+        "B6": 444,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 444
+    },
+    {
+      "title": "Print Shop 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 360,
+        "A3": "Item 2",
+        "B3": 515,
+        "A4": "Item 3",
+        "B4": 400,
+        "A5": "Item 4",
+        "B5": 630,
+        "A6": "Item 5",
+        "B6": 455,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 400
+    },
+    {
+      "title": "Hotel Front 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 371,
+        "A3": "Item 2",
+        "B3": 526,
+        "A4": "Item 3",
+        "B4": 411,
+        "A5": "Item 4",
+        "B5": 641,
+        "A6": "Item 5",
+        "B6": 466,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 466
+    },
+    {
+      "title": "Tech Support 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 382,
+        "A3": "Item 2",
+        "B3": 537,
+        "A4": "Item 3",
+        "B4": 422,
+        "A5": "Item 4",
+        "B5": 652,
+        "A6": "Item 5",
+        "B6": 477,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 422
+    },
+    {
+      "title": "E-Commerce 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 393,
+        "A3": "Item 2",
+        "B3": 548,
+        "A4": "Item 3",
+        "B4": 433,
+        "A5": "Item 4",
+        "B5": 663,
+        "A6": "Item 5",
+        "B6": 488,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 488
+    },
+    {
+      "title": "Energy Grid 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 404,
+        "A3": "Item 2",
+        "B3": 559,
+        "A4": "Item 3",
+        "B4": 444,
+        "A5": "Item 4",
+        "B5": 674,
+        "A6": "Item 5",
+        "B6": 499,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 444
+    },
+    {
+      "title": "Fleet Repair 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 415,
+        "A3": "Item 2",
+        "B3": 570,
+        "A4": "Item 3",
+        "B4": 455,
+        "A5": "Item 4",
+        "B5": 685,
+        "A6": "Item 5",
+        "B6": 510,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 510
+    },
+    {
+      "title": "Real Estate 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 426,
+        "A3": "Item 2",
+        "B3": 581,
+        "A4": "Item 3",
+        "B4": 466,
+        "A5": "Item 4",
+        "B5": 696,
+        "A6": "Item 5",
+        "B6": 521,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 466
+    },
+    {
+      "title": "Publishing 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 437,
+        "A3": "Item 2",
+        "B3": 592,
+        "A4": "Item 3",
+        "B4": 477,
+        "A5": "Item 4",
+        "B5": 707,
+        "A6": "Item 5",
+        "B6": 532,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 532
+    },
+    {
+      "title": "Vendor Portal 2nd Lowest",
+      "description": "Find the 2nd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 448,
+        "A3": "Item 2",
+        "B3": 603,
+        "A4": "Item 3",
+        "B4": 488,
+        "A5": "Item 4",
+        "B5": 718,
+        "A6": "Item 5",
+        "B6": 543,
+        "A7": "2nd Place"
+      },
+      "solution": "=SMALL(B2:B6,2)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,2) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,2) returns the #2 ranked value without sorting the table.",
+      "expectedAnswer": 488
+    },
+    {
+      "title": "Field Service 3rd Lowest",
+      "description": "Find the 3rd smallest value in B2:B6 using SMALL in cell B7.",
+      "targetCell": "B7",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Metric",
+        "A2": "Item 1",
+        "B2": 459,
+        "A3": "Item 2",
+        "B3": 614,
+        "A4": "Item 3",
+        "B4": 499,
+        "A5": "Item 4",
+        "B5": 729,
+        "A6": "Item 5",
+        "B6": 554,
+        "A7": "3rd Place"
+      },
+      "solution": "=SMALL(B2:B6,3)",
+      "hints": [
+        "SMALL(array, k) picks the k-th smallest number.",
+        "Type =SMALL(B2:B6,3) in B7."
+      ],
+      "explanation": "SMALL(B2:B6,3) returns the #3 ranked value without sorting the table.",
+      "expectedAnswer": 554
+    }
+  ],
+  "CHOOSE": [
+    {
+      "title": "Retail Store Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Bronze\".",
+      "expectedAnswer": "Bronze"
+    },
+    {
+      "title": "SaaS Ops Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Express\".",
+      "expectedAnswer": "Express"
+    },
+    {
+      "title": "Warehouse Hub Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Q3\".",
+      "expectedAnswer": "Q3"
+    },
+    {
+      "title": "Support Desk Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Low\".",
+      "expectedAnswer": "Low"
+    },
+    {
+      "title": "Logistics Fleet Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Swing\".",
+      "expectedAnswer": "Swing"
+    },
+    {
+      "title": "Marketing Team Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Gold\".",
+      "expectedAnswer": "Gold"
+    },
+    {
+      "title": "HR Payroll Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Standard\".",
+      "expectedAnswer": "Standard"
+    },
+    {
+      "title": "Finance Audit Index Picker",
+      "description": "Use CHOOSE on index A2 (4) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 4
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 4, CHOOSE returns \"Q4\".",
+      "expectedAnswer": "Q4"
+    },
+    {
+      "title": "Cloud Infra Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Urgent\".",
+      "expectedAnswer": "Urgent"
+    },
+    {
+      "title": "Pharmacy Supply Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Morning\".",
+      "expectedAnswer": "Morning"
+    },
+    {
+      "title": "Coffee Chain Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Silver\".",
+      "expectedAnswer": "Silver"
+    },
+    {
+      "title": "Booking Portal Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Overnight\".",
+      "expectedAnswer": "Overnight"
+    },
+    {
+      "title": "Fitness Studio Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Q1\".",
+      "expectedAnswer": "Q1"
+    },
+    {
+      "title": "Manufacturing Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Normal\".",
+      "expectedAnswer": "Normal"
+    },
+    {
+      "title": "Event Ops Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Night\".",
+      "expectedAnswer": "Night"
+    },
+    {
+      "title": "Hospital Clinic Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Bronze\".",
+      "expectedAnswer": "Bronze"
+    },
+    {
+      "title": "School Admin Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Express\".",
+      "expectedAnswer": "Express"
+    },
+    {
+      "title": "Grocery Depot Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Q2\".",
+      "expectedAnswer": "Q2"
+    },
+    {
+      "title": "Media Agency Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Low\".",
+      "expectedAnswer": "Low"
+    },
+    {
+      "title": "Travel Desk Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Swing\".",
+      "expectedAnswer": "Swing"
+    },
+    {
+      "title": "Print Shop Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Gold\".",
+      "expectedAnswer": "Gold"
+    },
+    {
+      "title": "Hotel Front Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Standard\".",
+      "expectedAnswer": "Standard"
+    },
+    {
+      "title": "Tech Support Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Q3\".",
+      "expectedAnswer": "Q3"
+    },
+    {
+      "title": "E-Commerce Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Urgent\".",
+      "expectedAnswer": "Urgent"
+    },
+    {
+      "title": "Energy Grid Index Picker",
+      "description": "Use CHOOSE on index A2 (1) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 1
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 1, CHOOSE returns \"Morning\".",
+      "expectedAnswer": "Morning"
+    },
+    {
+      "title": "Fleet Repair Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Bronze\", 2=\"Silver\", 3=\"Gold\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Tier #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Bronze\",\"Silver\",\"Gold\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Silver\".",
+      "expectedAnswer": "Silver"
+    },
+    {
+      "title": "Real Estate Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Standard\", 2=\"Express\", 3=\"Overnight\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Speed #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Standard\",\"Express\",\"Overnight\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Overnight\".",
+      "expectedAnswer": "Overnight"
+    },
+    {
+      "title": "Publishing Index Picker",
+      "description": "Use CHOOSE on index A2 (4) to return 1=\"Q1\", 2=\"Q2\", 3=\"Q3\", 4=\"Q4\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Quarter #",
+        "B1": "Selected",
+        "A2": 4
+      },
+      "solution": "=CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Q1\",\"Q2\",\"Q3\",\"Q4\") in B2."
+      ],
+      "explanation": "When A2 is 4, CHOOSE returns \"Q4\".",
+      "expectedAnswer": "Q4"
+    },
+    {
+      "title": "Vendor Portal Index Picker",
+      "description": "Use CHOOSE on index A2 (2) to return 1=\"Low\", 2=\"Normal\", 3=\"Urgent\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Priority #",
+        "B1": "Selected",
+        "A2": 2
+      },
+      "solution": "=CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Low\",\"Normal\",\"Urgent\") in B2."
+      ],
+      "explanation": "When A2 is 2, CHOOSE returns \"Normal\".",
+      "expectedAnswer": "Normal"
+    },
+    {
+      "title": "Field Service Index Picker",
+      "description": "Use CHOOSE on index A2 (3) to return 1=\"Morning\", 2=\"Swing\", 3=\"Night\" in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Shift #",
+        "B1": "Selected",
+        "A2": 3
+      },
+      "solution": "=CHOOSE(A2,\"Morning\",\"Swing\",\"Night\")",
+      "hints": [
+        "CHOOSE(index_num, val1, val2, ...) picks the item matching A2.",
+        "Type =CHOOSE(A2,\"Morning\",\"Swing\",\"Night\") in B2."
+      ],
+      "explanation": "When A2 is 3, CHOOSE returns \"Night\".",
+      "expectedAnswer": "Night"
+    }
+  ],
+  "SWITCH": [
+    {
+      "title": "Retail Store Value Switch",
+      "description": "Map Grade in A2 (\"A\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "A"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"A\" cleanly to 100.",
+      "expectedAnswer": 100
+    },
+    {
+      "title": "SaaS Ops Value Switch",
+      "description": "Map Plan in A2 (\"TEAM\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "TEAM"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"TEAM\" cleanly to 99.",
+      "expectedAnswer": 99
+    },
+    {
+      "title": "Warehouse Hub Value Switch",
+      "description": "Map Code in A2 (\"UK\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "UK"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"UK\" cleanly to 20.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "Support Desk Value Switch",
+      "description": "Map Status in A2 (\"DONE\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "DONE"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"DONE\" cleanly to 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Logistics Fleet Value Switch",
+      "description": "Map Grade in A2 (\"B\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "B"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"B\" cleanly to 85.",
+      "expectedAnswer": 85
+    },
+    {
+      "title": "Marketing Team Value Switch",
+      "description": "Map Plan in A2 (\"FREE\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "FREE"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"FREE\" cleanly to 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "HR Payroll Value Switch",
+      "description": "Map Code in A2 (\"US\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "US"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"US\" cleanly to 10.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Finance Audit Value Switch",
+      "description": "Map Status in A2 (\"HOLD\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "HOLD"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"HOLD\" cleanly to 0.5.",
+      "expectedAnswer": 0.5
+    },
+    {
+      "title": "Cloud Infra Value Switch",
+      "description": "Map Grade in A2 (\"C\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "C"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"C\" cleanly to 70.",
+      "expectedAnswer": 70
+    },
+    {
+      "title": "Pharmacy Supply Value Switch",
+      "description": "Map Plan in A2 (\"PRO\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "PRO"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"PRO\" cleanly to 49.",
+      "expectedAnswer": 49
+    },
+    {
+      "title": "Coffee Chain Value Switch",
+      "description": "Map Code in A2 (\"CA\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "CA"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"CA\" cleanly to 15.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "Booking Portal Value Switch",
+      "description": "Map Status in A2 (\"NEW\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "NEW"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"NEW\" cleanly to 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Fitness Studio Value Switch",
+      "description": "Map Grade in A2 (\"A\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "A"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"A\" cleanly to 100.",
+      "expectedAnswer": 100
+    },
+    {
+      "title": "Manufacturing Value Switch",
+      "description": "Map Plan in A2 (\"TEAM\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "TEAM"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"TEAM\" cleanly to 99.",
+      "expectedAnswer": 99
+    },
+    {
+      "title": "Event Ops Value Switch",
+      "description": "Map Code in A2 (\"UK\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "UK"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"UK\" cleanly to 20.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "Hospital Clinic Value Switch",
+      "description": "Map Status in A2 (\"DONE\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "DONE"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"DONE\" cleanly to 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "School Admin Value Switch",
+      "description": "Map Grade in A2 (\"B\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "B"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"B\" cleanly to 85.",
+      "expectedAnswer": 85
+    },
+    {
+      "title": "Grocery Depot Value Switch",
+      "description": "Map Plan in A2 (\"FREE\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "FREE"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"FREE\" cleanly to 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Media Agency Value Switch",
+      "description": "Map Code in A2 (\"US\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "US"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"US\" cleanly to 10.",
+      "expectedAnswer": 10
+    },
+    {
+      "title": "Travel Desk Value Switch",
+      "description": "Map Status in A2 (\"HOLD\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "HOLD"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"HOLD\" cleanly to 0.5.",
+      "expectedAnswer": 0.5
+    },
+    {
+      "title": "Print Shop Value Switch",
+      "description": "Map Grade in A2 (\"C\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "C"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"C\" cleanly to 70.",
+      "expectedAnswer": 70
+    },
+    {
+      "title": "Hotel Front Value Switch",
+      "description": "Map Plan in A2 (\"PRO\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "PRO"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"PRO\" cleanly to 49.",
+      "expectedAnswer": 49
+    },
+    {
+      "title": "Tech Support Value Switch",
+      "description": "Map Code in A2 (\"CA\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "CA"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"CA\" cleanly to 15.",
+      "expectedAnswer": 15
+    },
+    {
+      "title": "E-Commerce Value Switch",
+      "description": "Map Status in A2 (\"NEW\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "NEW"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"NEW\" cleanly to 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Energy Grid Value Switch",
+      "description": "Map Grade in A2 (\"A\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "A"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"A\" cleanly to 100.",
+      "expectedAnswer": 100
+    },
+    {
+      "title": "Fleet Repair Value Switch",
+      "description": "Map Plan in A2 (\"TEAM\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "TEAM"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"TEAM\" cleanly to 99.",
+      "expectedAnswer": 99
+    },
+    {
+      "title": "Real Estate Value Switch",
+      "description": "Map Code in A2 (\"UK\") using SWITCH (US->10, CA->15, UK->20, default 25) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Code",
+        "B1": "Mapped",
+        "A2": "UK"
+      },
+      "solution": "=SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"US\",10,\"CA\",15,\"UK\",20,25) in B2."
+      ],
+      "explanation": "SWITCH matches \"UK\" cleanly to 20.",
+      "expectedAnswer": 20
+    },
+    {
+      "title": "Publishing Value Switch",
+      "description": "Map Status in A2 (\"DONE\") using SWITCH (DONE->1, HOLD->0.5, NEW->0, default 0) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Status",
+        "B1": "Mapped",
+        "A2": "DONE"
+      },
+      "solution": "=SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"DONE\",1,\"HOLD\",0.5,\"NEW\",0,0) in B2."
+      ],
+      "explanation": "SWITCH matches \"DONE\" cleanly to 1.",
+      "expectedAnswer": 1
+    },
+    {
+      "title": "Vendor Portal Value Switch",
+      "description": "Map Grade in A2 (\"B\") using SWITCH (A->100, B->85, C->70, default 50) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Grade",
+        "B1": "Mapped",
+        "A2": "B"
+      },
+      "solution": "=SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"A\",100,\"B\",85,\"C\",70,50) in B2."
+      ],
+      "explanation": "SWITCH matches \"B\" cleanly to 85.",
+      "expectedAnswer": 85
+    },
+    {
+      "title": "Field Service Value Switch",
+      "description": "Map Plan in A2 (\"FREE\") using SWITCH (PRO->49, TEAM->99, FREE->0, default 19) in B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Plan",
+        "B1": "Mapped",
+        "A2": "FREE"
+      },
+      "solution": "=SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19)",
+      "hints": [
+        "SWITCH(expr, case1, result1, ..., default) replaces nested IFs.",
+        "Type =SWITCH(A2,\"PRO\",49,\"TEAM\",99,\"FREE\",0,19) in B2."
+      ],
+      "explanation": "SWITCH matches \"FREE\" cleanly to 0.",
+      "expectedAnswer": 0
+    }
+  ],
+  "FILTER": [
+    {
+      "title": "Retail Store Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 300,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 450,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 200,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 550,
+        "B6": "East Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1050
+    },
+    {
+      "title": "SaaS Ops Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 325,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 465,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 220,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 560,
+        "B6": "West Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1105
+    },
+    {
+      "title": "Warehouse Hub Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 350,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 480,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 240,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 570,
+        "B6": "North Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 386.66666667
+    },
+    {
+      "title": "Support Desk Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 375,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 495,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 260,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 580,
+        "B6": "Online Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1215
+    },
+    {
+      "title": "Logistics Fleet Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 400,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 510,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 280,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 590,
+        "B6": "Retail Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1270
+    },
+    {
+      "title": "Marketing Team Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 425,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 525,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 300,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 600,
+        "B6": "East Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 441.66666667
+    },
+    {
+      "title": "HR Payroll Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 450,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 540,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 320,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 610,
+        "B6": "West Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1380
+    },
+    {
+      "title": "Finance Audit Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 475,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 555,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 340,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 620,
+        "B6": "North Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1435
+    },
+    {
+      "title": "Cloud Infra Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 500,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 570,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 360,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 630,
+        "B6": "Online Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 496.66666667
+    },
+    {
+      "title": "Pharmacy Supply Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 525,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 585,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 380,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 640,
+        "B6": "Retail Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1545
+    },
+    {
+      "title": "Coffee Chain Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 550,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 600,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 400,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 650,
+        "B6": "East Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1600
+    },
+    {
+      "title": "Booking Portal Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 575,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 615,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 420,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 660,
+        "B6": "West Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 551.66666667
+    },
+    {
+      "title": "Fitness Studio Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 600,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 630,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 440,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 670,
+        "B6": "North Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1710
+    },
+    {
+      "title": "Manufacturing Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 625,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 645,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 460,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 680,
+        "B6": "Online Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1765
+    },
+    {
+      "title": "Event Ops Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 650,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 660,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 480,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 690,
+        "B6": "Retail Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 606.66666667
+    },
+    {
+      "title": "Hospital Clinic Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 675,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 675,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 500,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 700,
+        "B6": "East Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1875
+    },
+    {
+      "title": "School Admin Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 700,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 690,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 520,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 710,
+        "B6": "West Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 1930
+    },
+    {
+      "title": "Grocery Depot Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 725,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 705,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 540,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 720,
+        "B6": "North Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 661.66666667
+    },
+    {
+      "title": "Media Agency Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 750,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 720,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 560,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 730,
+        "B6": "Online Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2040
+    },
+    {
+      "title": "Travel Desk Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 775,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 735,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 580,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 740,
+        "B6": "Retail Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2095
+    },
+    {
+      "title": "Print Shop Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 800,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 750,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 600,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 750,
+        "B6": "East Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 716.66666667
+    },
+    {
+      "title": "Hotel Front Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 825,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 765,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 620,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 760,
+        "B6": "West Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2205
+    },
+    {
+      "title": "Tech Support Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 850,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 780,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 640,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 770,
+        "B6": "North Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2260
+    },
+    {
+      "title": "E-Commerce Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 875,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 795,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 660,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 780,
+        "B6": "Online Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 771.66666667
+    },
+    {
+      "title": "Energy Grid Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 900,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 810,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 680,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 790,
+        "B6": "Retail Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2370
+    },
+    {
+      "title": "Fleet Repair Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"East\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "East",
+        "C2": 925,
+        "A3": "#02",
+        "B3": "West",
+        "C3": 825,
+        "A4": "#03",
+        "B4": "East",
+        "C4": 700,
+        "A5": "#04",
+        "B5": "East",
+        "C5": 800,
+        "B6": "East Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"East\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"East\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"East\"))."
+      ],
+      "explanation": "FILTER isolates \"East\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2425
+    },
+    {
+      "title": "Real Estate Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"West\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "West",
+        "C2": 950,
+        "A3": "#02",
+        "B3": "North",
+        "C3": 840,
+        "A4": "#03",
+        "B4": "West",
+        "C4": 720,
+        "A5": "#04",
+        "B5": "West",
+        "C5": 810,
+        "B6": "West Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"West\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"West\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"West\"))."
+      ],
+      "explanation": "FILTER isolates \"West\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 826.66666667
+    },
+    {
+      "title": "Publishing Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"North\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "North",
+        "C2": 975,
+        "A3": "#02",
+        "B3": "Online",
+        "C3": 855,
+        "A4": "#03",
+        "B4": "North",
+        "C4": 740,
+        "A5": "#04",
+        "B5": "North",
+        "C5": 820,
+        "B6": "North Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"North\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"North\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"North\"))."
+      ],
+      "explanation": "FILTER isolates \"North\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2535
+    },
+    {
+      "title": "Vendor Portal Filtered Total",
+      "description": "Use FILTER inside SUM to compute the total in C2:C5 where B2:B5 equals \"Online\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Online",
+        "C2": 1000,
+        "A3": "#02",
+        "B3": "Retail",
+        "C3": 870,
+        "A4": "#03",
+        "B4": "Online",
+        "C4": 760,
+        "A5": "#04",
+        "B5": "Online",
+        "C5": 830,
+        "B6": "Online Result"
+      },
+      "solution": "=SUM(FILTER(C2:C5,B2:B5=\"Online\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Online\") keeps only matching rows.",
+        "Wrap it inside SUM: =SUM(FILTER(C2:C5,B2:B5=\"Online\"))."
+      ],
+      "explanation": "FILTER isolates \"Online\" rows and SUM aggregates them in one cell.",
+      "expectedAnswer": 2590
+    },
+    {
+      "title": "Field Service Filtered Average",
+      "description": "Use FILTER inside AVERAGE to compute the average in C2:C5 where B2:B5 equals \"Retail\" in cell C6.",
+      "targetCell": "C6",
+      "cells": {
+        "A1": "Order",
+        "B1": "Group",
+        "C1": "Amount",
+        "A2": "#01",
+        "B2": "Retail",
+        "C2": 1025,
+        "A3": "#02",
+        "B3": "East",
+        "C3": 885,
+        "A4": "#03",
+        "B4": "Retail",
+        "C4": 780,
+        "A5": "#04",
+        "B5": "Retail",
+        "C5": 840,
+        "B6": "Retail Result"
+      },
+      "solution": "=AVERAGE(FILTER(C2:C5,B2:B5=\"Retail\"))",
+      "hints": [
+        "FILTER(C2:C5, B2:B5=\"Retail\") keeps only matching rows.",
+        "Wrap it inside AVERAGE: =AVERAGE(FILTER(C2:C5,B2:B5=\"Retail\"))."
+      ],
+      "explanation": "FILTER isolates \"Retail\" rows and AVERAGE aggregates them in one cell.",
+      "expectedAnswer": 881.66666667
+    }
+  ],
+  "UNIQUE": [
+    {
+      "title": "Retail Store Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Dan"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "SaaS Ops Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "Tag1"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Warehouse Hub Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Pro"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Support Desk Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "Tag3"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Logistics Fleet Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Kiwi"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Marketing Team Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Tag5"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "HR Payroll Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "LA"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Finance Audit Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Tag7"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Cloud Infra Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "AWS"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Pharmacy Supply Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Tag9"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Coffee Chain Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Dan"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Booking Portal Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "Tag11"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Fitness Studio Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Pro"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Manufacturing Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "Tag13"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Event Ops Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Kiwi"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Hospital Clinic Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Tag15"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "School Admin Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "LA"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Grocery Depot Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Tag17"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Media Agency Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "AWS"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Travel Desk Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Tag19"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Print Shop Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Dan"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Hotel Front Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "Tag21"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Tech Support Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Pro"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "E-Commerce Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "Tag23"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Energy Grid Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Kiwi"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Fleet Repair Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Ana",
+        "A3": "Ben",
+        "A4": "Ana",
+        "A5": "Cai",
+        "A6": "Ben",
+        "A7": "Tag25"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Real Estate Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "NY",
+        "A3": "LA",
+        "A4": "NY",
+        "A5": "SF",
+        "A6": "LA",
+        "A7": "LA"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Publishing Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Pro",
+        "A3": "Free",
+        "A4": "Pro",
+        "A5": "Ent",
+        "A6": "Free",
+        "A7": "Tag27"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    },
+    {
+      "title": "Vendor Portal Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "AWS",
+        "A3": "GCP",
+        "A4": "Azure",
+        "A5": "AWS",
+        "A6": "GCP",
+        "A7": "AWS"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 3
+    },
+    {
+      "title": "Field Service Distinct Count",
+      "description": "Count how many distinct values appear in A2:A7 by combining COUNTA and UNIQUE in cell B2.",
+      "targetCell": "B2",
+      "cells": {
+        "A1": "Entry",
+        "B1": "Unique Count",
+        "A2": "Apple",
+        "A3": "Pear",
+        "A4": "Apple",
+        "A5": "Plum",
+        "A6": "Pear",
+        "A7": "Tag29"
+      },
+      "solution": "=COUNTA(UNIQUE(A2:A7))",
+      "hints": [
+        "UNIQUE(A2:A7) removes duplicates from the list.",
+        "Wrap UNIQUE inside COUNTA: =COUNTA(UNIQUE(A2:A7))."
+      ],
+      "explanation": "COUNTA(UNIQUE(A2:A7)) counts every distinct entry once.",
+      "expectedAnswer": 4
+    }
+  ],
+  "FIX_ERROR": [
+    {
+      "title": "Retail Store Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 500,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "SaaS Ops Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 102,
+        "B2": 50,
+        "A3": 103,
+        "B3": 60,
+        "A4": 104,
+        "B4": 70,
+        "D2": 103
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 60
+    },
+    {
+      "title": "Warehouse Hub Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-202\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-202"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Support Desk Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 575,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Logistics Fleet Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 105,
+        "B2": 65,
+        "A3": 106,
+        "B3": 75,
+        "A4": 107,
+        "B4": 85,
+        "D2": 106
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 75
+    },
+    {
+      "title": "Marketing Team Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-205\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-205"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "HR Payroll Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 650,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Finance Audit Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 108,
+        "B2": 80,
+        "A3": 109,
+        "B3": 90,
+        "A4": 110,
+        "B4": 100,
+        "D2": 109
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 90
+    },
+    {
+      "title": "Cloud Infra Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-208\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-208"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Pharmacy Supply Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 725,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Coffee Chain Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 111,
+        "B2": 95,
+        "A3": 112,
+        "B3": 105,
+        "A4": 113,
+        "B4": 115,
+        "D2": 112
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 105
+    },
+    {
+      "title": "Booking Portal Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-211\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-211"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Fitness Studio Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 800,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Manufacturing Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 114,
+        "B2": 110,
+        "A3": 115,
+        "B3": 120,
+        "A4": 116,
+        "B4": 130,
+        "D2": 115
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 120
+    },
+    {
+      "title": "Event Ops Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-214\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-214"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Hospital Clinic Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 875,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "School Admin Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 117,
+        "B2": 125,
+        "A3": 118,
+        "B3": 135,
+        "A4": 119,
+        "B4": 145,
+        "D2": 118
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 135
+    },
+    {
+      "title": "Grocery Depot Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-217\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-217"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Media Agency Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 950,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Travel Desk Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 120,
+        "B2": 140,
+        "A3": 121,
+        "B3": 150,
+        "A4": 122,
+        "B4": 160,
+        "D2": 121
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 150
+    },
+    {
+      "title": "Print Shop Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-220\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-220"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Hotel Front Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 1025,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Tech Support Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 123,
+        "B2": 155,
+        "A3": 124,
+        "B3": 165,
+        "A4": 125,
+        "B4": 175,
+        "D2": 124
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 165
+    },
+    {
+      "title": "E-Commerce Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-223\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-223"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Energy Grid Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 1100,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Fleet Repair Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 126,
+        "B2": 170,
+        "A3": 127,
+        "B3": 180,
+        "A4": 128,
+        "B4": 190,
+        "D2": 127
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 180
+    },
+    {
+      "title": "Real Estate Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-226\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-226"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
+    },
+    {
+      "title": "Publishing Fix #DIV/0!",
+      "description": "Cell C2 shows #DIV/0! because Units Sold (B2) is 0. Wrap the division in IFERROR to return 0 instead.",
+      "targetCell": "C2",
+      "cells": {
+        "A1": "Revenue",
+        "B1": "Units",
+        "C1": "Price/Unit",
+        "A2": 1175,
+        "B2": 0
+      },
+      "initialFormula": "=A2/B2",
+      "solution": "=IFERROR(A2/B2,0)",
+      "hints": [
+        "IFERROR(value, 0) catches #DIV/0! and returns 0 cleanly.",
+        "Edit C2 to =IFERROR(A2/B2,0)."
+      ],
+      "explanation": "IFERROR(A2/B2,0) safely replaces #DIV/0! with 0 when the denominator is 0.",
+      "expectedAnswer": 0
+    },
+    {
+      "title": "Vendor Portal Fix #REF!",
+      "description": "Cell E2 shows #REF! because VLOOKUP asks for column 4 of a 2-column table (A2:B4). Fix the column index to 2.",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "ID",
+        "B1": "Rate",
+        "D1": "Lookup ID",
+        "E1": "Rate",
+        "A2": 129,
+        "B2": 185,
+        "A3": 130,
+        "B3": 195,
+        "A4": 131,
+        "B4": 205,
+        "D2": 130
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,4,FALSE)",
+      "solution": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "hints": [
+        "A2:B4 only has 2 columns, so column index 4 causes #REF!.",
+        "Change column 4 to 2: =VLOOKUP(D2,A2:B4,2,FALSE)."
+      ],
+      "explanation": "Rate lives in column 2 of A2:B4, so changing 4 to 2 resolves the #REF! error.",
+      "expectedAnswer": 195
+    },
+    {
+      "title": "Field Service Fix #N/A",
+      "description": "Cell E2 shows #N/A because \"SKU-229\" is not in A2:B4. Wrap VLOOKUP in IFERROR to return \"Missing\".",
+      "targetCell": "E2",
+      "cells": {
+        "A1": "SKU",
+        "B1": "Price",
+        "D1": "Query",
+        "E1": "Status",
+        "A2": "SKU-101",
+        "B2": 25,
+        "A3": "SKU-102",
+        "B3": 40,
+        "A4": "SKU-103",
+        "B4": 65,
+        "D2": "SKU-229"
+      },
+      "initialFormula": "=VLOOKUP(D2,A2:B4,2,FALSE)",
+      "solution": "=IFERROR(VLOOKUP(D2,A2:B4,2,FALSE),\"Missing\")",
+      "hints": [
+        "When a key is missing, VLOOKUP returns #N/A.",
+        "Wrap it in IFERROR(..., \"Missing\") in E2."
+      ],
+      "explanation": "IFERROR catches the #N/A lookup miss and returns \"Missing\".",
+      "expectedAnswer": "Missing"
     }
   ]
 };

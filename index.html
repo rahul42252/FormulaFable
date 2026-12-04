@@ -313,28 +313,64 @@
           <!-- Practice Mode Setup Controls -->
           <div id="practice-controls" class="practice-controls" hidden>
             <div class="practice-controls__row">
-              <label for="practice-fn-select" class="practice-label">Excel Function</label>
+              <label for="practice-fn-select" class="practice-label">Excel Function / Tool</label>
               <select id="practice-fn-select" class="practice-select">
-                <option value="SUM">SUM</option>
-                <option value="AVERAGE">AVERAGE</option>
-                <option value="MIN">MIN</option>
-                <option value="MAX">MAX</option>
-                <option value="COUNT">COUNT</option>
-                <option value="COUNTA">COUNTA</option>
-                <option value="IF">IF</option>
-                <option value="COUNTIF">COUNTIF</option>
-                <option value="SUMIF">SUMIF</option>
-                <option value="AVERAGEIF">AVERAGEIF</option>
-                <option value="VLOOKUP">VLOOKUP</option>
-                <option value="INDEX">INDEX / MATCH</option>
-                <option value="CONCATENATE">CONCATENATE</option>
-                <option value="LEFT">LEFT</option>
-                <option value="UPPER">UPPER</option>
-                <option value="SUMIFS">SUMIFS</option>
-                <option value="COUNTIFS">COUNTIFS</option>
-                <option value="ROUND">ROUND</option>
-                <option value="SUMPRODUCT">SUMPRODUCT</option>
-                <option value="IFERROR">IFERROR</option>
+                <optgroup label="Worlds 1–4 · Core, Logic & Lookups">
+                  <option value="SUM">SUM</option>
+                  <option value="AVERAGE">AVERAGE</option>
+                  <option value="MIN">MIN</option>
+                  <option value="MAX">MAX</option>
+                  <option value="COUNT">COUNT</option>
+                  <option value="COUNTA">COUNTA</option>
+                  <option value="IF">IF</option>
+                  <option value="COUNTIF">COUNTIF</option>
+                  <option value="SUMIF">SUMIF</option>
+                  <option value="AVERAGEIF">AVERAGEIF</option>
+                  <option value="VLOOKUP">VLOOKUP</option>
+                  <option value="INDEX">INDEX / MATCH</option>
+                  <option value="CONCATENATE">CONCATENATE</option>
+                  <option value="LEFT">LEFT</option>
+                  <option value="UPPER">UPPER</option>
+                  <option value="SUMIFS">SUMIFS</option>
+                  <option value="COUNTIFS">COUNTIFS</option>
+                  <option value="ROUND">ROUND</option>
+                  <option value="SUMPRODUCT">SUMPRODUCT</option>
+                  <option value="IFERROR">IFERROR</option>
+                </optgroup>
+                <optgroup label="World 5 · Data Cleaning">
+                  <option value="FIND">FIND</option>
+                  <option value="SEARCH">SEARCH</option>
+                  <option value="SUBSTITUTE">SUBSTITUTE</option>
+                  <option value="REPLACE">REPLACE</option>
+                  <option value="VALUE">VALUE</option>
+                  <option value="TEXT">TEXT</option>
+                  <option value="DATA_CLEANING_TOOL">Remove Duplicates &amp; Split (Interactive)</option>
+                </optgroup>
+                <optgroup label="World 6 · Dates &amp; Time">
+                  <option value="YEAR">YEAR</option>
+                  <option value="MONTH">MONTH</option>
+                  <option value="DAY">DAY</option>
+                  <option value="NETWORKDAYS">NETWORKDAYS</option>
+                  <option value="EDATE">EDATE</option>
+                  <option value="EOMONTH">EOMONTH</option>
+                  <option value="WEEKDAY">WEEKDAY</option>
+                  <option value="TIME_CALC">Hours Worked (Time Calc)</option>
+                </optgroup>
+                <optgroup label="World 7 · Analysis Tools (Interactive)">
+                  <option value="CONDITIONAL_FORMAT">Conditional Formatting Rules</option>
+                  <option value="PIVOT_TABLE">Pivot Table Builder</option>
+                  <option value="CHART_PICKER">Charts &amp; Sort/Filter</option>
+                  <option value="DATA_VALIDATION">Data Validation Dropdowns</option>
+                </optgroup>
+                <optgroup label="World 8 &amp; Bonus · Advanced &amp; Fix Error">
+                  <option value="LARGE">LARGE</option>
+                  <option value="SMALL">SMALL</option>
+                  <option value="CHOOSE">CHOOSE</option>
+                  <option value="SWITCH">SWITCH</option>
+                  <option value="FILTER">FILTER</option>
+                  <option value="UNIQUE">UNIQUE</option>
+                  <option value="FIX_ERROR">Fix the Error (#REF! / #DIV/0! / #N/A)</option>
+                </optgroup>
                 <option value="__CUSTOM__">Custom function…</option>
               </select>
             </div>
@@ -476,9 +512,9 @@
 
   <script src="vendor/hyperformula.full.min.js"></script>
   <script src="levels.js?v=4"></script>
-  <script src="offlineScenarios.js?v=4"></script>
+  <script src="offlineScenarios.js?v=5"></script>
   <script src="gemini.js?v=4"></script>
   <script src="sound.js?v=4"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
