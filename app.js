@@ -685,9 +685,23 @@ function updateStartResumeButton() {
 
 function syncBackgroundMusic() {
   if (!SoundFX || typeof SoundFX.startMusic !== "function") return;
-  const inActiveTimed =
-    currentScreenEl === gameScreen && currentMode === "timed" && timedRun && !levelFinished;
-  SoundFX.startMusic(inActiveTimed ? "timed" : "soothing");
+  if (currentScreenEl === gameScreen && currentMode === "timed" && timedRun && !levelFinished) {
+    SoundFX.startMusic("timed");
+    return;
+  }
+  if (
+    (celebrationOverlay && !celebrationOverlay.hidden) ||
+    (certificateOverlay && !certificateOverlay.hidden) ||
+    currentScreenEl === leaderboardScreen
+  ) {
+    SoundFX.startMusic("celebrate");
+    return;
+  }
+  if (currentScreenEl === startScreen || currentScreenEl === worldMapScreen) {
+    SoundFX.startMusic("home");
+    return;
+  }
+  SoundFX.startMusic("focus");
 }
 
 function switchScreen(activeEl) {
@@ -1741,12 +1755,14 @@ function openCelebration(world, newlyUnlockedBadges) {
   }
 
   celebrationOverlay.hidden = false;
+  syncBackgroundMusic();
   startConfetti();
 }
 
 function closeCelebration() {
   celebrationOverlay.hidden = true;
   stopConfetti();
+  syncBackgroundMusic();
 }
 
 function matchesExpectedAnswer(actualValue, expectedValue, level = null) {

@@ -4,35 +4,14 @@
 
   let audioCtx = null;
   let muted = loadMutePreference();
-  let desiredTrack = null; // "soothing" | "timed" | null
-  let activeTrack = null;
-  let trackAudioEls = {};
-  let fallbackMusicTimer = null;
-  let fallbackStep = 0;
+  let desiredTrack = null; // "home" | "focus" | "celebrate" | "timed"
+  let currentPlayingTrack = null;
+  let activeSourceNode = null;
+  let activeTrackGainNode = null;
+  const decodedBufferCache = {};
+  const rawTrackCache = {};
 
-  // Track 1: Soothing royalty-free felt-piano & ambient pad (Cmaj7 -> Am7 -> Fmaj7 -> G6, 8s loop)
-  const SOOTHING_CHORDS = [
-    [261.63, 329.63, 392.0, 493.88], // Cmaj7
-    [220.0, 261.63, 329.63, 392.0],  // Am7
-    [174.61, 220.0, 261.63, 329.63], // Fmaj7
-    [196.0, 246.94, 293.66, 329.63], // G6
-  ];
-  const SOOTHING_MELODY = [
-    523.25, 0, 659.25, 587.33, 0, 783.99, 659.25, 0,
-    523.25, 493.88, 0, 440.0, 0, 523.25, 587.33, 0,
-    659.25, 0, 783.99, 880.0, 0, 783.99, 659.25, 0,
-    587.33, 523.25, 0, 493.88, 523.25, 0, 392.0, 0,
-  ];
-
-  // Track 2: Fast-paced soothing rush for Timed Mode (Am9 -> Fmaj7 -> Cadd9 -> Gsus4, 6.4s loop)
-  const TIMED_CHORDS = [
-    [220.0, 261.63, 329.63, 493.88], // Am9
-    [174.61, 220.0, 261.63, 329.63], // Fmaj7
-    [261.63, 329.63, 392.0, 587.33], // Cadd9
-    [196.0, 261.63, 293.66, 392.0],  // Gsus4
-  ];
-  const TIMED_ARP_ORDER = [0, 1, 2, 3, 2, 1, 3, 2];
-
+  // Shared helpers to synthesize warm, non-copyrighted, royalty-free tracks
   function loadMutePreference() {
     try {
       return global.localStorage.getItem(MUTE_STORAGE_KEY) === "true";
@@ -49,168 +28,6 @@
     }
   }
 
-  function addWrappedVoice(buf, startSec, durSec, freq, amp, style) {
-    if (!freq || freq <= 0) return;
-    const total = buf.length;
-    const startSample = Math.floor(startSec * SAMPLE_RATE);
-    const lenSamples = Math.floor(durSec * SAMPLE_RATE);
-    const attackSamples = Math.max(1, Math.floor((style === "pad" ? 0.18 : 0.015) * SAMPLE_RATE));
-    const fadeOutSamples = Math.max(1, Math.floor(0.035 * SAMPLE_RATE));
-    const decayRate = style === "pad" ? 0.65 : 3.4;
-
-    for (let i = 0; i < lenSamples; i += 1) {
-      const t = i / SAMPLE_RATE;
-      let env = Math.exp(-decayRate * t);
-      if (i < attackSamples) {
-        env *= i / attackSamples;
-      }
-      if (i > lenSamples - fadeOutSamples) {
-        env *= (lenSamples - i) / fadeOutSamples;
-      }
-
-      const w = 2 * Math.PI * freq * t;
-      let sample;
-      if (style === "pad") {
-        sample = 0.72 * Math.sin(w) + 0.2 * Math.sin(w * 2) + 0.08 * Math.sin(w * 3);
-      } else {
-        sample =
-          0.65 * Math.sin(w) +
-          0.26 * Math.sin(w * 2) * Math.exp(-3.5 * t) +
-          0.09 * Math.sin(w * 3) * Math.exp(-7 * t);
-      }
-
-      const idx = (startSample + i) % total;
-      buf[idx] += sample * amp * env;
-    }
-  }
-
-  function encodeFloatToWavBuffer(floatSamples) {
-    let peak = 0;
-    for (let i = 0; i < floatSamples.length; i += 1) {
-      const a = Math.abs(floatSamples[i]);
-      if (a > peak) peak = a;
-    }
-    const norm = peak > 0 ? 0.78 / peak : 1;
-
-    const dataSize = floatSamples.length * 2;
-    const buffer = new ArrayBuffer(44 + dataSize);
-    const view = new DataView(buffer);
-
-    const writeAscii = (offset, text) => {
-      for (let i = 0; i < text.length; i += 1) {
-        view.setUint8(offset + i, text.charCodeAt(i));
-      }
-    };
-
-    writeAscii(0, "RIFF");
-    view.setUint32(4, 36 + dataSize, true);
-    writeAscii(8, "WAVE");
-    writeAscii(12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // Mono
-    view.setUint32(24, SAMPLE_RATE, true);
-    view.setUint32(28, SAMPLE_RATE * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeAscii(36, "data");
-    view.setUint32(40, dataSize, true);
-
-    let offset = 44;
-    for (let i = 0; i < floatSamples.length; i += 1) {
-      const clamped = Math.max(-1, Math.min(1, floatSamples[i] * norm));
-      view.setInt16(offset, Math.round(clamped * 32767), true);
-      offset += 2;
-    }
-
-    return buffer;
-  }
-
-  function buildSoothingTrackBuffer() {
-    const loopSec = 12.8;
-    const buf = new Float32Array(Math.floor(loopSec * SAMPLE_RATE));
-    const barSec = loopSec / 4; // 3.2s per chord
-    const stepSec = barSec / 8; // 0.4s per melody step
-
-    SOOTHING_CHORDS.forEach((chord, cIdx) => {
-      const t0 = cIdx * barSec;
-      addWrappedVoice(buf, t0, barSec + 0.5, chord[0] / 2, 0.36, "pad");
-      chord.forEach((freq) => {
-        addWrappedVoice(buf, t0, barSec + 0.45, freq, 0.22, "pad");
-      });
-    });
-
-    SOOTHING_MELODY.forEach((freq, idx) => {
-      if (freq > 0) {
-        addWrappedVoice(buf, idx * stepSec, 0.95, freq, 0.34, "bell");
-      }
-    });
-
-    return encodeFloatToWavBuffer(buf);
-  }
-
-  function buildTimedTrackBuffer() {
-    const loopSec = 6.4;
-    const buf = new Float32Array(Math.floor(loopSec * SAMPLE_RATE));
-    const barSec = loopSec / 4; // 1.6s per chord
-    const stepSec = barSec / 8; // 0.2s fast 150 BPM eighth-notes
-
-    TIMED_CHORDS.forEach((chord, cIdx) => {
-      const t0 = cIdx * barSec;
-      chord.slice(0, 3).forEach((freq) => {
-        addWrappedVoice(buf, t0, barSec + 0.15, freq, 0.14, "pad");
-      });
-      for (let s = 0; s < 8; s += 1) {
-        const st = t0 + s * stepSec;
-        if (s % 2 === 0) {
-          addWrappedVoice(buf, st, 0.32, chord[0] / 2, 0.42, "bell");
-        }
-        const arpFreq = chord[TIMED_ARP_ORDER[s]] * (s % 2 === 0 ? 1 : 2);
-        addWrappedVoice(buf, st, 0.24, arpFreq, 0.3, "bell");
-      }
-    });
-
-    return encodeFloatToWavBuffer(buf);
-  }
-
-  function createAudioElementForTrack(trackName) {
-    if (trackAudioEls[trackName]) return trackAudioEls[trackName];
-    if (
-      typeof global.Audio !== "function" ||
-      typeof global.Blob !== "function" ||
-      !global.URL ||
-      typeof global.URL.createObjectURL !== "function"
-    ) {
-      return null;
-    }
-
-    try {
-      const wavBuf = trackName === "timed" ? buildTimedTrackBuffer() : buildSoothingTrackBuffer();
-      const blob = new global.Blob([wavBuf], { type: "audio/wav" });
-      const url = global.URL.createObjectURL(blob);
-      const audio = new global.Audio(url);
-      audio.loop = true;
-      audio.preload = "auto";
-      audio.volume = trackName === "timed" ? 0.44 : 0.48;
-      trackAudioEls[trackName] = audio;
-      return audio;
-    } catch {
-      return null;
-    }
-  }
-
-  function pauseAllAudioElements() {
-    Object.values(trackAudioEls).forEach((el) => {
-      if (el && typeof el.pause === "function" && !el.paused) {
-        try {
-          el.pause();
-        } catch {
-          // Ignore pause errors
-        }
-      }
-    });
-  }
-
   function getAudioContext() {
     const AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (!AudioCtx) return null;
@@ -218,6 +35,328 @@
       audioCtx = new AudioCtx();
     }
     return audioCtx;
+  }
+
+  function addLinearVoice(workBuf, startSec, durSec, freq, amp, timbre) {
+    if (!freq || freq <= 0) return;
+    const total = workBuf.length;
+    const startSample = Math.max(0, Math.floor(startSec * SAMPLE_RATE));
+    const endSample = Math.min(total, startSample + Math.floor(durSec * SAMPLE_RATE));
+    const len = endSample - startSample;
+    if (len <= 0) return;
+
+    const attackSamples = Math.max(
+      1,
+      Math.floor((timbre === "pad" ? 0.24 : timbre === "warm" ? 0.04 : 0.015) * SAMPLE_RATE)
+    );
+    const fadeOutSamples = Math.max(1, Math.floor(0.08 * SAMPLE_RATE));
+    const decayRate = timbre === "pad" ? 0.48 : timbre === "warm" ? 1.8 : 3.2;
+
+    for (let i = 0; i < len; i += 1) {
+      const t = i / SAMPLE_RATE;
+      let env = Math.exp(-decayRate * t);
+      if (i < attackSamples) {
+        // Raised-cosine fade-in for butter-smooth attack
+        env *= 0.5 - 0.5 * Math.cos((Math.PI * i) / attackSamples);
+      }
+      if (i > len - fadeOutSamples) {
+        env *= (len - i) / fadeOutSamples;
+      }
+
+      const w = 2 * Math.PI * freq * t;
+      let sample;
+      if (timbre === "pad") {
+        // Warm chorused pad without high-frequency harshness
+        sample =
+          0.62 * Math.sin(w) +
+          0.18 * Math.sin(w * 2) +
+          0.14 * Math.sin(w * 1.002) +
+          0.06 * Math.sin(w * 3) * Math.exp(-1.5 * t);
+      } else if (timbre === "warm") {
+        // Soft electric piano / felt chime
+        sample =
+          0.7 * Math.sin(w) +
+          0.22 * Math.sin(w * 2) * Math.exp(-2.8 * t) +
+          0.08 * Math.sin(w * 3) * Math.exp(-5.5 * t);
+      } else {
+        // Crisp plucked marimba / arp
+        sample =
+          0.68 * Math.sin(w) +
+          0.24 * Math.sin(w * 2) * Math.exp(-4.2 * t) +
+          0.08 * Math.sin(w * 3) * Math.exp(-8.5 * t);
+      }
+
+      workBuf[startSample + i] += sample * amp * env;
+    }
+  }
+
+  function finalizeSeamlessLoop(workBuf, loopSamples, fadeCutoffHz) {
+    const out = new Float32Array(loopSamples);
+    const overflowLen = workBuf.length - loopSamples;
+
+    for (let i = 0; i < loopSamples; i += 1) {
+      out[i] = workBuf[i];
+    }
+
+    // Overlap-add overflow tail directly into start of loop:
+    // Because notes at t=0 start with a raised-cosine silence ramp (0 -> 1),
+    // out[loopSamples - 1] joins out[0] smoothly with continuous phase & zero click.
+    for (let i = 0; i < overflowLen && i < loopSamples; i += 1) {
+      out[i] += workBuf[loopSamples + i];
+    }
+
+    // Single-pole warm low-pass filter wrapped twice for phase-free smoothness
+    const rc = 1 / (2 * Math.PI * fadeCutoffHz);
+    const dt = 1 / SAMPLE_RATE;
+    const alpha = dt / (rc + dt);
+    let prev = out[loopSamples - 1];
+    for (let i = 0; i < loopSamples; i += 1) {
+      prev = prev + alpha * (out[i] - prev);
+      out[i] = prev;
+    }
+
+    // Gentle peak normalize + soft limiting
+    let peak = 0;
+    for (let i = 0; i < loopSamples; i += 1) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    const scale = peak > 0 ? 0.68 / peak : 1;
+    for (let i = 0; i < loopSamples; i += 1) {
+      out[i] = Math.tanh(out[i] * scale * 1.1) * 0.72;
+    }
+    return out;
+  }
+
+  // Track 1: "home" — Calm Sunset Welcome & World Map (Fmaj7 -> Em7 -> Dm9 -> Cmaj9, 12.8s)
+  function generateHomeTrack() {
+    const loopSec = 12.8;
+    const loopSamples = Math.floor(loopSec * SAMPLE_RATE);
+    const work = new Float32Array(loopSamples + Math.floor(2.4 * SAMPLE_RATE));
+    const chords = [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [146.83, 220.0, 261.63, 329.63], // Dm9
+      [130.81, 196.0, 246.94, 293.66], // Cmaj9
+    ];
+    const melody = [
+      659.25, 0, 587.33, 523.25, 0, 440.0, 523.25, 0,
+      587.33, 0, 493.88, 440.0, 0, 392.0, 440.0, 0,
+      523.25, 0, 659.25, 587.33, 0, 523.25, 440.0, 0,
+      587.33, 659.25, 0, 783.99, 659.25, 0, 523.25, 0,
+    ];
+    const barSec = loopSec / 4;
+    const stepSec = barSec / 8;
+
+    chords.forEach((ch, idx) => {
+      const t0 = 0.04 + idx * barSec;
+      addLinearVoice(work, t0, barSec + 1.1, ch[0] / 2, 0.34, "pad");
+      ch.forEach((f) => addLinearVoice(work, t0, barSec + 1.0, f, 0.19, "pad"));
+    });
+
+    melody.forEach((f, idx) => {
+      if (f > 0) addLinearVoice(work, 0.06 + idx * stepSec, 1.35, f, 0.28, "warm");
+    });
+
+    return finalizeSeamlessLoop(work, loopSamples, 2100);
+  }
+
+  // Track 2: "focus" — Peaceful Study & Formula Flow (Cmaj9 -> G6 -> Am9 -> Fmaj7, 12.8s)
+  function generateFocusTrack() {
+    const loopSec = 12.8;
+    const loopSamples = Math.floor(loopSec * SAMPLE_RATE);
+    const work = new Float32Array(loopSamples + Math.floor(2.4 * SAMPLE_RATE));
+    const chords = [
+      [261.63, 329.63, 392.0, 587.33], // Cmaj9
+      [196.0, 293.66, 329.63, 493.88], // G6
+      [220.0, 261.63, 329.63, 493.88], // Am9
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    ];
+    const arpPattern = [0, 2, 1, 3, 2, 3, 1, 2];
+    const barSec = loopSec / 4;
+    const stepSec = barSec / 8;
+
+    chords.forEach((ch, idx) => {
+      const t0 = 0.04 + idx * barSec;
+      addLinearVoice(work, t0, barSec + 1.0, ch[0] / 2, 0.3, "pad");
+      ch.forEach((f) => addLinearVoice(work, t0, barSec + 0.9, f, 0.16, "pad"));
+      for (let s = 0; s < 8; s += 1) {
+        const arpF = ch[arpPattern[s]];
+        addLinearVoice(work, 0.06 + idx * barSec + s * stepSec, 0.72, arpF, 0.22, "warm");
+      }
+    });
+
+    return finalizeSeamlessLoop(work, loopSamples, 2300);
+  }
+
+  // Track 3: "celebrate" — Warm Uplifting Mastery & Leaderboard (Gmaj7 -> D/F# -> Em9 -> Cadd9, 12.8s)
+  function generateCelebrateTrack() {
+    const loopSec = 12.8;
+    const loopSamples = Math.floor(loopSec * SAMPLE_RATE);
+    const work = new Float32Array(loopSamples + Math.floor(2.4 * SAMPLE_RATE));
+    const chords = [
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [185.0, 220.0, 293.66, 369.99],  // D/F#
+      [164.81, 246.94, 293.66, 392.0], // Em7
+      [130.81, 196.0, 246.94, 293.66], // Cmaj9
+    ];
+    const melody = [
+      783.99, 0, 739.99, 783.99, 987.77, 0, 783.99, 0,
+      739.99, 0, 587.33, 659.25, 739.99, 0, 587.33, 0,
+      659.25, 0, 783.99, 987.77, 1174.66, 0, 987.77, 0,
+      783.99, 739.99, 587.33, 0, 659.25, 0, 587.33, 0,
+    ];
+    const barSec = loopSec / 4;
+    const stepSec = barSec / 8;
+
+    chords.forEach((ch, idx) => {
+      const t0 = 0.04 + idx * barSec;
+      addLinearVoice(work, t0, barSec + 1.0, ch[0] / 2, 0.32, "pad");
+      ch.forEach((f) => addLinearVoice(work, t0, barSec + 0.9, f, 0.18, "pad"));
+    });
+
+    melody.forEach((f, idx) => {
+      if (f > 0) addLinearVoice(work, 0.05 + idx * stepSec, 1.15, f, 0.27, "warm");
+    });
+
+    return finalizeSeamlessLoop(work, loopSamples, 2600);
+  }
+
+  // Track 4: "timed" — Fast-Paced Soothing Rush for Timed Mode (Am9 -> Fmaj7 -> Cadd9 -> Gsus4, 6.4s)
+  function generateTimedTrack() {
+    const loopSec = 6.4;
+    const loopSamples = Math.floor(loopSec * SAMPLE_RATE);
+    const work = new Float32Array(loopSamples + Math.floor(1.4 * SAMPLE_RATE));
+    const chords = [
+      [220.0, 261.63, 329.63, 493.88], // Am9
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [261.63, 329.63, 392.0, 587.33], // Cadd9
+      [196.0, 261.63, 293.66, 392.0],  // Gsus4
+    ];
+    const arpOrder = [0, 1, 2, 3, 2, 1, 3, 2];
+    const barSec = loopSec / 4;
+    const stepSec = barSec / 8;
+
+    chords.forEach((ch, idx) => {
+      const t0 = 0.03 + idx * barSec;
+      ch.slice(0, 3).forEach((f) => addLinearVoice(work, t0, barSec + 0.5, f, 0.13, "pad"));
+      for (let s = 0; s < 8; s += 1) {
+        const st = 0.03 + idx * barSec + s * stepSec;
+        if (s % 2 === 0) {
+          addLinearVoice(work, st, 0.34, ch[0] / 2, 0.36, "pluck");
+        }
+        const arpF = ch[arpOrder[s]] * (s % 2 === 0 ? 1 : 2);
+        addLinearVoice(work, st, 0.24, arpF, 0.26, "pluck");
+      }
+    });
+
+    return finalizeSeamlessLoop(work, loopSamples, 2800);
+  }
+
+  function normalizeTrackName(name) {
+    if (name === "timed" || name === "home" || name === "focus" || name === "celebrate") {
+      return name;
+    }
+    if (name === "soothing") return "home";
+    return "focus";
+  }
+
+  function getRawTrackSamples(trackName) {
+    const clean = normalizeTrackName(trackName);
+    if (rawTrackCache[clean]) return rawTrackCache[clean];
+    let samples;
+    if (clean === "home") samples = generateHomeTrack();
+    else if (clean === "celebrate") samples = generateCelebrateTrack();
+    else if (clean === "timed") samples = generateTimedTrack();
+    else samples = generateFocusTrack();
+    rawTrackCache[clean] = samples;
+    return samples;
+  }
+
+  function getAudioBufferForTrack(ctx, trackName) {
+    const clean = normalizeTrackName(trackName);
+    if (decodedBufferCache[clean]) return decodedBufferCache[clean];
+    if (!ctx || typeof ctx.createBuffer !== "function") return null;
+
+    const samples = getRawTrackSamples(clean);
+    const buffer = ctx.createBuffer(1, samples.length, SAMPLE_RATE);
+    if (typeof buffer.copyToChannel === "function") {
+      buffer.copyToChannel(samples, 0);
+    } else {
+      const ch = buffer.getChannelData(0);
+      ch.set(samples);
+    }
+    decodedBufferCache[clean] = buffer;
+    return buffer;
+  }
+
+  function fadeOutActiveSource(ctx) {
+    if (activeTrackGainNode && ctx) {
+      const oldGain = activeTrackGainNode;
+      const oldSource = activeSourceNode;
+      const now = ctx.currentTime;
+      try {
+        oldGain.gain.cancelScheduledValues(now);
+        oldGain.gain.setTargetAtTime(0.0001, now, 0.14);
+      } catch {
+        // Ignore gain automation errors
+      }
+      if (oldSource && typeof oldSource.stop === "function") {
+        try {
+          oldSource.stop(now + 0.65);
+        } catch {
+          // Ignore already-stopped source
+        }
+      }
+    }
+    activeTrackGainNode = null;
+    activeSourceNode = null;
+    currentPlayingTrack = null;
+  }
+
+  function startMusic(trackName, forceRestart = false) {
+    const clean = normalizeTrackName(trackName);
+    desiredTrack = clean;
+    const ctx = getAudioContext();
+
+    if (muted) {
+      fadeOutActiveSource(ctx);
+      return;
+    }
+    if (!ctx || ctx.state === "suspended") {
+      return;
+    }
+    if (!forceRestart && currentPlayingTrack === clean && activeSourceNode) {
+      return;
+    }
+
+    const buffer = getAudioBufferForTrack(ctx, clean);
+    if (!buffer || typeof ctx.createBufferSource !== "function") return;
+
+    fadeOutActiveSource(ctx);
+
+    const now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const gain = ctx.createGain();
+    const targetVolume = clean === "timed" ? 0.38 : 0.42;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(targetVolume, now + 0.45);
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(now);
+
+    activeSourceNode = source;
+    activeTrackGainNode = gain;
+    currentPlayingTrack = clean;
+  }
+
+  function stopMusic() {
+    desiredTrack = null;
+    fadeOutActiveSource(getAudioContext());
   }
 
   function playTone(freq, startOffset, duration, type = "sine", gainPeak = 0.08) {
@@ -244,79 +383,6 @@
 
     osc.start(now);
     osc.stop(now + duration + 0.03);
-  }
-
-  function runFallbackWebAudioStep(trackName) {
-    if (muted || desiredTrack !== trackName) return;
-    const ctx = getAudioContext();
-    if (!ctx || ctx.state === "suspended") return;
-    if (trackName === "soothing") {
-      const chord = SOOTHING_CHORDS[Math.floor(fallbackStep / 8) % SOOTHING_CHORDS.length];
-      if (fallbackStep % 8 === 0) {
-        chord.forEach((f) => playTone(f, 0, 2.8, "sine", 0.035));
-      }
-      const m = SOOTHING_MELODY[fallbackStep % SOOTHING_MELODY.length];
-      if (m > 0) playTone(m, 0, 0.75, "triangle", 0.05);
-    } else {
-      const chord = TIMED_CHORDS[Math.floor(fallbackStep / 8) % TIMED_CHORDS.length];
-      const f = chord[TIMED_ARP_ORDER[fallbackStep % TIMED_ARP_ORDER.length]];
-      playTone(f, 0, 0.19, "triangle", 0.06);
-    }
-    fallbackStep += 1;
-  }
-
-  function stopMusicLoop() {
-    pauseAllAudioElements();
-    if (fallbackMusicTimer) {
-      global.clearInterval(fallbackMusicTimer);
-      fallbackMusicTimer = null;
-    }
-    activeTrack = null;
-  }
-
-  function startMusic(trackName, forceRestart = false) {
-    const nextTrack = trackName === "timed" ? "timed" : "soothing";
-    desiredTrack = nextTrack;
-    if (muted) {
-      stopMusicLoop();
-      return;
-    }
-
-    const audioEl = createAudioElementForTrack(nextTrack);
-    if (audioEl) {
-      if (activeTrack !== nextTrack || audioEl.paused || forceRestart) {
-        pauseAllAudioElements();
-        if (forceRestart && audioEl.paused) {
-          try {
-            audioEl.currentTime = 0;
-          } catch {
-            // Ignore seek errors
-          }
-        }
-        activeTrack = nextTrack;
-        const p = audioEl.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            // Will resume on first user interaction via unlockOnGesture
-          });
-        }
-      }
-      return;
-    }
-
-    // Headless / WebAudio-only fallback (used in mocked tests without HTMLAudioElement)
-    if (!forceRestart && activeTrack === nextTrack && fallbackMusicTimer) return;
-    stopMusicLoop();
-    activeTrack = nextTrack;
-    fallbackStep = 0;
-    const ms = nextTrack === "timed" ? 195 : 410;
-    runFallbackWebAudioStep(nextTrack);
-    fallbackMusicTimer = global.setInterval(() => runFallbackWebAudioStep(nextTrack), ms);
-  }
-
-  function stopMusic() {
-    desiredTrack = null;
-    stopMusicLoop();
   }
 
   function playClick() {
@@ -354,14 +420,15 @@
   function setMuted(value) {
     muted = Boolean(value);
     saveMutePreference(muted);
+    const ctx = getAudioContext();
     if (muted) {
-      stopMusicLoop();
+      fadeOutActiveSource(ctx);
     } else {
-      const ctx = getAudioContext();
       if (ctx && ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      if (desiredTrack) {
+        ctx.resume().then(() => {
+          if (!muted && desiredTrack) startMusic(desiredTrack, true);
+        }).catch(() => {});
+      } else if (desiredTrack) {
         startMusic(desiredTrack, true);
       }
     }
@@ -375,22 +442,15 @@
   function unlockOnGesture() {
     if (muted) return;
     const ctx = getAudioContext();
-    if (ctx && ctx.state === "suspended") {
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
       ctx.resume().then(() => {
-        if (!muted && desiredTrack && !trackAudioEls[desiredTrack]) {
-          startMusic(desiredTrack, true);
+        if (!muted && desiredTrack) {
+          startMusic(desiredTrack, !activeSourceNode);
         }
       }).catch(() => {});
-    }
-
-    if (desiredTrack) {
-      const el = createAudioElementForTrack(desiredTrack);
-      if (el && el.paused) {
-        const p = el.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      } else if (!el && fallbackMusicTimer === null) {
-        startMusic(desiredTrack, true);
-      }
+    } else if (desiredTrack && (!activeSourceNode || currentPlayingTrack !== desiredTrack)) {
+      startMusic(desiredTrack, true);
     }
   }
 
@@ -406,8 +466,7 @@
     toggleMuted,
     startMusic,
     stopMusic,
-    buildSoothingTrackBuffer,
-    buildTimedTrackBuffer,
+    getRawTrackSamples,
     playTick,
     playClick,
     playSuccess,
