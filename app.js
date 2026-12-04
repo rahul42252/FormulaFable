@@ -376,14 +376,16 @@ function isWorldUnlocked(worldIndex) {
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
   return Boolean(
-    prevWorld && getWorldCoreCompletedCount(prevWorld) >= getWorldCoreLevels(prevWorld).length
+    prevWorld && getWorldCompletedCount(prevWorld) >= prevWorld.levels.length
   );
 }
 
 function unlockNextWorldIfEligible(world, level) {
-  const coreDone = getWorldCoreCompletedCount(world) >= getWorldCoreLevels(world).length;
-  const isFifthOrBonus = Boolean(level && (level.levelNumber >= 5 || level.isBonus));
-  if ((coreDone || isFifthOrBonus) && currentWorldIndex + 1 < WORLDS.length) {
+  const allDone = getWorldCompletedCount(world) >= world.levels.length;
+  const isBonusOrLast = Boolean(
+    level && (level.isBonus || currentLevelIndex === world.levels.length - 1)
+  );
+  if ((allDone || isBonusOrLast) && currentWorldIndex + 1 < WORLDS.length) {
     gameState.highestUnlockedWorldIndex = Math.max(
       gameState.highestUnlockedWorldIndex,
       currentWorldIndex + 1
@@ -684,7 +686,7 @@ function renderWorldMap() {
     card.className = "world-card";
     card.setAttribute("role", "listitem");
     if (!unlocked) card.classList.add("world-card--locked");
-    if (isCoreCompleted) card.classList.add("world-card--completed");
+    if (isCompleted) card.classList.add("world-card--completed");
 
     const header = document.createElement("div");
     header.className = "world-card__header";
@@ -700,10 +702,10 @@ function renderWorldMap() {
       statusEl.textContent = "Locked";
     } else if (isCompleted) {
       statusEl.classList.add("world-status--completed");
-      statusEl.textContent = "Mastered";
+      statusEl.textContent = "Completed";
     } else if (isCoreCompleted) {
-      statusEl.classList.add("world-status--completed");
-      statusEl.textContent = "Core Complete";
+      statusEl.classList.add("world-status--unlocked");
+      statusEl.textContent = "Bonus Next";
     } else {
       statusEl.classList.add("world-status--unlocked");
       statusEl.textContent = "Unlocked";
@@ -756,7 +758,7 @@ function renderWorldMap() {
     if (!unlocked) {
       const lockNote = document.createElement("p");
       lockNote.className = "world-lock-note";
-      lockNote.textContent = `Complete World ${world.worldNumber - 1} core levels to unlock`;
+      lockNote.textContent = `Complete World ${world.worldNumber - 1} to unlock`;
       card.appendChild(lockNote);
     }
 
@@ -1127,8 +1129,6 @@ function showAdvanceButtons() {
   }
 
   const world = getCurrentWorld();
-  const level = getCurrentLevel();
-  const coreTotal = getWorldCoreLevels(world).length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
   const nextLvl = !isLastLevel ? world.levels[currentLevelIndex + 1] : null;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
@@ -1137,16 +1137,8 @@ function showAdvanceButtons() {
   if (!isLastLevel) {
     nextLevelBtn.textContent = nextLvl && nextLvl.isBonus ? "Next: Bonus (Fix Error)" : "Next Level";
     nextLevelBtn.hidden = false;
-
-    const atCoreEnd = level && level.levelNumber === coreTotal;
-    if (atCoreEnd && hasNextWorld && isWorldUnlocked(currentWorldIndex + 1)) {
-      nextWorldBtn.textContent = `Continue to World ${WORLDS[currentWorldIndex + 1].worldNumber}`;
-      nextWorldBtn.hidden = false;
-      backToMapBtn.hidden = false;
-    } else {
-      nextWorldBtn.hidden = true;
-      backToMapBtn.hidden = !atCoreEnd;
-    }
+    nextWorldBtn.hidden = true;
+    backToMapBtn.hidden = true;
   } else {
     nextLevelBtn.hidden = true;
     nextLevelBtn.textContent = "Next Level";
@@ -1233,19 +1225,16 @@ function openCelebration(world, newlyUnlockedBadges) {
 
   const worldScore = getWorldScore(world);
   const maxWorldScore = world.levels.length * BASE_LEVEL_POINTS;
-  const coreTotal = getWorldCoreLevels(world).length;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
-  const allWorldsCoreDone = WORLDS.every(
-    (w) => getWorldCoreCompletedCount(w) >= getWorldCoreLevels(w).length
+  const allWorldsDone = WORLDS.every(
+    (w) => getWorldCompletedCount(w) >= w.levels.length
   );
 
-  celebrationPill.textContent = isWorldBonusCompleted(world)
-    ? `World ${world.worldNumber} Mastered`
-    : `World ${world.worldNumber} Complete`;
+  celebrationPill.textContent = `World ${world.worldNumber} Complete`;
   celebrationTitle.textContent = `${world.title} Mastered!`;
   celebrationSubtitle.textContent = hasNextWorld
-    ? `You completed all ${coreTotal} core levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}. Try the Fix the Error bonus level or continue!`
-    : allWorldsCoreDone
+    ? `You completed all ${world.levels.length} levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}.`
+    : allWorldsDone
       ? `Incredible work! You completed all ${WORLDS.length} worlds of Formula Quest with ${getTotalScore()} total points.`
       : `You completed World ${world.worldNumber}: ${world.title} with ${worldScore} points!`;
 
@@ -2513,8 +2502,8 @@ showSolutionBtn.addEventListener("click", () => {
   }
 
   const world = getCurrentWorld();
-  const coreTotal = getWorldCoreLevels(world).length;
-  const wasCoreAlreadyComplete = getWorldCoreCompletedCount(world) >= coreTotal;
+  const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
+  const isLastLevel = currentLevelIndex === world.levels.length - 1;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   gameState.currentStreak = 0;
@@ -2527,14 +2516,18 @@ showSolutionBtn.addEventListener("click", () => {
   renderLevelDots();
   updateAssistControls();
 
-  const isCoreNowComplete = getWorldCoreCompletedCount(world) >= coreTotal;
+  const isWorldNowComplete = getWorldCompletedCount(world) >= world.levels.length;
+  const allWorldsDone = WORLDS.every(
+    (w) => getWorldCompletedCount(w) >= w.levels.length
+  );
+
   let detail = "0 pts awarded for this level. Streak reset to 0.";
-  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+  if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     detail = hasNextWorld
       ? `0 pts awarded. World ${world.worldNumber + 1} is now unlocked!`
-      : `0 pts awarded. All ${WORLDS.length} Worlds complete! Total score: ${getTotalScore()} pts.`;
-  } else if (level.isBonus) {
-    detail = "0 pts awarded for this bonus level. Streak reset to 0.";
+      : allWorldsDone
+        ? `0 pts awarded. All ${WORLDS.length} Worlds complete! Total score: ${getTotalScore()} pts.`
+        : `0 pts awarded. World ${world.worldNumber} complete!`;
   }
 
   setFeedback(`Solution: ${solutionDisplay}`, "info", detail);
@@ -2542,7 +2535,7 @@ showSolutionBtn.addEventListener("click", () => {
   showExplanation(level.explanation);
   showAdvanceButtons();
 
-  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+  if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     openCelebration(world, newlyUnlockedBadges);
   }
 });
@@ -2632,10 +2625,10 @@ function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") 
 
 function completeCampaignLevel(level, detailPrefix) {
   const world = getCurrentWorld();
-  const coreTotal = getWorldCoreLevels(world).length;
   const earnedPoints = getPotentialPoints();
   const key = levelKey(world.worldNumber, level.levelNumber);
-  const wasCoreAlreadyComplete = getWorldCoreCompletedCount(world) >= coreTotal;
+  const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
+  const isLastLevel = currentLevelIndex === world.levels.length - 1;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   gameState.currentStreak += 1;
@@ -2653,20 +2646,18 @@ function completeCampaignLevel(level, detailPrefix) {
   renderLevelDots();
   updateAssistControls();
 
-  const isCoreNowComplete = getWorldCoreCompletedCount(world) >= coreTotal;
-  const allWorldsCoreComplete = WORLDS.every(
-    (w) => getWorldCoreCompletedCount(w) >= getWorldCoreLevels(w).length
+  const isWorldNowComplete = getWorldCompletedCount(world) >= world.levels.length;
+  const allWorldsComplete = WORLDS.every(
+    (w) => getWorldCompletedCount(w) >= w.levels.length
   );
 
   let detail = `${detailPrefix} (+${earnedPoints} pts).`;
-  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+  if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     detail = hasNextWorld
       ? `${detail} World ${world.worldNumber + 1} is now unlocked!`
-      : allWorldsCoreComplete
+      : allWorldsComplete
         ? `${detail} All ${WORLDS.length} Worlds complete — Final score: ${getTotalScore()} pts!`
         : `${detail} World ${world.worldNumber} complete!`;
-  } else if (level.isBonus) {
-    detail = `${detail} Bonus Bug-Buster solved!`;
   }
 
   setFeedback("Correct!", "success", detail);
@@ -2674,7 +2665,7 @@ function completeCampaignLevel(level, detailPrefix) {
   showExplanation(level.explanation);
   showAdvanceButtons();
 
-  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+  if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     openCelebration(world, newlyUnlockedBadges);
   } else {
     playSound("playSuccess");
