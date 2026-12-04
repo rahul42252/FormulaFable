@@ -391,29 +391,40 @@
 
   async function fetchTopScores(filter = "all") {
     if (!isConfigured()) return null;
+    const user = getCurrentUser();
+    if (filter === "mine" && (!user || !user.id)) {
+      return [];
+    }
     try {
-      let url = `${baseUrl()}/rest/v1/leaderboard?select=id,player_id,name,mode,score,time_sec,streak,created_at&order=score.desc,time_sec.asc.nullslast&limit=25`;
+      let url = `${baseUrl()}/rest/v1/leaderboard?select=id,player_id,name,mode,score,time_sec,streak,created_at&order=score.desc,time_sec.asc.nullslast&limit=50`;
       if (filter === "timed") {
         url += `&mode=eq.${encodeURIComponent("Timed Mode")}`;
       } else if (filter === "campaign") {
         url += `&mode=eq.${encodeURIComponent("Campaign")}`;
       } else if (filter === "mine") {
-        url += `&player_id=eq.${encodeURIComponent(getPlayerId())}`;
+        url += `&player_id=eq.${encodeURIComponent(user.id)}`;
       }
       const res = await fetch(url, { headers: headers() });
       if (!res.ok) return null;
       const rows = await res.json();
-      const myId = getPlayerId();
+      const myId = user && user.id ? user.id : null;
       return Array.isArray(rows)
-        ? rows.map((r) => ({
-            id: r.id,
-            name: r.name || "Excel Explorer",
-            mode: r.mode || "Campaign",
-            score: Number(r.score) || 0,
-            timeSec: typeof r.time_sec === "number" ? r.time_sec : null,
-            streak: Number(r.streak) || 0,
-            isUser: r.player_id === myId,
-          }))
+        ? rows
+            .filter((r) => {
+              const pid = String(r && r.player_id ? r.player_id : "");
+              const rid = String(r && r.id ? r.id : "");
+              return Boolean(pid) && !pid.startsWith("fq-") && !rid.startsWith("fq-");
+            })
+            .slice(0, 25)
+            .map((r) => ({
+              id: r.id,
+              name: r.name || "Excel Explorer",
+              mode: r.mode || "Campaign",
+              score: Number(r.score) || 0,
+              timeSec: typeof r.time_sec === "number" ? r.time_sec : null,
+              streak: Number(r.streak) || 0,
+              isUser: Boolean(myId && r.player_id === myId),
+            }))
         : null;
     } catch {
       return null;
@@ -421,9 +432,10 @@
   }
 
   async function submitScore(entry) {
-    if (!isConfigured()) return false;
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id) return false;
     try {
-      const playerId = getPlayerId();
+      const playerId = user.id;
       const isCampaign = entry.mode === "Campaign";
       const rowId = isCampaign
         ? `${playerId}-campaign`

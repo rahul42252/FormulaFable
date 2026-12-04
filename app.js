@@ -210,6 +210,7 @@ const dailyHomeBtn = document.getElementById("daily-home-btn");
 const leaderboardScreen = document.getElementById("leaderboard-screen");
 const leaderboardBody = document.getElementById("leaderboard-body");
 const playerNameInput = document.getElementById("player-name-input");
+const playerNameWrap = playerNameInput ? playerNameInput.closest(".leaderboard-name-wrap") : null;
 const lbTimedBtn = document.getElementById("lb-timed-btn");
 const lbMapBtn = document.getElementById("lb-map-btn");
 const lbHomeBtn = document.getElementById("lb-home-btn");
@@ -3123,7 +3124,8 @@ function finishTimedQuestion(isSolution, displayResult) {
   updateAssistControls();
 
   const isSprintOver = timedRun.round + 1 >= timedRun.totalRounds;
-  if (isSprintOver && Extras) {
+  const loggedInForLeaderboard = isPlayerLoggedIn();
+  if (isSprintOver && loggedInForLeaderboard && Extras) {
     const entry = {
       name: playerProfile.playerName,
       score: timedRun.totalScore,
@@ -3140,7 +3142,9 @@ function finishTimedQuestion(isSolution, displayResult) {
     ? `0 pts awarded (${elapsedSec.toFixed(1)}s).`
     : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} base + ${speedBonus} speed = +${earned} pts).`;
   const summaryNote = isSprintOver
-    ? `${baseNote} Sprint Complete! Total: ${timedRun.totalScore} pts in ${timedRun.totalTimeSec.toFixed(1)}s — saved to Leaderboard!`
+    ? loggedInForLeaderboard
+      ? `${baseNote} Sprint Complete! Total: ${timedRun.totalScore} pts in ${timedRun.totalTimeSec.toFixed(1)}s — saved to Leaderboard!`
+      : `${baseNote} Sprint Complete! Total: ${timedRun.totalScore} pts in ${timedRun.totalTimeSec.toFixed(1)}s — log in to save to Leaderboard.`
     : baseNote;
 
   if (isSolution) {
@@ -3156,8 +3160,20 @@ function finishTimedQuestion(isSolution, displayResult) {
   showAdvanceButtons();
 }
 
-function renderLeaderboardRows(rows) {
+function renderLeaderboardRows(rows, emptyMessage) {
   leaderboardBody.innerHTML = "";
+  if (!rows || rows.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.textContent = emptyMessage || "No signed-in player scores yet.";
+    td.style.textAlign = "center";
+    td.style.padding = "24px 12px";
+    td.style.color = "var(--text-muted)";
+    tr.appendChild(td);
+    leaderboardBody.appendChild(tr);
+    return;
+  }
   rows.forEach((entry, idx) => {
     const tr = document.createElement("tr");
     if (entry.isUser) tr.className = "lb-row--you";
@@ -3193,27 +3209,61 @@ function renderLeaderboardRows(rows) {
 
 function renderLeaderboardTable() {
   if (!leaderboardBody || !Extras) return;
+  const loggedIn = isPlayerLoggedIn();
+  if (playerNameWrap) playerNameWrap.hidden = !loggedIn;
+
+  if (!loggedIn) {
+    if (leaderboardFilter === "mine") {
+      renderLeaderboardRows([], "Log in or register to save and view your scores on the leaderboard.");
+      return;
+    }
+    if (!CloudLB || !CloudLB.isConfigured()) {
+      renderLeaderboardRows([], "Log in or register to view live player scores.");
+      return;
+    }
+    renderLeaderboardRows([], "Loading leaderboard...");
+    const activeFilter = leaderboardFilter;
+    CloudLB.fetchTopScores(activeFilter).then((cloudRows) => {
+      if (leaderboardFilter !== activeFilter) return;
+      if (Array.isArray(cloudRows)) {
+        renderLeaderboardRows(cloudRows, "No signed-in player scores yet.");
+      } else {
+        renderLeaderboardRows([], "Unable to load live leaderboard right now.");
+      }
+    });
+    return;
+  }
+
   const localRows = Extras.getCombinedLeaderboard(
     leaderboardFilter,
     playerProfile.playerName,
     getTotalScore(),
     gameState.bestStreak
   );
-  renderLeaderboardRows(localRows);
 
   if (CloudLB && CloudLB.isConfigured()) {
     const activeFilter = leaderboardFilter;
+    renderLeaderboardRows(localRows);
     CloudLB.fetchTopScores(activeFilter).then((cloudRows) => {
-      if (cloudRows && cloudRows.length > 0 && leaderboardFilter === activeFilter) {
-        renderLeaderboardRows(cloudRows);
+      if (leaderboardFilter !== activeFilter) return;
+      if (Array.isArray(cloudRows)) {
+        renderLeaderboardRows(
+          cloudRows,
+          activeFilter === "mine"
+            ? "You have no saved leaderboard scores yet. Play Campaign or Timed Mode to submit!"
+            : "No signed-in player scores yet."
+        );
       }
     });
+  } else {
+    renderLeaderboardRows(localRows);
   }
 }
 
 function openLeaderboardScreen(defaultFilter = leaderboardFilter) {
   closeCelebration();
   leaderboardFilter = defaultFilter;
+  if (playerNameWrap) playerNameWrap.hidden = !isPlayerLoggedIn();
   if (playerNameInput) playerNameInput.value = playerProfile.playerName;
   leaderboardTabs.forEach((btn) => {
     const active = btn.dataset.lbFilter === leaderboardFilter;
@@ -4090,7 +4140,7 @@ function completeCampaignLevel(level, detailPrefix) {
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
-  if (CloudLB && CloudLB.isConfigured()) {
+  if (isPlayerLoggedIn() && CloudLB && CloudLB.isConfigured()) {
     CloudLB.submitScore({
       name: playerProfile.playerName,
       mode: "Campaign",
@@ -4336,6 +4386,9 @@ function initPlayerAuthUI() {
     authUserNames.forEach((el) => {
       el.textContent = user ? `👤 ${displayName}` : "";
     });
+    if (playerNameWrap) {
+      playerNameWrap.hidden = !user;
+    }
   }
 
   function setAuthMode(mode) {
@@ -4649,6 +4702,7 @@ function initPlayerAuthUI() {
       window.localStorage.removeItem(LEGACY_STORAGE_KEY);
       window.localStorage.removeItem("formula_quest_daily_v1");
       window.localStorage.removeItem("formula_quest_profile_v1");
+      window.localStorage.removeItem("formula_quest_leaderboard_v1");
     } catch {
       // Ignore storage errors
     }
