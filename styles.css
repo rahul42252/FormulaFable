@@ -1951,6 +1951,51 @@ body {
   justify-content: center;
 }
 
+/* How to Play Feedback Line & Persistent Floating Feedback Button */
+.guide-feedback-note {
+  margin: 16px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.guide-feedback-link {
+  color: var(--excel-green);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guide-feedback-link:hover {
+  color: var(--excel-green-dark);
+}
+
+.feedback-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.feedback-fab:hover {
+  border-color: var(--excel-green);
+  background: var(--excel-green-light);
+  color: var(--excel-green-dark);
+  transform: translateY(-1px);
+}
+
 @media (max-width: 640px) {
   .choice-grid,
   .pivot-zones,
@@ -1961,5 +2006,12 @@ body {
 
   .celebration-actions--row .btn {
     width: 100%;
+  }
+
+  .feedback-fab {
+    right: 12px;
+    bottom: 12px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
   }
 }

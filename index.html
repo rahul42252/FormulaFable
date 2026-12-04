@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Quest</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- Start Screen -->
@@ -134,6 +134,16 @@
         <button id="guide-start-btn" class="btn btn--primary btn--lg" type="button">
           Open World Map
         </button>
+        <p class="guide-feedback-note">
+          Found a bug or have an idea?
+          <a
+            id="guide-feedback-link"
+            class="guide-feedback-link"
+            href="https://forms.gle/e9k3Tpp6qdzx6zwF9"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Tell us here</a>
+        </p>
       </div>
     </main>
   </div>
@@ -652,6 +662,19 @@
       </div>
     </div>
   </div>
+
+  <!-- Persistent Feedback / Report a Bug Button -->
+  <a
+    id="feedback-fab"
+    class="feedback-fab"
+    href="https://forms.gle/e9k3Tpp6qdzx6zwF9"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Feedback / Report a Bug"
+  >
+    <span aria-hidden="true">💬</span>
+    <span>Feedback / Report a Bug</span>
+  </a>
 
   <script src="vendor/hyperformula.full.min.js"></script>
   <script src="levels.js?v=4"></script>
