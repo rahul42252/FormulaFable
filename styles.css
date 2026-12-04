@@ -1504,3 +1504,251 @@ body {
     padding: 26px 18px 20px;
   }
 }
+
+/* Bonus Level Pill & Dot */
+.task-pill--bonus {
+  background: #fff3d6;
+  color: #8a5a00;
+  border: 1px solid #ecc96b;
+}
+
+.level-dot {
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.level-dot--bonus {
+  border-radius: 3px;
+  width: 11px;
+  height: 11px;
+}
+
+/* Conditional Formatting Cell Highlights */
+.spreadsheet td.cell--cf-green {
+  background: #d7f2e2 !important;
+  color: #0c5e31;
+  font-weight: 700;
+}
+
+.spreadsheet td.cell--cf-red {
+  background: #fde2e1 !important;
+  color: #9e1c1c;
+  font-weight: 700;
+}
+
+.spreadsheet td.cell--cf-amber {
+  background: #fff3cc !important;
+  color: #7c540b;
+  font-weight: 700;
+}
+
+/* Interactive Non-Formula Challenge Stage */
+.interactive-stage {
+  padding: 16px;
+  background: #f8fbf9;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.interactive-stage__prompt {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.choice-card:hover {
+  border-color: var(--excel-green);
+  background: #f5fbf7;
+}
+
+.choice-card--selected {
+  border-color: var(--excel-green);
+  background: var(--excel-green-light);
+  box-shadow: 0 0 0 3px var(--excel-green-tint);
+}
+
+.choice-card__icon {
+  font-size: 1.35rem;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.choice-card__label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 3px;
+}
+
+.choice-card__detail {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Drag-and-Drop / Tap-to-Place Pivot Builder */
+.pivot-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pivot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 124, 65, 0.35);
+  background: var(--bg-surface);
+  color: var(--excel-green-dark);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: grab;
+  user-select: none;
+}
+
+.pivot-chip--active {
+  background: var(--excel-green);
+  color: #ffffff;
+  border-color: var(--excel-green);
+}
+
+.pivot-zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pivot-zone {
+  min-height: 82px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px dashed var(--border-strong);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pivot-zone--over,
+.pivot-zone:hover {
+  border-color: var(--excel-green);
+  background: #f4fbf7;
+}
+
+.pivot-zone__title {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.pivot-zone__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pivot-placed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--excel-green-light);
+  color: var(--excel-green-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid rgba(16, 124, 65, 0.25);
+  cursor: pointer;
+}
+
+.pivot-preview {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Rule Configurator (Conditional Formatting & Data Validation) */
+.rule-builder__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rule-builder__grid--two {
+  grid-template-columns: 1fr 2fr;
+}
+
+.rule-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rule-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.world-bonus-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #8a5a00;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .choice-grid,
+  .pivot-zones,
+  .rule-builder__grid,
+  .rule-builder__grid--two {
+    grid-template-columns: 1fr;
+  }
+}

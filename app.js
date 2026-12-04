@@ -44,6 +44,42 @@ const BADGES = [
     description: "Complete World 4: Business Analytics.",
   },
   {
+    id: "data-cleaner",
+    name: "Data Cleaner",
+    icon: "🧹",
+    description: "Complete World 5: Data Cleaning.",
+  },
+  {
+    id: "time-lord",
+    name: "Time Lord",
+    icon: "⏱️",
+    description: "Complete World 6: Dates & Time.",
+  },
+  {
+    id: "analysis-architect",
+    name: "Analysis Architect",
+    icon: "📊",
+    description: "Complete World 7: Analysis Tools.",
+  },
+  {
+    id: "excel-grandmaster",
+    name: "Excel Grandmaster",
+    icon: "👑",
+    description: "Complete World 8: Advanced Formulas.",
+  },
+  {
+    id: "bug-buster",
+    name: "Bug Buster",
+    icon: "🛠️",
+    description: "Solve 3 Fix-the-Error bonus levels.",
+  },
+  {
+    id: "error-zero",
+    name: "Error Zero",
+    icon: "🛡️",
+    description: "Solve all 8 Fix-the-Error bonus levels.",
+  },
+  {
     id: "streak-3",
     name: "Hot Streak",
     icon: "🔥",
@@ -105,6 +141,7 @@ const totalScoreEl = document.getElementById("total-score");
 
 const gridBody = document.getElementById("grid-body");
 const spreadsheetGrid = document.getElementById("spreadsheet-grid");
+const interactiveStage = document.getElementById("interactive-stage");
 const formulaForm = document.getElementById("formula-form");
 const formulaInput = document.getElementById("formula-input");
 const submitBtn = document.getElementById("submit-btn");
@@ -171,6 +208,7 @@ let levelFinished = false;
 let lockedCells = new Set();
 let selectedCell = { colIndex: 0, rowIndex: 0 };
 let lastWrongSubmission = null;
+let interactiveState = null;
 let confettiAnimId = null;
 
 const gameState = loadState();
@@ -314,16 +352,38 @@ function getWorldScore(world) {
   }, 0);
 }
 
+function getWorldCoreLevels(world) {
+  return world.levels.filter((lvl) => !lvl.isBonus);
+}
+
+function getWorldCoreCompletedCount(world) {
+  return getWorldCoreLevels(world).filter((lvl) =>
+    gameState.levelScores.has(levelKey(world.worldNumber, lvl.levelNumber))
+  ).length;
+}
+
+function isWorldBonusCompleted(world) {
+  const bonus = world.levels.find((lvl) => lvl.isBonus);
+  return Boolean(bonus && gameState.levelScores.has(levelKey(world.worldNumber, bonus.levelNumber)));
+}
+
+function getCompletedBonusCount() {
+  return WORLDS.filter((w) => isWorldBonusCompleted(w)).length;
+}
+
 function isWorldUnlocked(worldIndex) {
   if (worldIndex <= 0) return true;
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
-  return Boolean(prevWorld && getWorldCompletedCount(prevWorld) >= prevWorld.levels.length);
+  return Boolean(
+    prevWorld && getWorldCoreCompletedCount(prevWorld) >= getWorldCoreLevels(prevWorld).length
+  );
 }
 
-function unlockNextWorldIfEligible(world, isLastLevel) {
-  const worldDone = isLastLevel || getWorldCompletedCount(world) >= world.levels.length;
-  if (worldDone && currentWorldIndex + 1 < WORLDS.length) {
+function unlockNextWorldIfEligible(world, level) {
+  const coreDone = getWorldCoreCompletedCount(world) >= getWorldCoreLevels(world).length;
+  const isFifthOrBonus = Boolean(level && (level.levelNumber >= 5 || level.isBonus));
+  if ((coreDone || isFifthOrBonus) && currentWorldIndex + 1 < WORLDS.length) {
     gameState.highestUnlockedWorldIndex = Math.max(
       gameState.highestUnlockedWorldIndex,
       currentWorldIndex + 1
@@ -370,13 +430,19 @@ function evaluateBadges() {
     "if-master",
     "lookup-legend",
     "analytics-ace",
+    "data-cleaner",
+    "time-lord",
+    "analysis-architect",
+    "excel-grandmaster",
   ];
   WORLDS.forEach((world, idx) => {
-    if (getWorldCompletedCount(world) >= world.levels.length && worldBadgeIds[idx]) {
+    if (getWorldCoreCompletedCount(world) >= getWorldCoreLevels(world).length && worldBadgeIds[idx]) {
       grant(worldBadgeIds[idx]);
     }
   });
 
+  if (getCompletedBonusCount() >= 3) grant("bug-buster");
+  if (WORLDS.length > 0 && getCompletedBonusCount() >= WORLDS.length) grant("error-zero");
   if (gameState.bestStreak >= 3) grant("streak-3");
   if (gameState.bestStreak >= 5) grant("streak-5");
   if (gameState.noAssistLevels.size >= 5) grant("purist");
@@ -432,9 +498,17 @@ function createInitialSheetMatrix(level) {
 function buildHFInstance(level) {
   const instance = HF.buildFromArray(createInitialSheetMatrix(level), {
     licenseKey: "gpl-v3",
+    dateFormats: ["YYYY-MM-DD", "MM/DD/YYYY", "DD/MM/YYYY"],
+    timeFormats: ["hh:mm", "hh:mm:ss"],
   });
   instance.addNamedExpression("FALSE", "=FALSE()");
   instance.addNamedExpression("TRUE", "=TRUE()");
+  if (level && level.initialFormula && level.targetCell) {
+    const t = parseCellId(level.targetCell);
+    instance.setCellContents({ sheet: 0, row: t.rowIndex, col: t.colIndex }, [
+      [level.initialFormula],
+    ]);
+  }
   return instance;
 }
 
@@ -598,7 +672,11 @@ function renderWorldMap() {
     const unlocked = isWorldUnlocked(worldIndex);
     const completedCount = getWorldCompletedCount(world);
     const totalInWorld = world.levels.length;
+    const coreLevels = getWorldCoreLevels(world);
+    const coreCompletedCount = getWorldCoreCompletedCount(world);
+    const isCoreCompleted = coreCompletedCount >= coreLevels.length;
     const isCompleted = completedCount >= totalInWorld;
+    const bonusDone = isWorldBonusCompleted(world);
     const worldScore = getWorldScore(world);
     const worldPct = Math.round((completedCount / totalInWorld) * 100);
 
@@ -606,7 +684,7 @@ function renderWorldMap() {
     card.className = "world-card";
     card.setAttribute("role", "listitem");
     if (!unlocked) card.classList.add("world-card--locked");
-    if (isCompleted) card.classList.add("world-card--completed");
+    if (isCoreCompleted) card.classList.add("world-card--completed");
 
     const header = document.createElement("div");
     header.className = "world-card__header";
@@ -622,7 +700,10 @@ function renderWorldMap() {
       statusEl.textContent = "Locked";
     } else if (isCompleted) {
       statusEl.classList.add("world-status--completed");
-      statusEl.textContent = "Completed";
+      statusEl.textContent = "Mastered";
+    } else if (isCoreCompleted) {
+      statusEl.classList.add("world-status--completed");
+      statusEl.textContent = "Core Complete";
     } else {
       statusEl.classList.add("world-status--unlocked");
       statusEl.textContent = "Unlocked";
@@ -646,13 +727,17 @@ function renderWorldMap() {
       tag.textContent = topic;
       topicsEl.appendChild(tag);
     });
+    const bonusTag = document.createElement("span");
+    bonusTag.className = "world-bonus-tag";
+    bonusTag.textContent = bonusDone ? "★ Bonus Fixed" : "★ Bonus: Fix Error";
+    topicsEl.appendChild(bonusTag);
 
     const statsEl = document.createElement("div");
     statsEl.className = "world-card__stats";
 
     const progressRow = document.createElement("div");
     progressRow.className = "world-card__stat-row";
-    progressRow.innerHTML = `<span>Levels</span><strong>${completedCount} / ${totalInWorld}</strong>`;
+    progressRow.innerHTML = `<span>Levels (incl. Bonus)</span><strong>${completedCount} / ${totalInWorld}</strong>`;
 
     const scoreRow = document.createElement("div");
     scoreRow.className = "world-card__stat-row";
@@ -671,7 +756,7 @@ function renderWorldMap() {
     if (!unlocked) {
       const lockNote = document.createElement("p");
       lockNote.className = "world-lock-note";
-      lockNote.textContent = `Complete World ${world.worldNumber - 1} to unlock`;
+      lockNote.textContent = `Complete World ${world.worldNumber - 1} core levels to unlock`;
       card.appendChild(lockNote);
     }
 
@@ -686,10 +771,13 @@ function renderWorldMap() {
         (lvl) => !gameState.levelScores.has(levelKey(world.worldNumber, lvl.levelNumber))
       );
       const startIndex = firstIncompleteIdx === -1 ? 0 : firstIncompleteIdx;
+      const startLevel = world.levels[startIndex];
       actionBtn.textContent = isCompleted
         ? "Replay World"
         : completedCount > 0
-          ? `Continue (Level ${startIndex + 1})`
+          ? startLevel && startLevel.isBonus
+            ? "Play Bonus: Fix Error"
+            : `Continue (Level ${startIndex + 1})`
           : `Start World ${world.worldNumber}`;
       actionBtn.addEventListener("click", () => {
         playSound("playClick");
@@ -715,14 +803,28 @@ function renderLevelDots() {
   const world = getCurrentWorld();
   levelDots.innerHTML = "";
   world.levels.forEach((lvl, idx) => {
-    const dot = document.createElement("span");
+    const dot = document.createElement("button");
+    dot.type = "button";
     dot.className = "level-dot";
+    if (lvl.isBonus) {
+      dot.classList.add("level-dot--bonus");
+      dot.title = `Bonus: ${lvl.title}`;
+      dot.setAttribute("aria-label", `Bonus Level: ${lvl.title}`);
+    } else {
+      dot.title = `Level ${lvl.levelNumber}: ${lvl.title}`;
+      dot.setAttribute("aria-label", `Level ${lvl.levelNumber}: ${lvl.title}`);
+    }
     if (gameState.levelScores.has(levelKey(world.worldNumber, lvl.levelNumber))) {
       dot.classList.add("level-dot--done");
     }
     if (idx === currentLevelIndex) {
       dot.classList.add("level-dot--current");
     }
+    dot.addEventListener("click", () => {
+      if (idx === currentLevelIndex) return;
+      playSound("playClick");
+      loadLevel(currentWorldIndex, idx, !lvl.interaction, true);
+    });
     levelDots.appendChild(dot);
   });
 }
@@ -842,6 +944,23 @@ function renderHints() {
   }
 }
 
+function isIsoDateString(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function isTimeString(value) {
+  return typeof value === "string" && /^\d{2}:\d{2}$/.test(value);
+}
+
+function excelSerialToISODate(serial) {
+  const epochUtc = Date.UTC(1899, 11, 30);
+  const dt = new Date(epochUtc + Math.round(serial) * 86400000);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function getCellRawInput(colIndex, rowIndex) {
   if (!hfInstance) return "";
   const address = { sheet: 0, row: rowIndex, col: colIndex };
@@ -849,13 +968,23 @@ function getCellRawInput(colIndex, rowIndex) {
   if (formula !== undefined && formula !== null) {
     return formula;
   }
+  const level = getCurrentLevel();
+  const cellId = getCellId(colIndex, rowIndex);
+  if (level && level.cells && (isIsoDateString(level.cells[cellId]) || isTimeString(level.cells[cellId]))) {
+    return level.cells[cellId];
+  }
   const value = hfInstance.getCellValue(address);
+  if (level && level.isDateCellTarget && cellId === level.targetCell && typeof value === "number") {
+    return excelSerialToISODate(value);
+  }
   return formatCellValue(value);
 }
 
 function renderAllCells() {
   if (!hfInstance) return;
   const level = getCurrentLevel();
+  const cfHighlights =
+    interactiveState && interactiveState.cfHighlights ? interactiveState.cfHighlights : null;
 
   for (let r = 0; r < ROW_COUNT; r += 1) {
     for (let c = 0; c < COLUMNS.length; c += 1) {
@@ -864,16 +993,37 @@ function renderAllCells() {
       if (!cellEl) continue;
 
       const value = hfInstance.getCellValue({ sheet: 0, row: r, col: c });
-      const formatted = formatCellValue(value);
+      const isSeeded = lockedCells.has(cellId);
+      let formatted = formatCellValue(value);
+
+      if (
+        isSeeded &&
+        level &&
+        level.cells &&
+        (isIsoDateString(level.cells[cellId]) || isTimeString(level.cells[cellId]))
+      ) {
+        formatted = level.cells[cellId];
+      } else if (
+        level &&
+        level.isDateCellTarget &&
+        cellId === level.targetCell &&
+        typeof value === "number"
+      ) {
+        formatted = excelSerialToISODate(value);
+      }
+
       cellEl.textContent = formatted;
       cellEl.title = formatted;
 
-      const isSeeded = lockedCells.has(cellId);
+      const cfColor = cfHighlights ? cfHighlights.get(cellId) : null;
       cellEl.classList.toggle("cell--seeded", isSeeded);
       cellEl.classList.toggle("cell--header-row", isSeeded && r === 0);
       cellEl.classList.toggle("cell--target", Boolean(level && cellId === level.targetCell));
       cellEl.classList.toggle("cell--number", typeof value === "number");
       cellEl.classList.toggle("cell--error", isErrorValue(value));
+      cellEl.classList.toggle("cell--cf-green", cfColor === "green");
+      cellEl.classList.toggle("cell--cf-red", cfColor === "red");
+      cellEl.classList.toggle("cell--cf-amber", cfColor === "amber");
     }
   }
 }
@@ -905,7 +1055,8 @@ function selectCell(colIndex, rowIndex, focusInput = false) {
   activeCellRef.textContent = cellId;
   panelCellRef.textContent = cellId;
   formulaInput.value = getCellRawInput(clampedCol, clampedRow);
-  formulaInput.readOnly = lockedCells.has(cellId) || !getCurrentLevel();
+  const level = getCurrentLevel();
+  formulaInput.readOnly = Boolean(level && level.interaction) || lockedCells.has(cellId) || !level;
 
   if (focusInput && !formulaInput.readOnly) {
     formulaInput.focus();
@@ -976,16 +1127,29 @@ function showAdvanceButtons() {
   }
 
   const world = getCurrentWorld();
+  const level = getCurrentLevel();
+  const coreTotal = getWorldCoreLevels(world).length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
+  const nextLvl = !isLastLevel ? world.levels[currentLevelIndex + 1] : null;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   practiceAnotherBtn.hidden = true;
   if (!isLastLevel) {
+    nextLevelBtn.textContent = nextLvl && nextLvl.isBonus ? "Next: Bonus (Fix Error)" : "Next Level";
     nextLevelBtn.hidden = false;
-    nextWorldBtn.hidden = true;
-    backToMapBtn.hidden = true;
+
+    const atCoreEnd = level && level.levelNumber === coreTotal;
+    if (atCoreEnd && hasNextWorld && isWorldUnlocked(currentWorldIndex + 1)) {
+      nextWorldBtn.textContent = `Continue to World ${WORLDS[currentWorldIndex + 1].worldNumber}`;
+      nextWorldBtn.hidden = false;
+      backToMapBtn.hidden = false;
+    } else {
+      nextWorldBtn.hidden = true;
+      backToMapBtn.hidden = !atCoreEnd;
+    }
   } else {
     nextLevelBtn.hidden = true;
+    nextLevelBtn.textContent = "Next Level";
     if (hasNextWorld && isWorldUnlocked(currentWorldIndex + 1)) {
       nextWorldBtn.textContent = `Continue to World ${WORLDS[currentWorldIndex + 1].worldNumber}`;
       nextWorldBtn.hidden = false;
@@ -1069,13 +1233,21 @@ function openCelebration(world, newlyUnlockedBadges) {
 
   const worldScore = getWorldScore(world);
   const maxWorldScore = world.levels.length * BASE_LEVEL_POINTS;
+  const coreTotal = getWorldCoreLevels(world).length;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
+  const allWorldsCoreDone = WORLDS.every(
+    (w) => getWorldCoreCompletedCount(w) >= getWorldCoreLevels(w).length
+  );
 
-  celebrationPill.textContent = `World ${world.worldNumber} Complete`;
+  celebrationPill.textContent = isWorldBonusCompleted(world)
+    ? `World ${world.worldNumber} Mastered`
+    : `World ${world.worldNumber} Complete`;
   celebrationTitle.textContent = `${world.title} Mastered!`;
   celebrationSubtitle.textContent = hasNextWorld
-    ? `You completed all ${world.levels.length} levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}.`
-    : `Incredible work! You completed all 4 worlds of Formula Quest with ${getTotalScore()} total points.`;
+    ? `You completed all ${coreTotal} core levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}. Try the Fix the Error bonus level or continue!`
+    : allWorldsCoreDone
+      ? `Incredible work! You completed all ${WORLDS.length} worlds of Formula Quest with ${getTotalScore()} total points.`
+      : `You completed World ${world.worldNumber}: ${world.title} with ${worldScore} points!`;
 
   celebrationScore.textContent = `${worldScore} / ${maxWorldScore}`;
   celebrationStreak.textContent = `🔥 ${gameState.currentStreak}`;
@@ -1109,20 +1281,28 @@ function closeCelebration() {
   stopConfetti();
 }
 
-function matchesExpectedAnswer(actualValue, expectedValue) {
-  if (isErrorValue(actualValue) || actualValue === null || actualValue === undefined) {
-    return false;
+function matchesExpectedAnswer(actualValue, expectedValue, level = null) {
+  if (!isErrorValue(actualValue) && actualValue !== null && actualValue !== undefined) {
+    if (typeof expectedValue === "number") {
+      if (typeof actualValue === "number" && Math.abs(actualValue - expectedValue) < 1e-6) {
+        return true;
+      }
+    } else if (typeof expectedValue === "boolean") {
+      if (actualValue === expectedValue) {
+        return true;
+      }
+    } else if (
+      String(actualValue).trim().toLowerCase() === String(expectedValue).trim().toLowerCase()
+    ) {
+      return true;
+    }
   }
 
-  if (typeof expectedValue === "number") {
-    return typeof actualValue === "number" && Math.abs(actualValue - expectedValue) < 1e-6;
+  if (level && Array.isArray(level.alternateAnswers)) {
+    return level.alternateAnswers.some((alt) => matchesExpectedAnswer(actualValue, alt, null));
   }
 
-  if (typeof expectedValue === "boolean") {
-    return actualValue === expectedValue;
-  }
-
-  return String(actualValue).trim().toLowerCase() === String(expectedValue).trim().toLowerCase();
+  return false;
 }
 
 function formulaContainsRequiredRefs(formula, requiredRefs = []) {
@@ -1140,6 +1320,668 @@ function setCellEngineValue(colIndex, rowIndex, rawInput) {
   const normalized = rawInput === "" ? null : rawInput;
   hfInstance.setCellContents({ sheet: 0, row: rowIndex, col: colIndex }, [[normalized]]);
   renderAllCells();
+}
+
+function clearInteractiveStage() {
+  interactiveState = null;
+  if (interactiveStage) {
+    interactiveStage.innerHTML = "";
+    interactiveStage.hidden = true;
+  }
+}
+
+function computePivotPreviewText(level, state) {
+  const rows = state.zones.rows || [];
+  const values = state.zones.values || [];
+  const cols = state.zones.columns || [];
+
+  if (!rows.length && !values.length && !cols.length) {
+    return "Preview: Drop or tap fields above to see how your Pivot Table summarizes the data.";
+  }
+
+  if (rows.length === 1 && values.length === 1 && level && level.cells) {
+    const rowCol = COLUMNS.find((col) => level.cells[`${col}1`] === rows[0]);
+    const valCol = COLUMNS.find((col) => level.cells[`${col}1`] === values[0]);
+    if (rowCol && valCol) {
+      const totals = new Map();
+      for (let r = 2; r <= ROW_COUNT; r += 1) {
+        const key = level.cells[`${rowCol}${r}`];
+        const num = Number(level.cells[`${valCol}${r}`]);
+        if (key && level.cells[`${valCol}${r}`] !== undefined && !Number.isNaN(num)) {
+          totals.set(key, (totals.get(key) || 0) + num);
+        }
+      }
+      if (totals.size > 0) {
+        const summary = Array.from(totals.entries())
+          .map(([k, sum]) => `${k}: $${sum}`)
+          .join(" · ");
+        return `Live Pivot Preview (${rows[0]} × Sum of ${values[0]}): ${summary}`;
+      }
+    }
+  }
+
+  const parts = [];
+  if (rows.length) parts.push(`Rows: ${rows.join(", ")}`);
+  if (cols.length) parts.push(`Columns: ${cols.join(", ")}`);
+  if (values.length) parts.push(`Values: Sum(${values.join(", ")})`);
+  return `Configured Layout -> ${parts.join(" | ")}`;
+}
+
+function renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl) {
+  poolEl.querySelectorAll(".pivot-chip").forEach((chip) => {
+    chip.classList.toggle("pivot-chip--active", interactiveState.activeField === chip.dataset.field);
+  });
+
+  cfg.zones.forEach((z) => {
+    const zoneEl = zonesEl.querySelector(`.pivot-zone[data-zone-id="${z.id}"]`);
+    if (!zoneEl) return;
+    const itemsEl = zoneEl.querySelector(".pivot-zone__items");
+    itemsEl.innerHTML = "";
+    const placed = interactiveState.zones[z.id] || [];
+    placed.forEach((field) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pivot-placed";
+      btn.textContent = `${field} ×`;
+      btn.title = `Remove ${field} from ${z.label}`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (levelFinished) return;
+        playSound("playClick");
+        interactiveState.zones[z.id] = interactiveState.zones[z.id].filter((f) => f !== field);
+        renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+      });
+      itemsEl.appendChild(btn);
+    });
+  });
+
+  previewEl.textContent = computePivotPreviewText(level, interactiveState);
+}
+
+function placeFieldInPivotZone(level, cfg, field, targetZoneId, poolEl, zonesEl, previewEl) {
+  if (!field || levelFinished) return;
+  Object.keys(interactiveState.zones).forEach((zId) => {
+    interactiveState.zones[zId] = interactiveState.zones[zId].filter((f) => f !== field);
+  });
+  interactiveState.zones[targetZoneId].push(field);
+  interactiveState.activeField = null;
+  renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+}
+
+function updateCFRuleHighlights(cfg, previewEl) {
+  if (!interactiveState || !cfg || !cfg.watchRange || !hfInstance) return;
+  const highlights = new Map();
+  const { col, startRow, endRow } = cfg.watchRange;
+  const rawThresh = String(interactiveState.threshold ?? "").trim();
+  const numThresh = Number(rawThresh);
+  let matchCount = 0;
+
+  if (rawThresh !== "" && !Number.isNaN(numThresh)) {
+    for (let r = startRow; r <= endRow; r += 1) {
+      const val = hfInstance.getCellValue({ sheet: 0, row: r, col });
+      if (typeof val !== "number") continue;
+      const matches =
+        (interactiveState.operator === "gt" && val > numThresh) ||
+        (interactiveState.operator === "lt" && val < numThresh) ||
+        (interactiveState.operator === "eq" && Math.abs(val - numThresh) < 1e-6);
+      if (matches) {
+        highlights.set(getCellId(col, r), interactiveState.color);
+        matchCount += 1;
+      }
+    }
+  }
+
+  interactiveState.cfHighlights = highlights;
+  renderAllCells();
+
+  const colLetter = COLUMNS[col];
+  const rangeLabel = `${colLetter}${startRow + 1}:${colLetter}${endRow + 1}`;
+  previewEl.textContent =
+    rawThresh !== "" && !Number.isNaN(numThresh)
+      ? `Rule Preview (${rangeLabel}): ${matchCount} cell${matchCount === 1 ? "" : "s"} highlighted in ${interactiveState.color}.`
+      : `Configure condition, threshold value, and color to preview highlights on ${rangeLabel}.`;
+}
+
+function updateValidationPreview(previewEl) {
+  if (!interactiveState) return;
+  previewEl.innerHTML = "";
+
+  const label = document.createElement("span");
+  const rawItems = String(interactiveState.itemsRaw || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (interactiveState.allow !== "list") {
+    label.textContent =
+      interactiveState.allow === "whole"
+        ? "Preview: Cell allows any whole number (no dropdown shown)."
+        : "Preview: Any value allowed (no dropdown shown).";
+    previewEl.appendChild(label);
+    return;
+  }
+
+  label.textContent = "Live B2 Dropdown Preview:";
+  const select = document.createElement("select");
+  select.className = "practice-select";
+  select.setAttribute("aria-label", "Data validation dropdown preview");
+
+  if (!rawItems.length) {
+    const emptyOpt = document.createElement("option");
+    emptyOpt.textContent = "(Add comma-separated items above)";
+    select.appendChild(emptyOpt);
+  } else {
+    rawItems.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item;
+      opt.textContent = item;
+      select.appendChild(opt);
+    });
+  }
+
+  previewEl.append(label, select);
+}
+
+function renderInteractiveStage(level) {
+  if (!interactiveStage) return;
+
+  if (!level || !level.interaction) {
+    clearInteractiveStage();
+    formulaInput.placeholder = "Type an Excel formula like =SUM(B2:B5) and press Enter";
+    return;
+  }
+
+  formulaInput.placeholder = "Complete the interactive challenge below and click Submit";
+  interactiveStage.innerHTML = "";
+  interactiveStage.hidden = false;
+
+  const promptEl = document.createElement("p");
+  promptEl.className = "interactive-stage__prompt";
+
+  if (level.interaction === "choice" && level.choiceConfig) {
+    const cfg = level.choiceConfig;
+    interactiveState = { mode: "choice", selectedId: null };
+    promptEl.textContent = cfg.prompt || "Select the best Excel action or tool:";
+
+    const gridEl = document.createElement("div");
+    gridEl.className = "choice-grid";
+
+    cfg.options.forEach((opt) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "choice-card";
+      card.dataset.optionId = opt.id;
+
+      const icon = document.createElement("span");
+      icon.className = "choice-card__icon";
+      icon.textContent = opt.icon || "📊";
+
+      const textWrap = document.createElement("span");
+      const title = document.createElement("span");
+      title.className = "choice-card__label";
+      title.textContent = opt.label;
+      const detail = document.createElement("span");
+      detail.className = "choice-card__detail";
+      detail.textContent = opt.detail || "";
+      textWrap.append(title, detail);
+
+      card.append(icon, textWrap);
+      card.addEventListener("click", () => {
+        if (levelFinished) return;
+        playSound("playClick");
+        interactiveState.selectedId = opt.id;
+        gridEl.querySelectorAll(".choice-card").forEach((c) => {
+          c.classList.toggle("choice-card--selected", c.dataset.optionId === opt.id);
+        });
+        formulaInput.value = opt.label;
+      });
+      gridEl.appendChild(card);
+    });
+
+    interactiveStage.append(promptEl, gridEl);
+    return;
+  }
+
+  if (level.interaction === "drag" && level.dragConfig) {
+    const cfg = level.dragConfig;
+    const zonesMap = {};
+    cfg.zones.forEach((z) => {
+      zonesMap[z.id] = [];
+    });
+    interactiveState = { mode: "drag", activeField: null, zones: zonesMap };
+    promptEl.textContent =
+      cfg.prompt || "Drag fields (or tap a field, then tap a box) into Pivot Table areas:";
+
+    const poolEl = document.createElement("div");
+    poolEl.className = "pivot-pool";
+
+    const zonesEl = document.createElement("div");
+    zonesEl.className = "pivot-zones";
+
+    const previewEl = document.createElement("div");
+    previewEl.className = "pivot-preview";
+
+    cfg.fields.forEach((field) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "pivot-chip";
+      chip.draggable = true;
+      chip.dataset.field = field;
+      chip.textContent = `⠿ ${field}`;
+
+      chip.addEventListener("dragstart", (e) => {
+        if (e.dataTransfer) {
+          e.dataTransfer.setData("text/plain", field);
+          e.dataTransfer.effectAllowed = "move";
+        }
+        interactiveState.activeField = field;
+        renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+      });
+
+      chip.addEventListener("click", () => {
+        if (levelFinished) return;
+        playSound("playClick");
+        interactiveState.activeField = interactiveState.activeField === field ? null : field;
+        renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+      });
+
+      poolEl.appendChild(chip);
+    });
+
+    cfg.zones.forEach((z) => {
+      const zoneEl = document.createElement("div");
+      zoneEl.className = "pivot-zone";
+      zoneEl.dataset.zoneId = z.id;
+      zoneEl.tabIndex = 0;
+
+      const title = document.createElement("span");
+      title.className = "pivot-zone__title";
+      title.textContent = z.label;
+
+      const items = document.createElement("div");
+      items.className = "pivot-zone__items";
+
+      zoneEl.append(title, items);
+
+      zoneEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zoneEl.classList.add("pivot-zone--over");
+      });
+      zoneEl.addEventListener("dragleave", () => {
+        zoneEl.classList.remove("pivot-zone--over");
+      });
+      zoneEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zoneEl.classList.remove("pivot-zone--over");
+        const droppedField =
+          (e.dataTransfer && e.dataTransfer.getData("text/plain")) || interactiveState.activeField;
+        if (droppedField) {
+          playSound("playClick");
+          placeFieldInPivotZone(level, cfg, droppedField, z.id, poolEl, zonesEl, previewEl);
+        }
+      });
+      zoneEl.addEventListener("click", () => {
+        if (levelFinished || !interactiveState.activeField) return;
+        playSound("playClick");
+        placeFieldInPivotZone(
+          level,
+          cfg,
+          interactiveState.activeField,
+          z.id,
+          poolEl,
+          zonesEl,
+          previewEl
+        );
+      });
+      zoneEl.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && interactiveState.activeField) {
+          e.preventDefault();
+          playSound("playClick");
+          placeFieldInPivotZone(
+            level,
+            cfg,
+            interactiveState.activeField,
+            z.id,
+            poolEl,
+            zonesEl,
+            previewEl
+          );
+        }
+      });
+
+      zonesEl.appendChild(zoneEl);
+    });
+
+    interactiveStage.append(promptEl, poolEl, zonesEl, previewEl);
+    renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+    return;
+  }
+
+  if (level.interaction === "rule" && level.ruleConfig) {
+    const cfg = level.ruleConfig;
+    promptEl.textContent = cfg.prompt || "Configure the rule below and click Submit:";
+
+    if (cfg.mode === "conditional-formatting") {
+      interactiveState = {
+        mode: "rule",
+        subMode: "conditional-formatting",
+        operator: "gt",
+        threshold: "",
+        color: "green",
+        cfHighlights: new Map(),
+      };
+
+      const gridEl = document.createElement("div");
+      gridEl.className = "rule-builder__grid";
+
+      const opField = document.createElement("label");
+      opField.className = "rule-field";
+      const opLabel = document.createElement("span");
+      opLabel.className = "practice-control__label";
+      opLabel.textContent = "Condition";
+      const opSelect = document.createElement("select");
+      opSelect.className = "practice-select";
+      opSelect.id = "cf-operator-select";
+      [
+        { value: "gt", label: "Greater Than (>)" },
+        { value: "lt", label: "Less Than (<)" },
+        { value: "eq", label: "Equal To (=)" },
+      ].forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.label;
+        opSelect.appendChild(opt);
+      });
+      opField.append(opLabel, opSelect);
+
+      const valField = document.createElement("label");
+      valField.className = "rule-field";
+      const valLabel = document.createElement("span");
+      valLabel.className = "practice-control__label";
+      valLabel.textContent = "Threshold Value";
+      const valInput = document.createElement("input");
+      valInput.type = "number";
+      valInput.className = "practice-input";
+      valInput.id = "cf-value-input";
+      valInput.placeholder = "e.g. 10000";
+      valField.append(valLabel, valInput);
+
+      const colorField = document.createElement("label");
+      colorField.className = "rule-field";
+      const colorLabel = document.createElement("span");
+      colorLabel.className = "practice-control__label";
+      colorLabel.textContent = "Fill Color";
+      const colorSelect = document.createElement("select");
+      colorSelect.className = "practice-select";
+      colorSelect.id = "cf-color-select";
+      [
+        { value: "green", label: "Green Fill" },
+        { value: "red", label: "Light Red Fill" },
+        { value: "amber", label: "Yellow Fill" },
+      ].forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.label;
+        colorSelect.appendChild(opt);
+      });
+      colorField.append(colorLabel, colorSelect);
+
+      gridEl.append(opField, valField, colorField);
+
+      const previewEl = document.createElement("div");
+      previewEl.className = "rule-preview";
+      previewEl.id = "cf-rule-preview";
+
+      const onUpdate = () => {
+        interactiveState.operator = opSelect.value;
+        interactiveState.threshold = valInput.value;
+        interactiveState.color = colorSelect.value;
+        updateCFRuleHighlights(cfg, previewEl);
+      };
+      opSelect.addEventListener("change", onUpdate);
+      valInput.addEventListener("input", onUpdate);
+      colorSelect.addEventListener("change", onUpdate);
+
+      interactiveStage.append(promptEl, gridEl, previewEl);
+      updateCFRuleHighlights(cfg, previewEl);
+      return;
+    }
+
+    if (cfg.mode === "data-validation") {
+      interactiveState = {
+        mode: "rule",
+        subMode: "data-validation",
+        allow: "any",
+        itemsRaw: "",
+      };
+
+      const gridEl = document.createElement("div");
+      gridEl.className = "rule-builder__grid rule-builder__grid--two";
+
+      const allowField = document.createElement("label");
+      allowField.className = "rule-field";
+      const allowLabel = document.createElement("span");
+      allowLabel.className = "practice-control__label";
+      allowLabel.textContent = "Allow";
+      const allowSelect = document.createElement("select");
+      allowSelect.className = "practice-select";
+      allowSelect.id = "dv-allow-select";
+      [
+        { value: "any", label: "Any value" },
+        { value: "list", label: "List (Dropdown)" },
+        { value: "whole", label: "Whole number" },
+      ].forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.label;
+        allowSelect.appendChild(opt);
+      });
+      allowField.append(allowLabel, allowSelect);
+
+      const srcField = document.createElement("label");
+      srcField.className = "rule-field";
+      const srcLabel = document.createElement("span");
+      srcLabel.className = "practice-control__label";
+      srcLabel.textContent = "Source Items (comma-separated)";
+      const srcInput = document.createElement("input");
+      srcInput.type = "text";
+      srcInput.className = "practice-input";
+      srcInput.id = "dv-items-input";
+      srcInput.placeholder = "e.g. Pending, Shipped, Cancelled";
+      srcField.append(srcLabel, srcInput);
+
+      gridEl.append(allowField, srcField);
+
+      const previewEl = document.createElement("div");
+      previewEl.className = "rule-preview";
+      previewEl.id = "dv-rule-preview";
+
+      const onUpdate = () => {
+        interactiveState.allow = allowSelect.value;
+        interactiveState.itemsRaw = srcInput.value;
+        updateValidationPreview(previewEl);
+      };
+      allowSelect.addEventListener("change", onUpdate);
+      srcInput.addEventListener("input", onUpdate);
+
+      interactiveStage.append(promptEl, gridEl, previewEl);
+      updateValidationPreview(previewEl);
+    }
+  }
+}
+
+function evaluateInteractiveSubmission(level) {
+  if (!level || !level.interaction || !interactiveState) {
+    return {
+      isValid: false,
+      wrongAttempt: "",
+      actualDisplay: "No selection",
+      detail: "Complete the interactive challenge before submitting.",
+    };
+  }
+
+  if (level.interaction === "choice") {
+    const cfg = level.choiceConfig;
+    if (!interactiveState.selectedId) {
+      return {
+        isValid: false,
+        wrongAttempt: "none selected",
+        actualDisplay: "none selected",
+        detail: "Select one of the option cards below first.",
+      };
+    }
+    const chosen = cfg.options.find((o) => o.id === interactiveState.selectedId);
+    const chosenLabel = chosen ? chosen.label : interactiveState.selectedId;
+    const isValid = interactiveState.selectedId === cfg.correctId;
+    return {
+      isValid,
+      wrongAttempt: chosenLabel,
+      actualDisplay: chosenLabel,
+      detail: isValid
+        ? `Selected "${chosenLabel}".`
+        : `"${chosenLabel}" is not the right tool for this task. ${level.hints[0] || ""}`,
+    };
+  }
+
+  if (level.interaction === "drag") {
+    const cfg = level.dragConfig;
+    const expected = cfg.expected || {};
+    const zones = interactiveState.zones || {};
+    const summaryParts = [];
+    let allMatch = true;
+
+    Object.keys(zones).forEach((zId) => {
+      const actualList = (zones[zId] || []).map((s) => s.trim().toLowerCase()).sort();
+      const expectedList = (expected[zId] || []).map((s) => s.trim().toLowerCase()).sort();
+      if (zones[zId] && zones[zId].length) {
+        summaryParts.push(`${zId}: [${zones[zId].join(", ")}]`);
+      }
+      if (
+        actualList.length !== expectedList.length ||
+        actualList.some((v, idx) => v !== expectedList[idx])
+      ) {
+        allMatch = false;
+      }
+    });
+
+    const layoutText = summaryParts.length ? summaryParts.join("; ") : "empty layout";
+    return {
+      isValid: allMatch,
+      wrongAttempt: layoutText,
+      actualDisplay: layoutText,
+      detail: allMatch
+        ? `Pivot Table configured (${layoutText}).`
+        : `Current Pivot layout (${layoutText}) doesn't match the goal yet. ${level.hints[0] || ""}`,
+    };
+  }
+
+  if (level.interaction === "rule" && level.ruleConfig) {
+    const cfg = level.ruleConfig;
+    if (cfg.mode === "conditional-formatting") {
+      const rawThresh = String(interactiveState.threshold ?? "").trim();
+      const numThresh = Number(rawThresh);
+      const isValid =
+        rawThresh !== "" &&
+        !Number.isNaN(numThresh) &&
+        interactiveState.operator === cfg.expectedOperator &&
+        Math.abs(numThresh - Number(cfg.expectedValue)) < 1e-6 &&
+        interactiveState.color === cfg.expectedColor;
+      const attempt = `${interactiveState.operator} ${rawThresh || "?"} (${interactiveState.color})`;
+      return {
+        isValid,
+        wrongAttempt: attempt,
+        actualDisplay: attempt,
+        detail: isValid
+          ? `Rule active: ${cfg.solutionLabel}.`
+          : `Check condition (>), threshold (${cfg.expectedValue}), and fill color (${cfg.expectedColor}).`,
+      };
+    }
+
+    if (cfg.mode === "data-validation") {
+      const actualItems = String(interactiveState.itemsRaw || "")
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      const expectedItems = (cfg.expectedItems || []).map((s) => s.trim().toLowerCase());
+      const isValid =
+        interactiveState.allow === cfg.expectedAllow &&
+        actualItems.length === expectedItems.length &&
+        actualItems.every((v, idx) => v === expectedItems[idx]);
+      const attempt = `Allow=${interactiveState.allow}, Source="${interactiveState.itemsRaw}"`;
+      return {
+        isValid,
+        wrongAttempt: attempt,
+        actualDisplay: attempt,
+        detail: isValid
+          ? `Validation rule active: ${cfg.solutionLabel}.`
+          : `Set Allow to "List" and enter the exact comma-separated items: ${cfg.expectedItems.join(", ")}.`,
+      };
+    }
+  }
+
+  return { isValid: false, wrongAttempt: "", actualDisplay: "", detail: "Invalid interaction." };
+}
+
+function applyInteractiveSolution(level) {
+  if (!level || !level.interaction || !interactiveState) return level.solution || "";
+
+  if (level.interaction === "choice" && level.choiceConfig) {
+    const cfg = level.choiceConfig;
+    interactiveState.selectedId = cfg.correctId;
+    interactiveStage.querySelectorAll(".choice-card").forEach((c) => {
+      c.classList.toggle("choice-card--selected", c.dataset.optionId === cfg.correctId);
+    });
+    const label = cfg.solutionLabel || level.solution;
+    formulaInput.value = label;
+    return label;
+  }
+
+  if (level.interaction === "drag" && level.dragConfig) {
+    const cfg = level.dragConfig;
+    Object.keys(interactiveState.zones).forEach((zId) => {
+      interactiveState.zones[zId] = [...(cfg.expected[zId] || [])];
+    });
+    interactiveState.activeField = null;
+    const poolEl = interactiveStage.querySelector(".pivot-pool");
+    const zonesEl = interactiveStage.querySelector(".pivot-zones");
+    const previewEl = interactiveStage.querySelector(".pivot-preview");
+    if (poolEl && zonesEl && previewEl) {
+      renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
+    }
+    return cfg.solutionLabel || level.solution;
+  }
+
+  if (level.interaction === "rule" && level.ruleConfig) {
+    const cfg = level.ruleConfig;
+    if (cfg.mode === "conditional-formatting") {
+      interactiveState.operator = cfg.expectedOperator;
+      interactiveState.threshold = String(cfg.expectedValue);
+      interactiveState.color = cfg.expectedColor;
+      const opSelect = document.getElementById("cf-operator-select");
+      const valInput = document.getElementById("cf-value-input");
+      const colorSelect = document.getElementById("cf-color-select");
+      const previewEl = document.getElementById("cf-rule-preview");
+      if (opSelect) opSelect.value = cfg.expectedOperator;
+      if (valInput) valInput.value = String(cfg.expectedValue);
+      if (colorSelect) colorSelect.value = cfg.expectedColor;
+      if (previewEl) updateCFRuleHighlights(cfg, previewEl);
+      return cfg.solutionLabel || level.solution;
+    }
+
+    if (cfg.mode === "data-validation") {
+      interactiveState.allow = cfg.expectedAllow;
+      interactiveState.itemsRaw = cfg.expectedItems.join(", ");
+      const allowSelect = document.getElementById("dv-allow-select");
+      const srcInput = document.getElementById("dv-items-input");
+      const previewEl = document.getElementById("dv-rule-preview");
+      if (allowSelect) allowSelect.value = cfg.expectedAllow;
+      if (srcInput) srcInput.value = interactiveState.itemsRaw;
+      if (previewEl) updateValidationPreview(previewEl);
+      return cfg.solutionLabel || level.solution;
+    }
+  }
+
+  return level.solution || "";
 }
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
@@ -1161,24 +2003,35 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
 
   const world = getCurrentWorld();
   const level = getCurrentLevel();
+  const coreTotal = getWorldCoreLevels(world).length;
   lockedCells = new Set(Object.keys(level.cells));
 
-  taskBadge.textContent = `World ${world.worldNumber} · Level ${level.levelNumber} of ${world.levels.length}`;
+  taskBadge.classList.toggle("task-pill--bonus", Boolean(level.isBonus));
+  taskBadge.textContent = level.isBonus
+    ? `World ${world.worldNumber} · ★ Bonus Level`
+    : `World ${world.worldNumber} · Level ${level.levelNumber} of ${coreTotal}`;
   taskTitle.textContent = level.title;
   taskDescription.textContent = level.description;
-  targetCellRef.textContent = level.targetCell;
+  targetCellRef.textContent = level.interaction ? "Interactive" : level.targetCell;
 
   renderHints();
   hideMistakeTutor();
   hideCompletionUI();
   renderLevelDots();
   initEngine(level);
+  renderInteractiveStage(level);
   renderAllCells();
   updateAssistControls();
 
   const target = parseCellId(level.targetCell);
-  selectCell(target.colIndex, target.rowIndex, focusInput);
-  setFeedback(`Enter a formula in cell ${level.targetCell} and click Submit.`);
+  selectCell(target.colIndex, target.rowIndex, focusInput && !level.interaction);
+  if (level.interaction) {
+    setFeedback("Complete the interactive challenge below the sheet and click Submit.");
+  } else if (level.initialFormula) {
+    setFeedback(`Fix the broken formula in cell ${level.targetCell} and click Submit.`);
+  } else {
+    setFeedback(`Enter a formula in cell ${level.targetCell} and click Submit.`);
+  }
 }
 
 function initOfflinePracticeBank() {
@@ -1300,6 +2153,7 @@ function loadPracticeScenario(scenario) {
   const counterText = scenario.scenarioTotal
     ? ` (${scenario.scenarioIndex}/${scenario.scenarioTotal})`
     : "";
+  taskBadge.classList.remove("task-pill--bonus");
   taskBadge.textContent = `Practice · ${getSelectedPracticeFunction()}${counterText}`;
   taskTitle.textContent = scenario.title;
   taskDescription.textContent = scenario.description;
@@ -1310,6 +2164,7 @@ function loadPracticeScenario(scenario) {
   hideCompletionUI();
   renderLevelDots();
   initEngine(scenario);
+  renderInteractiveStage(null);
   renderAllCells();
   updateAssistControls();
 
@@ -1640,26 +2495,31 @@ showSolutionBtn.addEventListener("click", () => {
   levelFinished = true;
   hideMistakeTutor();
 
-  const target = parseCellId(level.targetCell);
-  setCellEngineValue(target.colIndex, target.rowIndex, level.solution);
-  selectCell(target.colIndex, target.rowIndex, false);
+  let solutionDisplay = level.solution || "";
+  if (level.interaction) {
+    solutionDisplay = applyInteractiveSolution(level);
+  } else {
+    const target = parseCellId(level.targetCell);
+    setCellEngineValue(target.colIndex, target.rowIndex, level.solution);
+    selectCell(target.colIndex, target.rowIndex, false);
+  }
 
   if (currentMode === "practice") {
     updateAssistControls();
-    setFeedback(`Solution: ${level.solution}`, "info", `Evaluated to ${formatCellValue(level.expectedAnswer)}.`);
+    setFeedback(`Solution: ${solutionDisplay}`, "info", `Evaluated to ${formatCellValue(level.expectedAnswer)}.`);
     if (level.explanation) showExplanation(level.explanation);
     showAdvanceButtons();
     return;
   }
 
   const world = getCurrentWorld();
-  const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
-  const isLastLevel = currentLevelIndex === world.levels.length - 1;
+  const coreTotal = getWorldCoreLevels(world).length;
+  const wasCoreAlreadyComplete = getWorldCoreCompletedCount(world) >= coreTotal;
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   gameState.currentStreak = 0;
   gameState.levelScores.set(levelKey(world.worldNumber, level.levelNumber), 0);
-  unlockNextWorldIfEligible(world, isLastLevel);
+  unlockNextWorldIfEligible(world, level);
 
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
@@ -1667,20 +2527,22 @@ showSolutionBtn.addEventListener("click", () => {
   renderLevelDots();
   updateAssistControls();
 
+  const isCoreNowComplete = getWorldCoreCompletedCount(world) >= coreTotal;
   let detail = "0 pts awarded for this level. Streak reset to 0.";
-  if (isLastLevel) {
+  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
     detail = hasNextWorld
       ? `0 pts awarded. World ${world.worldNumber + 1} is now unlocked!`
-      : `0 pts awarded. All 4 Worlds complete! Total score: ${getTotalScore()} pts.`;
+      : `0 pts awarded. All ${WORLDS.length} Worlds complete! Total score: ${getTotalScore()} pts.`;
+  } else if (level.isBonus) {
+    detail = "0 pts awarded for this bonus level. Streak reset to 0.";
   }
 
-  setFeedback(`Solution: ${level.solution}`, "info", detail);
+  setFeedback(`Solution: ${solutionDisplay}`, "info", detail);
   showNewBadgesBanner(newlyUnlockedBadges);
   showExplanation(level.explanation);
   showAdvanceButtons();
 
-  const isWorldNowComplete = getWorldCompletedCount(world) >= world.levels.length;
-  if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
+  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
     openCelebration(world, newlyUnlockedBadges);
   }
 });
@@ -1762,13 +2624,81 @@ function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") 
   setFeedback("Not quite, try again", "error", detail);
   mistakeActions.hidden = false;
   mistakeExplanationBox.hidden = true;
-  formulaInput.focus();
+  const activeLevel = getCurrentLevel();
+  if (!activeLevel || !activeLevel.interaction) {
+    formulaInput.focus();
+  }
+}
+
+function completeCampaignLevel(level, detailPrefix) {
+  const world = getCurrentWorld();
+  const coreTotal = getWorldCoreLevels(world).length;
+  const earnedPoints = getPotentialPoints();
+  const key = levelKey(world.worldNumber, level.levelNumber);
+  const wasCoreAlreadyComplete = getWorldCoreCompletedCount(world) >= coreTotal;
+  const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
+
+  gameState.currentStreak += 1;
+  gameState.bestStreak = Math.max(gameState.bestStreak, gameState.currentStreak);
+  gameState.levelScores.set(key, earnedPoints);
+
+  if (hintsUsedCount === 0 && !solutionShown) {
+    gameState.noAssistLevels.add(key);
+  }
+
+  unlockNextWorldIfEligible(world, level);
+  const newlyUnlockedBadges = evaluateBadges();
+  saveState();
+
+  renderLevelDots();
+  updateAssistControls();
+
+  const isCoreNowComplete = getWorldCoreCompletedCount(world) >= coreTotal;
+  const allWorldsCoreComplete = WORLDS.every(
+    (w) => getWorldCoreCompletedCount(w) >= getWorldCoreLevels(w).length
+  );
+
+  let detail = `${detailPrefix} (+${earnedPoints} pts).`;
+  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+    detail = hasNextWorld
+      ? `${detail} World ${world.worldNumber + 1} is now unlocked!`
+      : allWorldsCoreComplete
+        ? `${detail} All ${WORLDS.length} Worlds complete — Final score: ${getTotalScore()} pts!`
+        : `${detail} World ${world.worldNumber} complete!`;
+  } else if (level.isBonus) {
+    detail = `${detail} Bonus Bug-Buster solved!`;
+  }
+
+  setFeedback("Correct!", "success", detail);
+  showNewBadgesBanner(newlyUnlockedBadges);
+  showExplanation(level.explanation);
+  showAdvanceButtons();
+
+  if (isCoreNowComplete && !wasCoreAlreadyComplete) {
+    openCelebration(world, newlyUnlockedBadges);
+  } else {
+    playSound("playSuccess");
+  }
 }
 
 formulaForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const level = getCurrentLevel();
   if (!level || levelFinished) return;
+
+  if (level.interaction) {
+    const evalResult = evaluateInteractiveSubmission(level);
+    if (!evalResult.isValid) {
+      handleWrongAnswer(evalResult.detail, evalResult.wrongAttempt, evalResult.actualDisplay);
+      return;
+    }
+
+    levelFinished = true;
+    lastWrongSubmission = null;
+    hideMistakeTutor();
+    completeCampaignLevel(level, evalResult.detail);
+    return;
+  }
 
   const activeId = getCellId(selectedCell.colIndex, selectedCell.rowIndex);
 
@@ -1835,10 +2765,15 @@ formulaForm.addEventListener("submit", (event) => {
     return;
   }
 
-  if (matchesExpectedAnswer(targetResult, level.expectedAnswer)) {
+  if (matchesExpectedAnswer(targetResult, level.expectedAnswer, level)) {
     levelFinished = true;
     lastWrongSubmission = null;
     hideMistakeTutor();
+
+    const displayResult =
+      level.isDateCellTarget && typeof targetResult === "number"
+        ? excelSerialToISODate(targetResult)
+        : formatCellValue(targetResult);
 
     if (currentMode === "practice") {
       playSound("playSuccess");
@@ -1847,53 +2782,14 @@ formulaForm.addEventListener("submit", (event) => {
       setFeedback(
         "Correct!",
         "success",
-        `${level.targetCell} evaluated to ${formatCellValue(targetResult)}.`
+        `${level.targetCell} evaluated to ${displayResult}.`
       );
       if (level.explanation) showExplanation(level.explanation);
       showAdvanceButtons();
       return;
     }
 
-    const world = getCurrentWorld();
-    const earnedPoints = getPotentialPoints();
-    const key = levelKey(world.worldNumber, level.levelNumber);
-    const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
-    const isLastLevel = currentLevelIndex === world.levels.length - 1;
-    const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
-
-    gameState.currentStreak += 1;
-    gameState.bestStreak = Math.max(gameState.bestStreak, gameState.currentStreak);
-    gameState.levelScores.set(key, earnedPoints);
-
-    if (hintsUsedCount === 0 && !solutionShown) {
-      gameState.noAssistLevels.add(key);
-    }
-
-    unlockNextWorldIfEligible(world, isLastLevel);
-    const newlyUnlockedBadges = evaluateBadges();
-    saveState();
-
-    renderLevelDots();
-    updateAssistControls();
-
-    let detail = `${level.targetCell} evaluated to ${formatCellValue(targetResult)} (+${earnedPoints} pts).`;
-    if (isLastLevel) {
-      detail = hasNextWorld
-        ? `${detail} World ${world.worldNumber + 1} is now unlocked!`
-        : `${detail} All 4 Worlds complete — Final score: ${getTotalScore()} pts!`;
-    }
-
-    setFeedback("Correct!", "success", detail);
-    showNewBadgesBanner(newlyUnlockedBadges);
-    showExplanation(level.explanation);
-    showAdvanceButtons();
-
-    const isWorldNowComplete = getWorldCompletedCount(world) >= world.levels.length;
-    if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
-      openCelebration(world, newlyUnlockedBadges);
-    } else {
-      playSound("playSuccess");
-    }
+    completeCampaignLevel(level, `${level.targetCell} evaluated to ${displayResult}`);
   } else {
     const gotText =
       targetResult === null || targetResult === undefined
