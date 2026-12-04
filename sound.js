@@ -1,18 +1,16 @@
 (function (global) {
   const MUTE_STORAGE_KEY = "formula_quest_muted";
+  const SAMPLE_RATE = 22050;
+
   let audioCtx = null;
   let muted = loadMutePreference();
-
-  // Procedural Music State
   let desiredTrack = null; // "soothing" | "timed" | null
   let activeTrack = null;
-  let musicTimerId = null;
-  let musicStep = 0;
-  let hasPlayedAudibleStep = false;
-  let musicMasterGain = null;
-  let musicFilter = null;
+  let trackAudioEls = {};
+  let fallbackMusicTimer = null;
+  let fallbackStep = 0;
 
-  // Original royalty-free soothing chord progression (Cmaj7 -> Am7 -> Fmaj7 -> G6)
+  // Track 1: Soothing royalty-free felt-piano & ambient pad (Cmaj7 -> Am7 -> Fmaj7 -> G6, 8s loop)
   const SOOTHING_CHORDS = [
     [261.63, 329.63, 392.0, 493.88], // Cmaj7
     [220.0, 261.63, 329.63, 392.0],  // Am7
@@ -20,13 +18,13 @@
     [196.0, 246.94, 293.66, 329.63], // G6
   ];
   const SOOTHING_MELODY = [
-    523.25, null, 659.25, 587.33, null, 783.99, 659.25, null,
-    523.25, 493.88, null, 440.0, null, 523.25, 587.33, null,
-    659.25, null, 783.99, 880.0, null, 783.99, 659.25, null,
-    587.33, 523.25, null, 493.88, 523.25, null, 392.0, null,
+    523.25, 0, 659.25, 587.33, 0, 783.99, 659.25, 0,
+    523.25, 493.88, 0, 440.0, 0, 523.25, 587.33, 0,
+    659.25, 0, 783.99, 880.0, 0, 783.99, 659.25, 0,
+    587.33, 523.25, 0, 493.88, 523.25, 0, 392.0, 0,
   ];
 
-  // Fast-paced soothing rush progression for Timed Mode (Am9 -> Fmaj7 -> Cadd9 -> Gsus4)
+  // Track 2: Fast-paced soothing rush for Timed Mode (Am9 -> Fmaj7 -> Cadd9 -> Gsus4, 6.4s loop)
   const TIMED_CHORDS = [
     [220.0, 261.63, 329.63, 493.88], // Am9
     [174.61, 220.0, 261.63, 329.63], // Fmaj7
@@ -51,21 +49,166 @@
     }
   }
 
-  function ensureMusicBus(ctx) {
-    if (!ctx) return null;
-    if (!musicMasterGain || !musicFilter) {
-      musicFilter = ctx.createBiquadFilter();
-      musicFilter.type = "lowpass";
-      musicFilter.frequency.setValueAtTime(1850, ctx.currentTime);
-      musicFilter.Q.setValueAtTime(0.65, ctx.currentTime);
+  function addWrappedVoice(buf, startSec, durSec, freq, amp, style) {
+    if (!freq || freq <= 0) return;
+    const total = buf.length;
+    const startSample = Math.floor(startSec * SAMPLE_RATE);
+    const lenSamples = Math.floor(durSec * SAMPLE_RATE);
+    const attackSamples = Math.max(1, Math.floor((style === "pad" ? 0.18 : 0.015) * SAMPLE_RATE));
+    const fadeOutSamples = Math.max(1, Math.floor(0.035 * SAMPLE_RATE));
+    const decayRate = style === "pad" ? 0.65 : 3.4;
 
-      musicMasterGain = ctx.createGain();
-      musicMasterGain.gain.setValueAtTime(muted ? 0.0001 : 0.85, ctx.currentTime);
+    for (let i = 0; i < lenSamples; i += 1) {
+      const t = i / SAMPLE_RATE;
+      let env = Math.exp(-decayRate * t);
+      if (i < attackSamples) {
+        env *= i / attackSamples;
+      }
+      if (i > lenSamples - fadeOutSamples) {
+        env *= (lenSamples - i) / fadeOutSamples;
+      }
 
-      musicFilter.connect(musicMasterGain);
-      musicMasterGain.connect(ctx.destination);
+      const w = 2 * Math.PI * freq * t;
+      let sample;
+      if (style === "pad") {
+        sample = 0.72 * Math.sin(w) + 0.2 * Math.sin(w * 2) + 0.08 * Math.sin(w * 3);
+      } else {
+        sample =
+          0.65 * Math.sin(w) +
+          0.26 * Math.sin(w * 2) * Math.exp(-3.5 * t) +
+          0.09 * Math.sin(w * 3) * Math.exp(-7 * t);
+      }
+
+      const idx = (startSample + i) % total;
+      buf[idx] += sample * amp * env;
     }
-    return { filter: musicFilter, gain: musicMasterGain };
+  }
+
+  function encodeFloatToWavBuffer(floatSamples) {
+    let peak = 0;
+    for (let i = 0; i < floatSamples.length; i += 1) {
+      const a = Math.abs(floatSamples[i]);
+      if (a > peak) peak = a;
+    }
+    const norm = peak > 0 ? 0.78 / peak : 1;
+
+    const dataSize = floatSamples.length * 2;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeAscii = (offset, text) => {
+      for (let i = 0; i < text.length; i += 1) {
+        view.setUint8(offset + i, text.charCodeAt(i));
+      }
+    };
+
+    writeAscii(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeAscii(8, "WAVE");
+    writeAscii(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, SAMPLE_RATE, true);
+    view.setUint32(28, SAMPLE_RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeAscii(36, "data");
+    view.setUint32(40, dataSize, true);
+
+    let offset = 44;
+    for (let i = 0; i < floatSamples.length; i += 1) {
+      const clamped = Math.max(-1, Math.min(1, floatSamples[i] * norm));
+      view.setInt16(offset, Math.round(clamped * 32767), true);
+      offset += 2;
+    }
+
+    return buffer;
+  }
+
+  function buildSoothingTrackBuffer() {
+    const loopSec = 12.8;
+    const buf = new Float32Array(Math.floor(loopSec * SAMPLE_RATE));
+    const barSec = loopSec / 4; // 3.2s per chord
+    const stepSec = barSec / 8; // 0.4s per melody step
+
+    SOOTHING_CHORDS.forEach((chord, cIdx) => {
+      const t0 = cIdx * barSec;
+      addWrappedVoice(buf, t0, barSec + 0.5, chord[0] / 2, 0.36, "pad");
+      chord.forEach((freq) => {
+        addWrappedVoice(buf, t0, barSec + 0.45, freq, 0.22, "pad");
+      });
+    });
+
+    SOOTHING_MELODY.forEach((freq, idx) => {
+      if (freq > 0) {
+        addWrappedVoice(buf, idx * stepSec, 0.95, freq, 0.34, "bell");
+      }
+    });
+
+    return encodeFloatToWavBuffer(buf);
+  }
+
+  function buildTimedTrackBuffer() {
+    const loopSec = 6.4;
+    const buf = new Float32Array(Math.floor(loopSec * SAMPLE_RATE));
+    const barSec = loopSec / 4; // 1.6s per chord
+    const stepSec = barSec / 8; // 0.2s fast 150 BPM eighth-notes
+
+    TIMED_CHORDS.forEach((chord, cIdx) => {
+      const t0 = cIdx * barSec;
+      chord.slice(0, 3).forEach((freq) => {
+        addWrappedVoice(buf, t0, barSec + 0.15, freq, 0.14, "pad");
+      });
+      for (let s = 0; s < 8; s += 1) {
+        const st = t0 + s * stepSec;
+        if (s % 2 === 0) {
+          addWrappedVoice(buf, st, 0.32, chord[0] / 2, 0.42, "bell");
+        }
+        const arpFreq = chord[TIMED_ARP_ORDER[s]] * (s % 2 === 0 ? 1 : 2);
+        addWrappedVoice(buf, st, 0.24, arpFreq, 0.3, "bell");
+      }
+    });
+
+    return encodeFloatToWavBuffer(buf);
+  }
+
+  function createAudioElementForTrack(trackName) {
+    if (trackAudioEls[trackName]) return trackAudioEls[trackName];
+    if (
+      typeof global.Audio !== "function" ||
+      typeof global.Blob !== "function" ||
+      !global.URL ||
+      typeof global.URL.createObjectURL !== "function"
+    ) {
+      return null;
+    }
+
+    try {
+      const wavBuf = trackName === "timed" ? buildTimedTrackBuffer() : buildSoothingTrackBuffer();
+      const blob = new global.Blob([wavBuf], { type: "audio/wav" });
+      const url = global.URL.createObjectURL(blob);
+      const audio = new global.Audio(url);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.volume = trackName === "timed" ? 0.44 : 0.48;
+      trackAudioEls[trackName] = audio;
+      return audio;
+    } catch {
+      return null;
+    }
+  }
+
+  function pauseAllAudioElements() {
+    Object.values(trackAudioEls).forEach((el) => {
+      if (el && typeof el.pause === "function" && !el.paused) {
+        try {
+          el.pause();
+        } catch {
+          // Ignore pause errors
+        }
+      }
+    });
   }
 
   function getAudioContext() {
@@ -77,7 +220,7 @@
     return audioCtx;
   }
 
-  function playTone(freq, startOffset, duration, type = "sine", gainPeak = 0.08, destNode = null) {
+  function playTone(freq, startOffset, duration, type = "sine", gainPeak = 0.08) {
     if (muted) return;
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -97,89 +240,38 @@
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
-    gain.connect(destNode || ctx.destination);
+    gain.connect(ctx.destination);
 
     osc.start(now);
     osc.stop(now + duration + 0.03);
   }
 
-  function playMusicNote(freq, attack, duration, type, peakGain) {
-    if (muted) return;
+  function runFallbackWebAudioStep(trackName) {
+    if (muted || desiredTrack !== trackName) return;
     const ctx = getAudioContext();
     if (!ctx || ctx.state === "suspended") return;
-    const bus = ensureMusicBus(ctx);
-    if (!bus) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peakGain, now + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(bus.filter);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.04);
-  }
-
-  function runMusicStep() {
-    if (muted || !desiredTrack) return;
-    const ctx = getAudioContext();
-    if (!ctx || ctx.state === "suspended") return;
-
-    const bus = ensureMusicBus(ctx);
-    if (!bus) return;
-
-    if (desiredTrack === "soothing") {
-      bus.filter.frequency.setTargetAtTime(1850, ctx.currentTime, 0.2);
-      const chordIdx = Math.floor(musicStep / 8) % SOOTHING_CHORDS.length;
-      if (musicStep % 8 === 0) {
-        const chord = SOOTHING_CHORDS[chordIdx];
-        playMusicNote(chord[0] / 2, 0.22, 3.2, "sine", 0.055);
-        chord.forEach((freq) => {
-          playMusicNote(freq, 0.28, 3.1, "sine", 0.042);
-        });
+    if (trackName === "soothing") {
+      const chord = SOOTHING_CHORDS[Math.floor(fallbackStep / 8) % SOOTHING_CHORDS.length];
+      if (fallbackStep % 8 === 0) {
+        chord.forEach((f) => playTone(f, 0, 2.8, "sine", 0.035));
       }
-      const melNote = SOOTHING_MELODY[musicStep % SOOTHING_MELODY.length];
-      if (melNote) {
-        playMusicNote(melNote, 0.025, 0.9, "triangle", 0.062);
-      }
-    } else if (desiredTrack === "timed") {
-      bus.filter.frequency.setTargetAtTime(2500, ctx.currentTime, 0.1);
-      const chordIdx = Math.floor(musicStep / 8) % TIMED_CHORDS.length;
-      const chord = TIMED_CHORDS[chordIdx];
-      // Warm driving bass pulse
-      if (musicStep % 2 === 0) {
-        playMusicNote(chord[0] / 2, 0.012, 0.34, "triangle", 0.085);
-      }
-      // Fast flowing soothing arpeggio
-      const arpNote = chord[TIMED_ARP_ORDER[musicStep % TIMED_ARP_ORDER.length]];
-      playMusicNote(arpNote * (musicStep % 2 === 0 ? 1 : 2), 0.01, 0.22, "triangle", 0.06);
-      // Soft atmospheric pad hold
-      if (musicStep % 8 === 0) {
-        chord.slice(1).forEach((f) => {
-          playMusicNote(f, 0.06, 1.55, "sine", 0.032);
-        });
-      }
+      const m = SOOTHING_MELODY[fallbackStep % SOOTHING_MELODY.length];
+      if (m > 0) playTone(m, 0, 0.75, "triangle", 0.05);
+    } else {
+      const chord = TIMED_CHORDS[Math.floor(fallbackStep / 8) % TIMED_CHORDS.length];
+      const f = chord[TIMED_ARP_ORDER[fallbackStep % TIMED_ARP_ORDER.length]];
+      playTone(f, 0, 0.19, "triangle", 0.06);
     }
-
-    hasPlayedAudibleStep = true;
-    musicStep += 1;
+    fallbackStep += 1;
   }
 
   function stopMusicLoop() {
-    if (musicTimerId) {
-      global.clearInterval(musicTimerId);
-      musicTimerId = null;
+    pauseAllAudioElements();
+    if (fallbackMusicTimer) {
+      global.clearInterval(fallbackMusicTimer);
+      fallbackMusicTimer = null;
     }
     activeTrack = null;
-    hasPlayedAudibleStep = false;
   }
 
   function startMusic(trackName, forceRestart = false) {
@@ -190,17 +282,36 @@
       return;
     }
 
-    if (!forceRestart && activeTrack === nextTrack && musicTimerId && hasPlayedAudibleStep) {
+    const audioEl = createAudioElementForTrack(nextTrack);
+    if (audioEl) {
+      if (activeTrack !== nextTrack || audioEl.paused || forceRestart) {
+        pauseAllAudioElements();
+        if (forceRestart && audioEl.paused) {
+          try {
+            audioEl.currentTime = 0;
+          } catch {
+            // Ignore seek errors
+          }
+        }
+        activeTrack = nextTrack;
+        const p = audioEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            // Will resume on first user interaction via unlockOnGesture
+          });
+        }
+      }
       return;
     }
 
+    // Headless / WebAudio-only fallback (used in mocked tests without HTMLAudioElement)
+    if (!forceRestart && activeTrack === nextTrack && fallbackMusicTimer) return;
     stopMusicLoop();
     activeTrack = nextTrack;
-    musicStep = 0;
-
-    const intervalMs = nextTrack === "timed" ? 195 : 410;
-    runMusicStep();
-    musicTimerId = global.setInterval(runMusicStep, intervalMs);
+    fallbackStep = 0;
+    const ms = nextTrack === "timed" ? 195 : 410;
+    runFallbackWebAudioStep(nextTrack);
+    fallbackMusicTimer = global.setInterval(() => runFallbackWebAudioStep(nextTrack), ms);
   }
 
   function stopMusic() {
@@ -209,13 +320,13 @@
   }
 
   function playClick() {
-    playTone(620, 0, 0.055, "triangle", 0.045);
+    playTone(620, 0, 0.055, "triangle", 0.05);
   }
 
   function playTick(isAccent = false) {
     if (muted) return;
     const freq = isAccent ? 1280 : 960;
-    playTone(freq, 0, 0.038, "triangle", isAccent ? 0.085 : 0.065);
+    playTone(freq, 0, 0.04, "triangle", isAccent ? 0.11 : 0.085);
   }
 
   function playSuccess() {
@@ -243,19 +354,16 @@
   function setMuted(value) {
     muted = Boolean(value);
     saveMutePreference(muted);
-    const ctx = getAudioContext();
-    if (ctx && ctx.state === "suspended" && !muted) {
-      ctx.resume().then(() => {
-        if (!muted && desiredTrack) startMusic(desiredTrack, true);
-      }).catch(() => {});
-    }
-    if (ctx && musicMasterGain) {
-      musicMasterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, ctx.currentTime, 0.04);
-    }
     if (muted) {
       stopMusicLoop();
-    } else if (desiredTrack) {
-      startMusic(desiredTrack, true);
+    } else {
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      if (desiredTrack) {
+        startMusic(desiredTrack, true);
+      }
     }
     return muted;
   }
@@ -264,19 +372,25 @@
     return setMuted(!muted);
   }
 
-  // Resume suspended AudioContext on the player's first interaction so music starts right away
   function unlockOnGesture() {
     if (muted) return;
     const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === "suspended") {
+    if (ctx && ctx.state === "suspended") {
       ctx.resume().then(() => {
-        if (!muted && desiredTrack) {
+        if (!muted && desiredTrack && !trackAudioEls[desiredTrack]) {
           startMusic(desiredTrack, true);
         }
       }).catch(() => {});
-    } else if (desiredTrack && !hasPlayedAudibleStep) {
-      startMusic(desiredTrack, true);
+    }
+
+    if (desiredTrack) {
+      const el = createAudioElementForTrack(desiredTrack);
+      if (el && el.paused) {
+        const p = el.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else if (!el && fallbackMusicTimer === null) {
+        startMusic(desiredTrack, true);
+      }
     }
   }
 
@@ -292,6 +406,8 @@
     toggleMuted,
     startMusic,
     stopMusic,
+    buildSoothingTrackBuffer,
+    buildTimedTrackBuffer,
     playTick,
     playClick,
     playSuccess,
