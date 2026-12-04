@@ -1,7 +1,7 @@
 (function (global) {
   // Paste your Supabase Project URL and public anon key from Project Settings -> API
-  const SUPABASE_URL = "";
-  const SUPABASE_ANON_KEY = "";
+  const SUPABASE_URL = "https://tcxnzzggcytocposhvje.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
   const PLAYER_ID_KEY = "formula_quest_player_id_v1";
 
   function isConfigured() {
