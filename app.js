@@ -3090,6 +3090,21 @@ async function handleGeneratePracticeScenario() {
   }
 }
 
+function hasBackendApiHost() {
+  if (!window.location) return false;
+  const protoOk = window.location.protocol === "http:" || window.location.protocol === "https:";
+  const host = window.location.hostname || "";
+  return (
+    protoOk &&
+    !host.endsWith("github.io") &&
+    !host.endsWith("itch.zone") &&
+    !host.endsWith("itch.io") &&
+    !host.endsWith("facebook.com") &&
+    !host.endsWith("fbcdn.net") &&
+    !host.endsWith("fbsbx.com")
+  );
+}
+
 async function handleExplainMistake() {
   playSound("playClick");
   if (!lastWrongSubmission) return;
@@ -3097,12 +3112,7 @@ async function handleExplainMistake() {
   const level = getCurrentLevel();
   if (!level) return;
 
-  const hasHttpBackend =
-    window.location &&
-    (window.location.protocol === "http:" || window.location.protocol === "https:") &&
-    !window.location.hostname.endsWith("github.io") &&
-    !window.location.hostname.endsWith("itch.zone") &&
-    !window.location.hostname.endsWith("itch.io");
+  const hasHttpBackend = hasBackendApiHost();
 
   if (!hasHttpBackend || !GeminiClient) {
     mistakeExplanationBox.hidden = false;
@@ -3246,12 +3256,7 @@ async function openDailyChallenge() {
   }
 
   if (!puzzle) {
-    const hasHttpBackend =
-      window.location &&
-      (window.location.protocol === "http:" || window.location.protocol === "https:") &&
-      !window.location.hostname.endsWith("github.io") &&
-      !window.location.hostname.endsWith("itch.zone") &&
-      !window.location.hostname.endsWith("itch.io");
+    const hasHttpBackend = hasBackendApiHost();
 
     if (hasHttpBackend && GeminiClient && typeof GeminiClient.generateDailyChallenge === "function") {
       try {
@@ -7213,12 +7218,72 @@ if (window.visualViewport && typeof window.visualViewport.addEventListener === "
   window.visualViewport.addEventListener("resize", syncViewportMetrics);
 }
 
-syncViewportMetrics();
-buildGrid();
-syncMuteButtons();
-updateStartResumeButton();
-loadLevel(0, 0, false, false);
-syncBackgroundMusic();
-initPlayerAuthUI();
-initSocialAndMultiplayerUI();
-initFormulaAutocomplete();
+let hasBootedFormulaFable = false;
+
+function bootFormulaFable() {
+  if (hasBootedFormulaFable) return;
+  hasBootedFormulaFable = true;
+  syncViewportMetrics();
+  buildGrid();
+  syncMuteButtons();
+  updateStartResumeButton();
+  loadLevel(0, 0, false, false);
+  syncBackgroundMusic();
+  initPlayerAuthUI();
+  initSocialAndMultiplayerUI();
+  initFormulaAutocomplete();
+}
+
+function startWithFacebookInstantFallback() {
+  const fb = window.FBInstant;
+  if (!fb || typeof fb.initializeAsync !== "function") {
+    bootFormulaFable();
+    return;
+  }
+
+  let settled = false;
+  const fallbackTimer = window.setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    bootFormulaFable();
+  }, 1500);
+
+  const finishBoot = () => {
+    window.clearTimeout(fallbackTimer);
+    if (settled) return;
+    settled = true;
+    bootFormulaFable();
+  };
+
+  try {
+    Promise.resolve(fb.initializeAsync())
+      .then(() => {
+        if (settled) return;
+        try {
+          if (typeof fb.setLoadingProgress === "function") {
+            fb.setLoadingProgress(100);
+          }
+          if (typeof fb.startGameAsync === "function") {
+            const startTimeout = window.setTimeout(finishBoot, 1500);
+            return Promise.resolve(fb.startGameAsync())
+              .then(() => {
+                window.clearTimeout(startTimeout);
+                finishBoot();
+              })
+              .catch(() => {
+                window.clearTimeout(startTimeout);
+                finishBoot();
+              });
+          }
+        } catch {
+          // Ignore SDK runtime error and start normally
+        }
+        finishBoot();
+      })
+      .catch(finishBoot);
+  } catch {
+    finishBoot();
+  }
+}
+
+startWithFacebookInstantFallback();
