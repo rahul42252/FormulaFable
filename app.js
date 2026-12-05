@@ -1576,11 +1576,13 @@ function triggerAutoSumShortcut() {
 
 function highlightReferencedCellsInFormula(formulaStr) {
   if (!spreadsheetGrid) return;
+  const isPointing = typeof formulaStr === "string" && formulaStr.trim().startsWith("=");
+  spreadsheetGrid.classList.toggle("spreadsheet--pointing", isPointing);
   spreadsheetGrid
     .querySelectorAll(".cell--ref-highlight")
     .forEach((el) => el.classList.remove("cell--ref-highlight"));
 
-  if (typeof formulaStr !== "string" || !formulaStr.trim().startsWith("=")) return;
+  if (!isPointing) return;
 
   const stripped = formulaStr.replace(/"[^"]*"/g, "");
   const highlighted = new Set();
@@ -2311,10 +2313,38 @@ function renderInteractiveStage(level) {
 
       chip.addEventListener("click", () => {
         if (levelFinished) return;
+        if (chip.dataset.skipNextClick === "true") {
+          delete chip.dataset.skipNextClick;
+          return;
+        }
         playSound("playClick");
         interactiveState.activeField = interactiveState.activeField === field ? null : field;
         renderPivotZonesAndPreview(level, cfg, poolEl, zonesEl, previewEl);
       });
+
+      if (typeof window.PointerEvent === "function") {
+        chip.addEventListener("pointerdown", (e) => {
+          if (levelFinished || e.pointerType === "mouse") return;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const pointerId = e.pointerId;
+          const finishTouchDrag = (upEvent) => {
+            if (upEvent.pointerId !== pointerId) return;
+            document.removeEventListener("pointerup", finishTouchDrag);
+            document.removeEventListener("pointercancel", finishTouchDrag);
+            const movedDist = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY);
+            if (movedDist < 14 || typeof document.elementFromPoint !== "function") return;
+            const dropTarget = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest?.(".pivot-zone");
+            if (dropTarget && dropTarget.dataset && dropTarget.dataset.zoneId) {
+              chip.dataset.skipNextClick = "true";
+              playSound("playClick");
+              placeFieldInPivotZone(level, cfg, field, dropTarget.dataset.zoneId, poolEl, zonesEl, previewEl);
+            }
+          };
+          document.addEventListener("pointerup", finishTouchDrag);
+          document.addEventListener("pointercancel", finishTouchDrag);
+        });
+      }
 
       poolEl.appendChild(chip);
     });
@@ -3070,7 +3100,9 @@ async function handleExplainMistake() {
   const hasHttpBackend =
     window.location &&
     (window.location.protocol === "http:" || window.location.protocol === "https:") &&
-    !window.location.hostname.endsWith("github.io");
+    !window.location.hostname.endsWith("github.io") &&
+    !window.location.hostname.endsWith("itch.zone") &&
+    !window.location.hostname.endsWith("itch.io");
 
   if (!hasHttpBackend || !GeminiClient) {
     mistakeExplanationBox.hidden = false;
@@ -3217,7 +3249,9 @@ async function openDailyChallenge() {
     const hasHttpBackend =
       window.location &&
       (window.location.protocol === "http:" || window.location.protocol === "https:") &&
-      !window.location.hostname.endsWith("github.io");
+      !window.location.hostname.endsWith("github.io") &&
+      !window.location.hostname.endsWith("itch.zone") &&
+      !window.location.hostname.endsWith("itch.io");
 
     if (hasHttpBackend && GeminiClient && typeof GeminiClient.generateDailyChallenge === "function") {
       try {
@@ -4040,66 +4074,101 @@ function handleGridPointStart(cell, shiftKey) {
   applyPointedReference(clickedId);
 }
 
-gridBody.addEventListener("mousedown", (event) => {
-  if (event.button && event.button !== 0) return;
-  const cell = event.target.closest("td.cell");
-  if (!cell) return;
-  if (!canPointInsertIntoFormula()) {
-    formulaPointState.justHandledPointer = false;
-    return;
-  }
-  event.preventDefault();
-  formulaPointState.justHandledPointer = true;
-  playSound("playClick");
-  handleGridPointStart(cell, Boolean(event.shiftKey));
-});
-
-gridBody.addEventListener("touchstart", (event) => {
-  const cell = event.target.closest("td.cell");
-  if (!cell || !canPointInsertIntoFormula()) return;
-  event.preventDefault();
-  formulaPointState.justHandledPointer = true;
-  playSound("playClick");
-  handleGridPointStart(cell, false);
-});
-
-document.addEventListener("mousemove", (event) => {
-  if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
-  const targetEl =
-    (event.target && event.target.closest ? event.target.closest("td.cell") : null) ||
-    (typeof document.elementFromPoint === "function"
-      ? document.elementFromPoint(event.clientX, event.clientY)?.closest?.("td.cell")
-      : null);
-  if (!targetEl) return;
-  const col = Number(targetEl.dataset.colIndex);
-  const row = Number(targetEl.dataset.rowIndex);
-  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
-  const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
-  applyPointedReference(rangeStr);
-});
-
-document.addEventListener("touchmove", (event) => {
-  if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
-  const touch = event.touches && event.touches[0];
-  if (!touch || typeof document.elementFromPoint !== "function") return;
-  const hit = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.("td.cell");
-  if (!hit) return;
-  event.preventDefault();
-  const col = Number(hit.dataset.colIndex);
-  const row = Number(hit.dataset.rowIndex);
-  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
-  const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
-  applyPointedReference(rangeStr);
-}, { passive: false });
-
 function finishGridPointDrag() {
   if (!formulaPointState.isDragging) return;
   formulaPointState.isDragging = false;
+  formulaPointState.activePointerId = null;
   formulaInput.focus();
 }
 
-document.addEventListener("mouseup", finishGridPointDrag);
-document.addEventListener("touchend", finishGridPointDrag);
+function updateGridPointDragFromCoords(clientX, clientY, targetCandidate) {
+  if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
+  const hitCell =
+    (targetCandidate && targetCandidate.closest ? targetCandidate.closest("td.cell") : null) ||
+    (typeof document.elementFromPoint === "function"
+      ? document.elementFromPoint(clientX, clientY)?.closest?.("td.cell")
+      : null);
+  if (!hitCell) return;
+  const col = Number(hitCell.dataset.colIndex);
+  const row = Number(hitCell.dataset.rowIndex);
+  formulaPointState.navCursor = { colIndex: col, rowIndex: row };
+  const rangeStr = formatRangeReference(formulaPointState.anchorCell, formulaPointState.navCursor);
+  applyPointedReference(rangeStr);
+}
+
+if (typeof window.PointerEvent === "function") {
+  gridBody.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const cell = event.target.closest("td.cell");
+    if (!cell) return;
+    if (!canPointInsertIntoFormula()) {
+      formulaPointState.justHandledPointer = false;
+      return;
+    }
+    event.preventDefault();
+    formulaPointState.justHandledPointer = true;
+    formulaPointState.activePointerId = event.pointerId;
+    playSound("playClick");
+    handleGridPointStart(cell, Boolean(event.shiftKey));
+  });
+
+  document.addEventListener("pointermove", (event) => {
+    if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
+    if (formulaPointState.activePointerId !== null && event.pointerId !== formulaPointState.activePointerId) return;
+    if (event.pointerType !== "mouse") {
+      event.preventDefault();
+    }
+    updateGridPointDragFromCoords(event.clientX, event.clientY, event.target);
+  });
+
+  document.addEventListener("pointerup", (event) => {
+    if (formulaPointState.activePointerId !== null && event.pointerId !== formulaPointState.activePointerId) return;
+    finishGridPointDrag();
+  });
+
+  document.addEventListener("pointercancel", (event) => {
+    if (formulaPointState.activePointerId !== null && event.pointerId !== formulaPointState.activePointerId) return;
+    finishGridPointDrag();
+  });
+} else {
+  gridBody.addEventListener("mousedown", (event) => {
+    if (event.button && event.button !== 0) return;
+    const cell = event.target.closest("td.cell");
+    if (!cell) return;
+    if (!canPointInsertIntoFormula()) {
+      formulaPointState.justHandledPointer = false;
+      return;
+    }
+    event.preventDefault();
+    formulaPointState.justHandledPointer = true;
+    playSound("playClick");
+    handleGridPointStart(cell, Boolean(event.shiftKey));
+  });
+
+  gridBody.addEventListener("touchstart", (event) => {
+    const cell = event.target.closest("td.cell");
+    if (!cell || !canPointInsertIntoFormula()) return;
+    event.preventDefault();
+    formulaPointState.justHandledPointer = true;
+    playSound("playClick");
+    handleGridPointStart(cell, false);
+  });
+
+  document.addEventListener("mousemove", (event) => {
+    updateGridPointDragFromCoords(event.clientX, event.clientY, event.target);
+  });
+
+  document.addEventListener("touchmove", (event) => {
+    if (!formulaPointState.isDragging || !formulaPointState.anchorCell) return;
+    const touch = event.touches && event.touches[0];
+    if (!touch) return;
+    event.preventDefault();
+    updateGridPointDragFromCoords(touch.clientX, touch.clientY, null);
+  }, { passive: false });
+
+  document.addEventListener("mouseup", finishGridPointDrag);
+  document.addEventListener("touchend", finishGridPointDrag);
+}
 
 gridBody.addEventListener("click", (event) => {
   const wasPointer = formulaPointState.justHandledPointer;
@@ -5230,7 +5299,8 @@ function initFormulaAutocomplete() {
       sSpan.textContent = syntax;
 
       btn.append(nSpan, sSpan);
-      btn.addEventListener("mousedown", (e) => {
+      const pickEvent = typeof window.PointerEvent === "function" ? "pointerdown" : "mousedown";
+      btn.addEventListener(pickEvent, (e) => {
         e.preventDefault();
         applyAcItem(name, token);
       });
@@ -7113,6 +7183,37 @@ function initSocialAndMultiplayerUI() {
   }
 }
 
+function syncViewportMetrics() {
+  const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+  const vh =
+    (window.visualViewport && window.visualViewport.height) ||
+    window.innerHeight ||
+    (document.documentElement && document.documentElement.clientHeight) ||
+    0;
+  if (document.documentElement && document.documentElement.style && vw > 0 && vh > 0) {
+    document.documentElement.style.setProperty("--ff-vw", `${vw}px`);
+    document.documentElement.style.setProperty("--ff-vh", `${vh}px`);
+  }
+  if (confettiCanvas && vw > 0 && vh > 0) {
+    confettiCanvas.width = vw;
+    confettiCanvas.height = vh;
+  }
+  const acBox = document.getElementById("formula-autocomplete");
+  if (acBox) acBox.hidden = true;
+}
+
+if (typeof window.addEventListener === "function") {
+  window.addEventListener("resize", syncViewportMetrics);
+  window.addEventListener("orientationchange", () => {
+    syncViewportMetrics();
+    window.setTimeout(syncViewportMetrics, 120);
+  });
+}
+if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+  window.visualViewport.addEventListener("resize", syncViewportMetrics);
+}
+
+syncViewportMetrics();
 buildGrid();
 syncMuteButtons();
 updateStartResumeButton();

@@ -55,7 +55,7 @@
 
   async function generatePracticeScenario(apiKeyIgnored, functionName, themeSeed) {
     const cleanFn = String(functionName || "SUM").trim().toUpperCase();
-    const response = await fetch("/api/generate-scenario", {
+    const response = await fetch("./api/generate-scenario", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ functionName: cleanFn, themeSeed }),
@@ -107,7 +107,7 @@
       return normalized;
     }
 
-    const response = await fetch("/api/daily-challenge", {
+    const response = await fetch("./api/daily-challenge", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dateKey: cleanDate }),
@@ -125,7 +125,7 @@
   }
 
   async function explainFormulaMistake(apiKeyIgnored, context) {
-    const response = await fetch("/api/explain-mistake", {
+    const response = await fetch("./api/explain-mistake", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(context),

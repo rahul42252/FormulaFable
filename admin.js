@@ -146,7 +146,7 @@
       transportMode = "supabase";
     } else {
       try {
-        const res = await fetch("/api/public-config", { cache: "no-store" });
+        const res = await fetch("./api/public-config", { cache: "no-store" });
         const ct = res.headers.get("content-type") || "";
         transportMode = res.ok && ct.includes("application/json") ? "express" : "supabase";
       } catch {
@@ -183,9 +183,10 @@
 
   async function apiReq(path, opts = {}) {
     if (transportMode === "express") {
+      const url = path.startsWith("/") ? `.${path}` : path;
       const hdrs = { "Content-Type": "application/json" };
       if (adminSession && adminSession.token) hdrs.Authorization = `Bearer ${adminSession.token}`;
-      const res = await fetch(path, {
+      const res = await fetch(url, {
         method: opts.method || "GET",
         headers: hdrs,
         ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
@@ -336,7 +337,7 @@
     const password = loginPassword.value;
     try {
       if (transportMode === "express") {
-        const res = await fetch("/api/admin/login", {
+        const res = await fetch("./api/admin/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
