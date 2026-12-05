@@ -1,0 +1,51 @@
+name: Deploy Formula Fable to Facebook Instant Games
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy-facebook:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage static game bundle (exclude non-game files)
+        run: |
+          rm -rf fb-dist game-bundle.zip
+          mkdir -p fb-dist
+          cp -R \
+            index.html \
+            fbapp-config.json \
+            reset-password.html \
+            styles.css \
+            app.js \
+            levels.js \
+            offlineScenarios.js \
+            extras.js \
+            sound.js \
+            gemini.js \
+            realtime.js \
+            supabase-leaderboard.js \
+            favicon.ico \
+            vendor \
+            public \
+            fb-dist/
+          rm -rf fb-dist/.git fb-dist/.github fb-dist/node_modules fb-dist/README.md
+          (cd fb-dist && zip -r ../game-bundle.zip .)
+
+      - name: Upload bundle to Facebook Instant Games Hosting
+        run: |
+          if [ -z "${{ secrets.FB_APP_ID }}" ] || [ -z "${{ secrets.FB_UPLOAD_TOKEN }}" ]; then
+            echo "Error: FB_APP_ID and FB_UPLOAD_TOKEN secrets must be configured in GitHub repository secrets."
+            exit 1
+          fi
+          curl -f -X POST "https://graph-video.facebook.com/${{ secrets.FB_APP_ID }}/assets" \
+            -F "access_token=${{ secrets.FB_UPLOAD_TOKEN }}" \
+            -F "type=BUNDLE" \
+            -F "asset=@game-bundle.zip" \
+            -F "comment=GitHub deploy ${{ github.sha }}"
