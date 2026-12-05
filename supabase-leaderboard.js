@@ -5,9 +5,106 @@
   const SESSION_KEY = "formula_quest_sb_session_v1";
 
   let session = loadSession();
+  let activeRefreshPromise = null;
 
   function isConfigured() {
     return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+  }
+
+  function getJwtExpirySec(token) {
+    try {
+      const parts = String(token || "").split(".");
+      if (parts.length !== 3) return null;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      if (typeof global.atob !== "function") return null;
+      const decoded = JSON.parse(global.atob(padded));
+      return typeof decoded.exp === "number" ? decoded.exp : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function isTokenExpiredOrExpiring(token) {
+    const exp = getJwtExpirySec(token);
+    if (!exp) return false;
+    return exp * 1000 <= Date.now() + 60 * 1000;
+  }
+
+  async function refreshSession() {
+    if (activeRefreshPromise) return activeRefreshPromise;
+    if (!isConfigured() || !session || !session.refresh_token) {
+      return { ok: false, expired: true, message: "Your login session expired. Please log out and log in again." };
+    }
+    activeRefreshPromise = (async () => {
+      try {
+        const res = await fetch(`${baseUrl()}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ refresh_token: session.refresh_token }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.access_token || !data.user) {
+          return {
+            ok: false,
+            expired: true,
+            message: "Your login session expired. Please log out and log in again.",
+          };
+        }
+        saveSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || session.refresh_token,
+          user: data.user,
+        });
+        if (global.FormulaFableRealtime && global.FormulaFableRealtime.setAuthAccessToken) {
+          global.FormulaFableRealtime.setAuthAccessToken(data.access_token);
+        }
+        return { ok: true, access_token: data.access_token, user: data.user };
+      } catch {
+        return { ok: false, message: "Network error refreshing session." };
+      } finally {
+        activeRefreshPromise = null;
+      }
+    })();
+    return activeRefreshPromise;
+  }
+
+  async function ensureFreshSession() {
+    if (!session || !session.access_token) return false;
+    if (!isTokenExpiredOrExpiring(session.access_token)) return true;
+    const res = await refreshSession();
+    return Boolean(res && res.ok);
+  }
+
+  async function authedFetch(url, options = {}) {
+    await ensureFreshSession();
+    const extra = options.extraHeaders || {};
+    const makeInit = () => {
+      const init = {
+        method: options.method || "GET",
+        headers: headers(extra),
+      };
+      if (options.body !== undefined) init.body = options.body;
+      return init;
+    };
+    let res = await fetch(url, makeInit());
+    if (res.status === 401 && session && session.refresh_token) {
+      const refreshed = await refreshSession();
+      if (refreshed && refreshed.ok) {
+        res = await fetch(url, makeInit());
+      }
+    }
+    return res;
+  }
+
+  function friendlyApiError(res, data, fallback) {
+    if (res && res.status === 401) {
+      return "Your login session expired. Please log out and log in again.";
+    }
+    return (data && (data.message || data.msg || data.error_description)) || fallback;
   }
 
   function baseUrl() {
@@ -253,9 +350,9 @@
     }
     const baseName = String(cleanName || "").trim().slice(0, 28) || `Player_${user.id.slice(0, 6)}`;
     try {
-      const res = await fetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
         method: "POST",
-        headers: headers({ Prefer: "resolution=merge-duplicates,return=representation" }),
+        extraHeaders: { Prefer: "resolution=merge-duplicates,return=representation" },
         body: JSON.stringify({
           id: user.id,
           username: baseName,
@@ -272,9 +369,9 @@
       }
       if ((res.status === 409 || errData.code === "23505") && allowSuffixFallback) {
         const altName = `${baseName.slice(0, 22)}_${user.id.slice(0, 5)}`;
-        const retry = await fetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
+        const retry = await authedFetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
           method: "POST",
-          headers: headers({ Prefer: "resolution=merge-duplicates,return=representation" }),
+          extraHeaders: { Prefer: "resolution=merge-duplicates,return=representation" },
           body: JSON.stringify({
             id: user.id,
             username: altName,
@@ -288,7 +385,7 @@
       if (res.status === 409 || errData.code === "23505") {
         return { ok: false, duplicate: true, message: "That username is already taken. Please choose another." };
       }
-      return { ok: false, message: errData.message || "Could not update public username." };
+      return { ok: false, message: friendlyApiError(res, errData, "Could not update public username.") };
     } catch {
       return { ok: false, message: "Network error updating profile." };
     }
@@ -298,9 +395,8 @@
     const user = getCurrentUser();
     if (!isConfigured() || !user || !user.id || !session || !session.access_token) return null;
     try {
-      const res = await fetch(
-        `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username`,
-        { headers: headers() }
+      const res = await authedFetch(
+        `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username`
       );
       if (res.ok) {
         const rows = await res.json().catch(() => []);
@@ -333,16 +429,15 @@
       return { ok: false, message: profileRes.message || "Could not update username." };
     }
     try {
-      const res = await fetch(`${baseUrl()}/auth/v1/user`, {
+      const res = await authedFetch(`${baseUrl()}/auth/v1/user`, {
         method: "PUT",
-        headers: headers(),
         body: JSON.stringify({ data: { full_name: cleanName } }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         return {
           ok: false,
-          message: data.msg || data.error_description || data.error || "Could not update profile name.",
+          message: friendlyApiError(res, data, "Could not update profile name."),
         };
       }
       if (data && data.id) {
@@ -479,9 +574,9 @@
     const user = getCurrentUser();
     if (!isConfigured() || !user) return false;
     try {
-      const res = await fetch(`${baseUrl()}/rest/v1/player_progress`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/player_progress`, {
         method: "POST",
-        headers: headers({ Prefer: "resolution=merge-duplicates" }),
+        extraHeaders: { Prefer: "resolution=merge-duplicates" },
         body: JSON.stringify({
           user_id: user.id,
           player_name: String(progressData.playerName || "Excel Explorer").slice(0, 28),
@@ -499,9 +594,8 @@
     const user = getCurrentUser();
     if (!isConfigured() || !user) return null;
     try {
-      const res = await fetch(
-        `${baseUrl()}/rest/v1/player_progress?user_id=eq.${encodeURIComponent(user.id)}&select=*`,
-        { headers: headers() }
+      const res = await authedFetch(
+        `${baseUrl()}/rest/v1/player_progress?user_id=eq.${encodeURIComponent(user.id)}&select=*`
       );
       if (!res.ok) return null;
       const rows = await res.json();
@@ -563,9 +657,9 @@
         ? `${playerId}-campaign`
         : `${playerId}-timed-${Date.now().toString(36)}`;
 
-      const res = await fetch(`${baseUrl()}/rest/v1/leaderboard`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/leaderboard`, {
         method: "POST",
-        headers: headers({ Prefer: "resolution=merge-duplicates" }),
+        extraHeaders: { Prefer: "resolution=merge-duplicates" },
         body: JSON.stringify({
           id: rowId,
           player_id: playerId,
@@ -633,9 +727,8 @@
     if (!isConfigured() || !cleanIds.length || !session || !session.access_token) return new Map();
     try {
       const listExpr = cleanIds.map((id) => encodeURIComponent(id)).join(",");
-      const res = await fetch(
-        `${baseUrl()}/rest/v1/profiles?select=id,username&id=in.(${listExpr})`,
-        { headers: headers() }
+      const res = await authedFetch(
+        `${baseUrl()}/rest/v1/profiles?select=id,username&id=in.(${listExpr})`
       );
       if (!res.ok) return new Map();
       const rows = await res.json().catch(() => []);
@@ -671,12 +764,12 @@
     if (!clean) return { ok: true, users: [] };
     try {
       const url = `${baseUrl()}/rest/v1/profiles?select=id,username&username=ilike.${encodeURIComponent(clean + "*")}&id=neq.${encodeURIComponent(user.id)}&order=username.asc&limit=10`;
-      const res = await fetch(url, { headers: headers() });
+      const res = await authedFetch(url);
       const data = await res.json().catch(() => []);
       if (!res.ok) {
         return {
           ok: false,
-          message: (data && data.message) || "Could not search usernames right now.",
+          message: friendlyApiError(res, data, "Could not search usernames right now."),
         };
       }
       return {
@@ -698,13 +791,13 @@
     try {
       const uid = encodeURIComponent(user.id);
       const url = `${baseUrl()}/rest/v1/friendships?select=id,requester_id,addressee_id,status,created_at&or=(requester_id.eq.${uid},addressee_id.eq.${uid})&order=created_at.desc`;
-      const res = await fetch(url, { headers: headers() });
+      const res = await authedFetch(url);
       const rows = await res.json().catch(() => []);
       if (!res.ok) {
         return {
           ok: false,
           friendships: [],
-          message: (rows && rows.message) || "Could not load friends list.",
+          message: friendlyApiError(res, rows, "Could not load friends list."),
         };
       }
       const list = Array.isArray(rows) ? rows : [];
@@ -739,9 +832,9 @@
       return { ok: false, message: "You cannot add yourself as a friend." };
     }
     try {
-      const res = await fetch(`${baseUrl()}/rest/v1/friendships`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/friendships`, {
         method: "POST",
-        headers: headers({ Prefer: "return=representation" }),
+        extraHeaders: { Prefer: "return=representation" },
         body: JSON.stringify({
           requester_id: user.id,
           addressee_id: addresseeId,
@@ -753,7 +846,7 @@
         const msg =
           res.status === 409 || (data && data.code === "23505")
             ? "A friend request is already pending or accepted."
-            : (data && data.message) || "Could not send friend request.";
+            : friendlyApiError(res, data, "Could not send friend request.");
         return { ok: false, message: msg };
       }
       return { ok: true, friendship: Array.isArray(data) ? data[0] : data };
@@ -768,17 +861,17 @@
       return { ok: false, message: "Log in first." };
     }
     try {
-      const res = await fetch(
+      const res = await authedFetch(
         `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}`,
         {
           method: "PATCH",
-          headers: headers({ Prefer: "return=representation" }),
+          extraHeaders: { Prefer: "return=representation" },
           body: JSON.stringify({ status: "accepted" }),
         }
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok || (Array.isArray(data) && data.length === 0)) {
-        return { ok: false, message: (data && data.message) || "Could not accept request." };
+        return { ok: false, message: friendlyApiError(res, data, "Could not accept request.") };
       }
       return { ok: true, friendship: Array.isArray(data) ? data[0] : data };
     } catch {
@@ -792,16 +885,16 @@
       return { ok: false, message: "Log in first." };
     }
     try {
-      const res = await fetch(
+      const res = await authedFetch(
         `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}`,
         {
           method: "DELETE",
-          headers: headers({ Prefer: "return=representation" }),
+          extraHeaders: { Prefer: "return=representation" },
         }
       );
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        return { ok: false, message: (data && data.message) || "Could not remove friendship." };
+        return { ok: false, message: friendlyApiError(res, data, "Could not remove friendship.") };
       }
       return { ok: true };
     } catch {
@@ -819,9 +912,9 @@
     }
     try {
       const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
-      const res = await fetch(`${baseUrl()}/rest/v1/duel_invites`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/duel_invites`, {
         method: "POST",
-        headers: headers({ Prefer: "return=representation" }),
+        extraHeaders: { Prefer: "return=representation" },
         body: JSON.stringify({
           sender_id: user.id,
           receiver_id: receiverId,
@@ -832,7 +925,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return { ok: false, message: (data && data.message) || "Could not send duel invite." };
+        return { ok: false, message: friendlyApiError(res, data, "Could not send duel invite.") };
       }
       return { ok: true, invite: Array.isArray(data) ? data[0] : data };
     } catch {
@@ -848,7 +941,7 @@
     try {
       const nowIso = encodeURIComponent(new Date().toISOString());
       const url = `${baseUrl()}/rest/v1/duel_invites?select=id,sender_id,receiver_id,room_code,status,expires_at,created_at&receiver_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&expires_at=gt.${nowIso}&order=created_at.desc&limit=5`;
-      const res = await fetch(url, { headers: headers() });
+      const res = await authedFetch(url);
       if (!res.ok) return [];
       const rows = await res.json().catch(() => []);
       if (!Array.isArray(rows) || !rows.length) return [];
@@ -865,11 +958,11 @@
       return { ok: false, message: "Log in first." };
     }
     try {
-      const res = await fetch(
+      const res = await authedFetch(
         `${baseUrl()}/rest/v1/duel_invites?id=eq.${encodeURIComponent(inviteId)}`,
         {
           method: "PATCH",
-          headers: headers({ Prefer: "return=representation" }),
+          extraHeaders: { Prefer: "return=representation" },
           body: JSON.stringify({ status: nextStatus }),
         }
       );
@@ -877,7 +970,7 @@
       if (!res.ok || (Array.isArray(data) && data.length === 0)) {
         return {
           ok: false,
-          message: (data && data.message) || "This duel invite is no longer active.",
+          message: friendlyApiError(res, data, "This duel invite is no longer active."),
         };
       }
       return { ok: true, invite: Array.isArray(data) ? data[0] : data };

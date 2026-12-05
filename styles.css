@@ -526,6 +526,10 @@ body {
   color: var(--text-muted);
 }
 
+.btn--primary.btn--sm {
+  color: #ffffff;
+}
+
 .world-map-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
