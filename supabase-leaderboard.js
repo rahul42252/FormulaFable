@@ -41,6 +41,10 @@
     return session && session.user ? session.user : null;
   }
 
+  function getAccessToken() {
+    return session && session.access_token ? session.access_token : null;
+  }
+
   function getPlayerId() {
     const user = getCurrentUser();
     if (user && user.id) return user.id;
@@ -107,6 +111,7 @@
       }
       if (data.access_token && data.user) {
         saveSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+        await ensureOwnProfile(cleanName);
         return { ok: true, user: data.user };
       }
       return {
@@ -138,6 +143,9 @@
         return { ok: false, message: data.error_description || data.msg || "Invalid email or password." };
       }
       saveSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+      const metaName =
+        (data.user.user_metadata && data.user.user_metadata.full_name) || "";
+      await ensureOwnProfile(metaName);
       return { ok: true, user: data.user };
     } catch {
       return { ok: false, message: "Network error during login." };
@@ -238,12 +246,92 @@
     }
   }
 
+  async function upsertOwnProfileRow(cleanName, allowSuffixFallback) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, notReady: true };
+    }
+    const baseName = String(cleanName || "").trim().slice(0, 28) || `Player_${user.id.slice(0, 6)}`;
+    try {
+      const res = await fetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
+        method: "POST",
+        headers: headers({ Prefer: "resolution=merge-duplicates,return=representation" }),
+        body: JSON.stringify({
+          id: user.id,
+          username: baseName,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        return { ok: true, profile: Array.isArray(rows) && rows[0] ? rows[0] : { id: user.id, username: baseName } };
+      }
+      const errData = await res.json().catch(() => ({}));
+      if (res.status === 404 || errData.code === "PGRST205") {
+        return { ok: false, missingTable: true };
+      }
+      if ((res.status === 409 || errData.code === "23505") && allowSuffixFallback) {
+        const altName = `${baseName.slice(0, 22)}_${user.id.slice(0, 5)}`;
+        const retry = await fetch(`${baseUrl()}/rest/v1/profiles?on_conflict=id`, {
+          method: "POST",
+          headers: headers({ Prefer: "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify({
+            id: user.id,
+            username: altName,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        if (retry.ok) {
+          return { ok: true, profile: { id: user.id, username: altName } };
+        }
+      }
+      if (res.status === 409 || errData.code === "23505") {
+        return { ok: false, duplicate: true, message: "That username is already taken. Please choose another." };
+      }
+      return { ok: false, message: errData.message || "Could not update public username." };
+    } catch {
+      return { ok: false, message: "Network error updating profile." };
+    }
+  }
+
+  async function ensureOwnProfile(preferredName) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) return null;
+    try {
+      const res = await fetch(
+        `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username`,
+        { headers: headers() }
+      );
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        if (Array.isArray(rows) && rows[0] && rows[0].username) {
+          return rows[0];
+        }
+      } else {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 404 || err.code === "PGRST205") return null;
+      }
+    } catch {
+      return null;
+    }
+    const metaName =
+      preferredName ||
+      (user.user_metadata && user.user_metadata.full_name) ||
+      `Player_${user.id.slice(0, 6)}`;
+    const created = await upsertOwnProfileRow(metaName, true);
+    return created.ok ? created.profile : null;
+  }
+
   async function updateDisplayName(displayName) {
     if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
     if (!session || !session.access_token) {
       return { ok: false, message: "Log in first to save your display name." };
     }
     const cleanName = String(displayName || "").trim().slice(0, 28) || "Excel Explorer";
+    const profileRes = await upsertOwnProfileRow(cleanName, false);
+    if (!profileRes.ok && !profileRes.missingTable && !profileRes.notReady) {
+      return { ok: false, message: profileRes.message || "Could not update username." };
+    }
     try {
       const res = await fetch(`${baseUrl()}/auth/v1/user`, {
         method: "PUT",
@@ -361,6 +449,8 @@
         refresh_token: refreshToken,
         user,
       });
+      const metaName = (user.user_metadata && user.user_metadata.full_name) || "";
+      await ensureOwnProfile(metaName);
     }
 
     return {
@@ -538,10 +628,270 @@
     }
   }
 
+  async function fetchProfilesMap(userIds) {
+    const cleanIds = Array.from(new Set((userIds || []).filter(Boolean)));
+    if (!isConfigured() || !cleanIds.length || !session || !session.access_token) return new Map();
+    try {
+      const listExpr = cleanIds.map((id) => encodeURIComponent(id)).join(",");
+      const res = await fetch(
+        `${baseUrl()}/rest/v1/profiles?select=id,username&id=in.(${listExpr})`,
+        { headers: headers() }
+      );
+      if (!res.ok) return new Map();
+      const rows = await res.json().catch(() => []);
+      const map = new Map();
+      if (Array.isArray(rows)) {
+        rows.forEach((r) => {
+          if (r && r.id) map.set(r.id, r.username || "Player");
+        });
+      }
+      return map;
+    } catch {
+      return new Map();
+    }
+  }
+
+  async function fetchProfileUsername(userId) {
+    const map = await fetchProfilesMap([userId]);
+    return map.get(userId) || "Friend";
+  }
+
+  function escapeLikePrefix(raw) {
+    return String(raw || "")
+      .trim()
+      .replace(/[\\%_*(),]/g, (ch) => (ch === "\\" || ch === "%" || ch === "_" ? `\\${ch}` : ""));
+  }
+
+  async function searchUsersByPrefix(queryText) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in to search players." };
+    }
+    const clean = escapeLikePrefix(queryText);
+    if (!clean) return { ok: true, users: [] };
+    try {
+      const url = `${baseUrl()}/rest/v1/profiles?select=id,username&username=ilike.${encodeURIComponent(clean + "*")}&id=neq.${encodeURIComponent(user.id)}&order=username.asc&limit=10`;
+      const res = await fetch(url, { headers: headers() });
+      const data = await res.json().catch(() => []);
+      if (!res.ok) {
+        return {
+          ok: false,
+          message: (data && data.message) || "Could not search usernames right now.",
+        };
+      }
+      return {
+        ok: true,
+        users: Array.isArray(data)
+          ? data.slice(0, 10).map((r) => ({ id: r.id, username: r.username }))
+          : [],
+      };
+    } catch {
+      return { ok: false, message: "Network error searching usernames." };
+    }
+  }
+
+  async function fetchFriendships() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, friendships: [], message: "Log in to view friends." };
+    }
+    try {
+      const uid = encodeURIComponent(user.id);
+      const url = `${baseUrl()}/rest/v1/friendships?select=id,requester_id,addressee_id,status,created_at&or=(requester_id.eq.${uid},addressee_id.eq.${uid})&order=created_at.desc`;
+      const res = await fetch(url, { headers: headers() });
+      const rows = await res.json().catch(() => []);
+      if (!res.ok) {
+        return {
+          ok: false,
+          friendships: [],
+          message: (rows && rows.message) || "Could not load friends list.",
+        };
+      }
+      const list = Array.isArray(rows) ? rows : [];
+      const otherIds = list.map((f) => (f.requester_id === user.id ? f.addressee_id : f.requester_id));
+      const namesMap = await fetchProfilesMap(otherIds);
+      const enriched = list.map((f) => {
+        const isRequester = f.requester_id === user.id;
+        const otherId = isRequester ? f.addressee_id : f.requester_id;
+        return {
+          id: f.id,
+          requester_id: f.requester_id,
+          addressee_id: f.addressee_id,
+          status: f.status,
+          created_at: f.created_at,
+          otherId,
+          otherUsername: namesMap.get(otherId) || "Player",
+          direction: f.status === "accepted" ? "accepted" : isRequester ? "outgoing" : "incoming",
+        };
+      });
+      return { ok: true, friendships: enriched };
+    } catch {
+      return { ok: false, friendships: [], message: "Network error loading friends." };
+    }
+  }
+
+  async function sendFriendRequest(addresseeId) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in first to add friends." };
+    }
+    if (!addresseeId || addresseeId === user.id) {
+      return { ok: false, message: "You cannot add yourself as a friend." };
+    }
+    try {
+      const res = await fetch(`${baseUrl()}/rest/v1/friendships`, {
+        method: "POST",
+        headers: headers({ Prefer: "return=representation" }),
+        body: JSON.stringify({
+          requester_id: user.id,
+          addressee_id: addresseeId,
+          status: "pending",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg =
+          res.status === 409 || (data && data.code === "23505")
+            ? "A friend request is already pending or accepted."
+            : (data && data.message) || "Could not send friend request.";
+        return { ok: false, message: msg };
+      }
+      return { ok: true, friendship: Array.isArray(data) ? data[0] : data };
+    } catch {
+      return { ok: false, message: "Network error sending friend request." };
+    }
+  }
+
+  async function acceptFriendRequest(friendshipId) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Log in first." };
+    }
+    try {
+      const res = await fetch(
+        `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}`,
+        {
+          method: "PATCH",
+          headers: headers({ Prefer: "return=representation" }),
+          body: JSON.stringify({ status: "accepted" }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || (Array.isArray(data) && data.length === 0)) {
+        return { ok: false, message: (data && data.message) || "Could not accept request." };
+      }
+      return { ok: true, friendship: Array.isArray(data) ? data[0] : data };
+    } catch {
+      return { ok: false, message: "Network error accepting friend request." };
+    }
+  }
+
+  async function deleteFriendship(friendshipId) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Log in first." };
+    }
+    try {
+      const res = await fetch(
+        `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}`,
+        {
+          method: "DELETE",
+          headers: headers({ Prefer: "return=representation" }),
+        }
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return { ok: false, message: (data && data.message) || "Could not remove friendship." };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "Network error removing friendship." };
+    }
+  }
+
+  async function sendDuelInvite(receiverId, roomCode) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in first to invite a friend." };
+    }
+    if (!receiverId || receiverId === user.id) {
+      return { ok: false, message: "Choose a friend to challenge." };
+    }
+    try {
+      const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
+      const res = await fetch(`${baseUrl()}/rest/v1/duel_invites`, {
+        method: "POST",
+        headers: headers({ Prefer: "return=representation" }),
+        body: JSON.stringify({
+          sender_id: user.id,
+          receiver_id: receiverId,
+          room_code: String(roomCode || "").trim().toUpperCase().slice(0, 12),
+          status: "pending",
+          expires_at: expiresAt,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, message: (data && data.message) || "Could not send duel invite." };
+      }
+      return { ok: true, invite: Array.isArray(data) ? data[0] : data };
+    } catch {
+      return { ok: false, message: "Network error sending duel invite." };
+    }
+  }
+
+  async function fetchActiveIncomingDuelInvites() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return [];
+    }
+    try {
+      const nowIso = encodeURIComponent(new Date().toISOString());
+      const url = `${baseUrl()}/rest/v1/duel_invites?select=id,sender_id,receiver_id,room_code,status,expires_at,created_at&receiver_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&expires_at=gt.${nowIso}&order=created_at.desc&limit=5`;
+      const res = await fetch(url, { headers: headers() });
+      if (!res.ok) return [];
+      const rows = await res.json().catch(() => []);
+      if (!Array.isArray(rows) || !rows.length) return [];
+      const names = await fetchProfilesMap(rows.map((r) => r.sender_id));
+      return rows.map((r) => ({ ...r, senderUsername: names.get(r.sender_id) || "Friend" }));
+    } catch {
+      return [];
+    }
+  }
+
+  async function respondToDuelInvite(inviteId, nextStatus) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Log in first." };
+    }
+    try {
+      const res = await fetch(
+        `${baseUrl()}/rest/v1/duel_invites?id=eq.${encodeURIComponent(inviteId)}`,
+        {
+          method: "PATCH",
+          headers: headers({ Prefer: "return=representation" }),
+          body: JSON.stringify({ status: nextStatus }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || (Array.isArray(data) && data.length === 0)) {
+        return {
+          ok: false,
+          message: (data && data.message) || "This duel invite is no longer active.",
+        };
+      }
+      return { ok: true, invite: Array.isArray(data) ? data[0] : data };
+    } catch {
+      return { ok: false, message: "Network error updating duel invite." };
+    }
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
     getCurrentUser,
+    getAccessToken,
+    ensureOwnProfile,
     signUp,
     signIn,
     resetPassword,
@@ -555,5 +905,14 @@
     submitScore,
     fetchTodayGlobalChat,
     saveGlobalChatMessage,
+    fetchProfileUsername,
+    searchUsersByPrefix,
+    fetchFriendships,
+    sendFriendRequest,
+    acceptFriendRequest,
+    deleteFriendship,
+    sendDuelInvite,
+    fetchActiveIncomingDuelInvites,
+    respondToDuelInvite,
   };
 })(window);

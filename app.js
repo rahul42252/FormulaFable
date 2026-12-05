@@ -4477,6 +4477,15 @@ function initPlayerAuthUI() {
     authUserNames.forEach((el) => {
       el.textContent = user ? `👤 ${displayName}` : "";
     });
+    document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
+      btn.hidden = !user;
+    });
+    if (!user) {
+      document.querySelectorAll(".js-friends-badge").forEach((el) => {
+        el.hidden = true;
+        el.textContent = "0";
+      });
+    }
     if (playerNameWrap) {
       playerNameWrap.hidden = !user;
     }
@@ -4756,8 +4765,14 @@ function initPlayerAuthUI() {
         streak: gameState.bestStreak,
       });
     }
+    if (CloudLB.ensureOwnProfile) {
+      CloudLB.ensureOwnProfile(playerProfile.playerName).catch(() => {});
+    }
     syncAuthHeader();
     syncRealtimePresence();
+    if (typeof window.__refreshFriendsAndInvites === "function") {
+      window.__refreshFriendsAndInvites();
+    }
     if (currentScreenEl === leaderboardScreen) {
       renderLeaderboardTable();
     }
@@ -4800,6 +4815,9 @@ function initPlayerAuthUI() {
     }
     syncAuthHeader();
     syncRealtimePresence();
+    if (typeof window.__onUserSignedOut === "function") {
+      window.__onUserSignedOut();
+    }
     updateStartResumeButton();
     renderWorldMap();
     loadLevel(0, 0, false, false);
@@ -5382,6 +5400,9 @@ function initSocialAndMultiplayerUI() {
   function syncRealtimeUser() {
     if (!Realtime) return;
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (Realtime.setAuthAccessToken) {
+      Realtime.setAuthAccessToken(CloudLB && CloudLB.getAccessToken ? CloudLB.getAccessToken() : null);
+    }
     const status =
       currentMode === "multiplayer" && mpRun
         ? `Duel (${mpRun.roomCode})`
@@ -6117,6 +6138,784 @@ function initSocialAndMultiplayerUI() {
     });
     syncRealtimeUser();
   }
+
+  // ---- Friends & Real-time Duel Invites ----
+  (function initFriendsAndDuelInvites() {
+    const friendsOverlay = document.getElementById("friends-overlay");
+    const friendsCloseBtn = document.getElementById("friends-close-btn");
+    const friendsSearchForm = document.getElementById("friends-search-form");
+    const friendsSearchInput = document.getElementById("friends-search-input");
+    const friendsSearchBtn = document.getElementById("friends-search-btn");
+    const friendsSearchSection = document.getElementById("friends-search-section");
+    const friendsSearchResultsEl = document.getElementById("friends-search-results");
+    const friendsSearchClearBtn = document.getElementById("friends-search-clear-btn");
+    const friendsStatusEl = document.getElementById("friends-status");
+    const friendsTabListBtn = document.getElementById("friends-tab-list");
+    const friendsTabRequestsBtn = document.getElementById("friends-tab-requests");
+    const friendsListPanel = document.getElementById("friends-list-panel");
+    const friendsRequestsPanel = document.getElementById("friends-requests-panel");
+    const friendsOpenBtns = document.querySelectorAll(".js-friends-open-btn");
+    const friendsBadges = document.querySelectorAll(".js-friends-badge");
+    const friendsTabRequestsBadge = document.getElementById("friends-tab-requests-badge");
+
+    const unfriendOverlay = document.getElementById("unfriend-confirm-overlay");
+    const unfriendTextEl = document.getElementById("unfriend-confirm-text");
+    const unfriendCancelBtn = document.getElementById("unfriend-cancel-btn");
+    const unfriendConfirmBtn = document.getElementById("unfriend-confirm-btn");
+
+    const duelInviteOverlay = document.getElementById("duel-invite-overlay");
+    const duelInviteTextEl = document.getElementById("duel-invite-text");
+    const duelInviteTimerEl = document.getElementById("duel-invite-timer");
+    const duelInviteStatusEl = document.getElementById("duel-invite-status");
+    const duelInviteAcceptBtn = document.getElementById("duel-invite-accept-btn");
+    const duelInviteDeclineBtn = document.getElementById("duel-invite-decline-btn");
+
+    const friendsState = {
+      friendships: [],
+      activeTab: "friends",
+      searchResults: null,
+      searchQuery: "",
+      pendingUnfriend: null,
+      searchDebounceId: null,
+    };
+
+    const duelInviteState = {
+      activeIncoming: null,
+      incomingTimerId: null,
+      outgoing: null,
+      outgoingTimerId: null,
+    };
+
+    function formatCountdownSec(msRemaining) {
+      const totalSec = Math.max(0, Math.ceil(msRemaining / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function showFriendsStatus(message, isError) {
+      if (!friendsStatusEl) return;
+      if (!message) {
+        friendsStatusEl.hidden = true;
+        friendsStatusEl.textContent = "";
+        friendsStatusEl.classList.remove("friends-status--error");
+        return;
+      }
+      friendsStatusEl.textContent = message;
+      friendsStatusEl.classList.toggle("friends-status--error", Boolean(isError));
+      friendsStatusEl.hidden = false;
+    }
+
+    function showDuelNotice(message, isWarning) {
+      if (!message) return;
+      if (mpOverlay && !mpOverlay.hidden && mpRoomStatusEl) {
+        mpRoomStatusEl.textContent = message;
+        return;
+      }
+      if (friendsOverlay && !friendsOverlay.hidden) {
+        showFriendsStatus(message, Boolean(isWarning));
+        return;
+      }
+      let toast = document.getElementById("duel-invite-notice-toast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "duel-invite-notice-toast";
+        toast.className = "friends-status";
+        toast.style.position = "fixed";
+        toast.style.top = "16px";
+        toast.style.left = "50%";
+        toast.style.transform = "translateX(-50%)";
+        toast.style.zIndex = "1350";
+        toast.style.boxShadow = "0 10px 24px rgba(15, 23, 42, 0.14)";
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.classList.toggle("friends-status--error", Boolean(isWarning));
+      toast.hidden = false;
+      window.clearTimeout(toast.__hideTimer);
+      toast.__hideTimer = window.setTimeout(() => {
+        toast.hidden = true;
+      }, 6000);
+    }
+
+    function getAcceptedFriends() {
+      return friendsState.friendships
+        .filter((f) => f.status === "accepted")
+        .sort((a, b) => (a.otherUsername || "").localeCompare(b.otherUsername || ""));
+    }
+
+    function getIncomingRequests() {
+      return friendsState.friendships.filter(
+        (f) => f.status === "pending" && f.direction === "incoming"
+      );
+    }
+
+    function getRelationshipForUser(userId) {
+      return friendsState.friendships.find((f) => f.otherId === userId) || null;
+    }
+
+    function updateFriendsBadge() {
+      const pendingCount = getIncomingRequests().length;
+      const loggedIn = isPlayerLoggedIn();
+      friendsBadges.forEach((el) => {
+        el.hidden = !loggedIn || pendingCount <= 0;
+        el.textContent = String(pendingCount);
+      });
+      if (friendsTabRequestsBadge) {
+        friendsTabRequestsBadge.hidden = !loggedIn || pendingCount <= 0;
+        friendsTabRequestsBadge.textContent = String(pendingCount);
+      }
+    }
+
+    function setFriendsTab(tabName) {
+      friendsState.activeTab = tabName === "requests" ? "requests" : "friends";
+      const isReq = friendsState.activeTab === "requests";
+      if (friendsTabListBtn) {
+        friendsTabListBtn.classList.toggle("btn--primary", !isReq);
+        friendsTabListBtn.classList.toggle("btn--ghost", isReq);
+        friendsTabListBtn.setAttribute("aria-selected", !isReq ? "true" : "false");
+      }
+      if (friendsTabRequestsBtn) {
+        friendsTabRequestsBtn.classList.toggle("btn--primary", isReq);
+        friendsTabRequestsBtn.classList.toggle("btn--ghost", !isReq);
+        friendsTabRequestsBtn.setAttribute("aria-selected", isReq ? "true" : "false");
+      }
+      if (friendsListPanel) friendsListPanel.hidden = isReq;
+      if (friendsRequestsPanel) friendsRequestsPanel.hidden = !isReq;
+    }
+
+    function renderSearchResults() {
+      if (!friendsSearchSection || !friendsSearchResultsEl) return;
+      if (!Array.isArray(friendsState.searchResults)) {
+        friendsSearchSection.hidden = true;
+        friendsSearchResultsEl.innerHTML = "";
+        return;
+      }
+      friendsSearchSection.hidden = false;
+      friendsSearchResultsEl.innerHTML = "";
+
+      if (friendsState.searchResults.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "friends-empty";
+        empty.textContent = "No players found matching that username.";
+        friendsSearchResultsEl.appendChild(empty);
+        return;
+      }
+
+      const currentUser = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      const myId = currentUser ? currentUser.id : null;
+
+      friendsState.searchResults.forEach((player) => {
+        const row = document.createElement("div");
+        row.className = "friends-row";
+
+        const info = document.createElement("div");
+        info.className = "friends-row__info";
+        const nameEl = document.createElement("span");
+        nameEl.className = "friends-row__name";
+        nameEl.textContent = player.username || "Player";
+        info.appendChild(nameEl);
+
+        const rel = getRelationshipForUser(player.id);
+        const isSelf = Boolean(myId && player.id === myId);
+        if (isSelf) {
+          const tag = document.createElement("span");
+          tag.className = "friends-row__tag";
+          tag.textContent = "You";
+          info.appendChild(tag);
+        } else if (rel && rel.status === "accepted") {
+          const tag = document.createElement("span");
+          tag.className = "friends-row__tag";
+          tag.textContent = "Friends";
+          info.appendChild(tag);
+        } else if (rel && rel.status === "pending") {
+          const tag = document.createElement("span");
+          tag.className = "friends-row__tag";
+          tag.textContent = "Pending";
+          info.appendChild(tag);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "friends-row__actions";
+        if (!isSelf && !rel) {
+          const addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "btn btn--primary btn--sm";
+          addBtn.textContent = "Add Friend";
+          addBtn.addEventListener("click", async () => {
+            playSound("playClick");
+            addBtn.disabled = true;
+            addBtn.textContent = "Sending...";
+            const res = await CloudLB.sendFriendRequest(player.id);
+            if (!res || !res.ok) {
+              addBtn.disabled = false;
+              addBtn.textContent = "Add Friend";
+              showFriendsStatus((res && res.message) || "Could not send friend request.", true);
+              return;
+            }
+            showFriendsStatus(`Friend request sent to ${player.username}!`, false);
+            await refreshFriendships();
+          });
+          actions.appendChild(addBtn);
+        }
+
+        row.append(info, actions);
+        friendsSearchResultsEl.appendChild(row);
+      });
+    }
+
+    function renderFriendsList() {
+      if (!friendsListPanel) return;
+      friendsListPanel.innerHTML = "";
+      const list = getAcceptedFriends();
+
+      if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "friends-empty";
+        empty.textContent = "No friends yet. Search for a username!";
+        friendsListPanel.appendChild(empty);
+        return;
+      }
+
+      list.forEach((friend) => {
+        const row = document.createElement("div");
+        row.className = "friends-row";
+
+        const info = document.createElement("div");
+        info.className = "friends-row__info";
+        const nameEl = document.createElement("span");
+        nameEl.className = "friends-row__name";
+        nameEl.textContent = friend.otherUsername || "Player";
+        info.appendChild(nameEl);
+
+        const actions = document.createElement("div");
+        actions.className = "friends-row__actions";
+
+        const challengeBtn = document.createElement("button");
+        challengeBtn.type = "button";
+        challengeBtn.className = "btn btn--primary btn--sm";
+        challengeBtn.textContent = "⚔️ Challenge to Duel";
+        challengeBtn.addEventListener("click", () => handleChallengeFriend(friend, challengeBtn));
+
+        const unfriendBtn = document.createElement("button");
+        unfriendBtn.type = "button";
+        unfriendBtn.className = "btn btn--ghost btn--sm";
+        unfriendBtn.textContent = "Unfriend";
+        unfriendBtn.addEventListener("click", () => {
+          playSound("playClick");
+          friendsState.pendingUnfriend = friend;
+          if (unfriendTextEl) {
+            unfriendTextEl.textContent = `Remove ${friend.otherUsername} from your friends list? Both of you will no longer see each other as friends.`;
+          }
+          if (unfriendOverlay) unfriendOverlay.hidden = false;
+        });
+
+        actions.append(challengeBtn, unfriendBtn);
+        row.append(info, actions);
+        friendsListPanel.appendChild(row);
+      });
+    }
+
+    function renderFriendRequests() {
+      if (!friendsRequestsPanel) return;
+      friendsRequestsPanel.innerHTML = "";
+      const incoming = getIncomingRequests();
+
+      if (incoming.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "friends-empty";
+        empty.textContent = "No pending friend requests.";
+        friendsRequestsPanel.appendChild(empty);
+        return;
+      }
+
+      incoming.forEach((req) => {
+        const row = document.createElement("div");
+        row.className = "friends-row";
+
+        const info = document.createElement("div");
+        info.className = "friends-row__info";
+        const nameEl = document.createElement("span");
+        nameEl.className = "friends-row__name";
+        nameEl.textContent = req.otherUsername || "Player";
+        info.appendChild(nameEl);
+
+        const actions = document.createElement("div");
+        actions.className = "friends-row__actions";
+
+        const acceptBtn = document.createElement("button");
+        acceptBtn.type = "button";
+        acceptBtn.className = "btn btn--primary btn--sm";
+        acceptBtn.textContent = "Accept";
+        acceptBtn.addEventListener("click", async () => {
+          playSound("playClick");
+          acceptBtn.disabled = true;
+          const res = await CloudLB.acceptFriendRequest(req.id);
+          if (!res || !res.ok) {
+            acceptBtn.disabled = false;
+            showFriendsStatus((res && res.message) || "Could not accept friend request.", true);
+            return;
+          }
+          showFriendsStatus(`${req.otherUsername} added to your friends list!`, false);
+          await refreshFriendships();
+        });
+
+        const declineBtn = document.createElement("button");
+        declineBtn.type = "button";
+        declineBtn.className = "btn btn--ghost btn--sm";
+        declineBtn.textContent = "Decline";
+        declineBtn.addEventListener("click", async () => {
+          playSound("playClick");
+          declineBtn.disabled = true;
+          const res = await CloudLB.deleteFriendship(req.id);
+          if (!res || !res.ok) {
+            declineBtn.disabled = false;
+            showFriendsStatus((res && res.message) || "Could not decline friend request.", true);
+            return;
+          }
+          showFriendsStatus(`Declined request from ${req.otherUsername}.`, false);
+          await refreshFriendships();
+        });
+
+        actions.append(acceptBtn, declineBtn);
+        row.append(info, actions);
+        friendsRequestsPanel.appendChild(row);
+      });
+    }
+
+    function renderAllFriendsUI() {
+      updateFriendsBadge();
+      renderFriendsList();
+      renderFriendRequests();
+      renderSearchResults();
+    }
+
+    async function refreshFriendships() {
+      if (!CloudLB || !CloudLB.fetchFriendships || !isPlayerLoggedIn()) {
+        friendsState.friendships = [];
+        renderAllFriendsUI();
+        return;
+      }
+      const res = await CloudLB.fetchFriendships();
+      if (!res || !res.ok) {
+        if (friendsOverlay && !friendsOverlay.hidden) {
+          showFriendsStatus((res && res.message) || "Could not load friends.", true);
+        }
+        return;
+      }
+      friendsState.friendships = Array.isArray(res.friendships) ? res.friendships : [];
+      renderAllFriendsUI();
+    }
+
+    async function runFriendSearch(queryText) {
+      if (!CloudLB || !CloudLB.searchUsersByPrefix || !isPlayerLoggedIn()) return;
+      const trimmed = String(queryText || "").trim();
+      friendsState.searchQuery = trimmed;
+      if (!trimmed) {
+        friendsState.searchResults = null;
+        renderSearchResults();
+        return;
+      }
+      if (friendsSearchBtn) friendsSearchBtn.disabled = true;
+      const res = await CloudLB.searchUsersByPrefix(trimmed);
+      if (friendsSearchBtn) friendsSearchBtn.disabled = false;
+      if (!res || !res.ok) {
+        showFriendsStatus((res && res.message) || "Search failed.", true);
+        return;
+      }
+      friendsState.searchResults = Array.isArray(res.users) ? res.users : [];
+      renderSearchResults();
+    }
+
+    function clearOutgoingDuelInviteTimer() {
+      if (duelInviteState.outgoingTimerId) {
+        window.clearInterval(duelInviteState.outgoingTimerId);
+        duelInviteState.outgoingTimerId = null;
+      }
+    }
+
+    function clearIncomingDuelInviteTimer() {
+      if (duelInviteState.incomingTimerId) {
+        window.clearInterval(duelInviteState.incomingTimerId);
+        duelInviteState.incomingTimerId = null;
+      }
+    }
+
+    function hideIncomingDuelInvitePopup() {
+      clearIncomingDuelInviteTimer();
+      duelInviteState.activeIncoming = null;
+      if (duelInviteOverlay) duelInviteOverlay.hidden = true;
+      if (duelInviteStatusEl) {
+        duelInviteStatusEl.hidden = true;
+        duelInviteStatusEl.textContent = "";
+      }
+      if (duelInviteAcceptBtn) duelInviteAcceptBtn.disabled = false;
+      if (duelInviteDeclineBtn) duelInviteDeclineBtn.disabled = false;
+    }
+
+    function showIncomingDuelInvitePopup(invite) {
+      if (!duelInviteOverlay || !invite) return;
+      const expiresMs = new Date(invite.expires_at).getTime();
+      if (!expiresMs || expiresMs <= Date.now()) return;
+
+      clearIncomingDuelInviteTimer();
+      duelInviteState.activeIncoming = invite;
+      if (duelInviteTextEl) {
+        duelInviteTextEl.textContent = `${invite.senderUsername || "A friend"} challenged you to a Formula Fable Duel!`;
+      }
+      if (duelInviteStatusEl) {
+        duelInviteStatusEl.hidden = true;
+        duelInviteStatusEl.textContent = "";
+      }
+      if (duelInviteAcceptBtn) duelInviteAcceptBtn.disabled = false;
+      if (duelInviteDeclineBtn) duelInviteDeclineBtn.disabled = false;
+
+      const updateTimerLabel = () => {
+        const remaining = expiresMs - Date.now();
+        if (remaining <= 0) {
+          const expiredInviteId = invite.id;
+          hideIncomingDuelInvitePopup();
+          if (CloudLB && CloudLB.respondToDuelInvite) {
+            CloudLB.respondToDuelInvite(expiredInviteId, "expired").catch(() => {});
+          }
+          return;
+        }
+        if (duelInviteTimerEl) {
+          duelInviteTimerEl.textContent = `Expires in ${formatCountdownSec(remaining)}`;
+        }
+      };
+
+      updateTimerLabel();
+      duelInviteState.incomingTimerId = window.setInterval(updateTimerLabel, 1000);
+      duelInviteOverlay.hidden = false;
+      playSound("playClick");
+    }
+
+    async function refreshIncomingDuelInvites() {
+      if (!CloudLB || !CloudLB.fetchActiveIncomingDuelInvites || !isPlayerLoggedIn()) {
+        hideIncomingDuelInvitePopup();
+        return;
+      }
+      const invites = await CloudLB.fetchActiveIncomingDuelInvites();
+      if (Array.isArray(invites) && invites.length > 0) {
+        showIncomingDuelInvitePopup(invites[0]);
+      } else {
+        hideIncomingDuelInvitePopup();
+      }
+    }
+
+    function generateDuelRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "FX";
+      for (let i = 0; i < 4; i += 1) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    async function handleChallengeFriend(friend, buttonEl) {
+      if (!CloudLB || !CloudLB.sendDuelInvite || !Realtime) return;
+      playSound("playClick");
+      if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.textContent = "Inviting...";
+      }
+      const roomCode = generateDuelRoomCode();
+      const res = await CloudLB.sendDuelInvite(friend.otherId, roomCode);
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.textContent = "⚔️ Challenge to Duel";
+      }
+      if (!res || !res.ok || !res.invite) {
+        showFriendsStatus((res && res.message) || "Could not send duel invite.", true);
+        return;
+      }
+
+      clearOutgoingDuelInviteTimer();
+      const outgoing = {
+        ...res.invite,
+        receiverUsername: friend.otherUsername || "Friend",
+      };
+      duelInviteState.outgoing = outgoing;
+
+      if (friendsOverlay) friendsOverlay.hidden = true;
+      joinMultiplayerRoom(roomCode);
+
+      const expiresMs = new Date(outgoing.expires_at).getTime();
+      const tickOutgoing = () => {
+        if (!duelInviteState.outgoing || duelInviteState.outgoing.id !== outgoing.id) {
+          clearOutgoingDuelInviteTimer();
+          return;
+        }
+        const remaining = expiresMs - Date.now();
+        if (remaining <= 0) {
+          clearOutgoingDuelInviteTimer();
+          const expiredInvite = duelInviteState.outgoing;
+          duelInviteState.outgoing = null;
+          if (CloudLB && CloudLB.respondToDuelInvite) {
+            CloudLB.respondToDuelInvite(expiredInvite.id, "expired").catch(() => {});
+          }
+          showDuelNotice(
+            `Duel invite to ${expiredInvite.receiverUsername} expired (no response within 2 minutes).`,
+            true
+          );
+          return;
+        }
+        if (mpRoomStatusEl && mpOverlay && !mpOverlay.hidden) {
+          mpRoomStatusEl.textContent = `Duel invite sent to ${outgoing.receiverUsername}. Waiting for response (${formatCountdownSec(remaining)})...`;
+        }
+      };
+
+      tickOutgoing();
+      duelInviteState.outgoingTimerId = window.setInterval(tickOutgoing, 1000);
+    }
+
+    if (mpLeaveRoomBtn) {
+      mpLeaveRoomBtn.addEventListener("click", () => {
+        const out = duelInviteState.outgoing;
+        if (out && out.id) {
+          clearOutgoingDuelInviteTimer();
+          duelInviteState.outgoing = null;
+          if (CloudLB && CloudLB.respondToDuelInvite) {
+            CloudLB.respondToDuelInvite(out.id, "expired").catch(() => {});
+          }
+        }
+      });
+    }
+
+    if (duelInviteAcceptBtn) {
+      duelInviteAcceptBtn.addEventListener("click", async () => {
+        const invite = duelInviteState.activeIncoming;
+        if (!invite || !CloudLB || !CloudLB.respondToDuelInvite) return;
+        playSound("playClick");
+        const expiresMs = new Date(invite.expires_at).getTime();
+        if (!expiresMs || expiresMs <= Date.now()) {
+          if (duelInviteStatusEl) {
+            duelInviteStatusEl.textContent = "This duel invite has expired.";
+            duelInviteStatusEl.classList.add("friends-status--error");
+            duelInviteStatusEl.hidden = false;
+          }
+          window.setTimeout(hideIncomingDuelInvitePopup, 1400);
+          return;
+        }
+
+        duelInviteAcceptBtn.disabled = true;
+        if (duelInviteDeclineBtn) duelInviteDeclineBtn.disabled = true;
+        const res = await CloudLB.respondToDuelInvite(invite.id, "accepted");
+        if (!res || !res.ok) {
+          duelInviteAcceptBtn.disabled = false;
+          if (duelInviteDeclineBtn) duelInviteDeclineBtn.disabled = false;
+          if (duelInviteStatusEl) {
+            duelInviteStatusEl.textContent = (res && res.message) || "Could not accept duel invite.";
+            duelInviteStatusEl.classList.add("friends-status--error");
+            duelInviteStatusEl.hidden = false;
+          }
+          return;
+        }
+        const roomCode = invite.room_code;
+        hideIncomingDuelInvitePopup();
+        if (friendsOverlay) friendsOverlay.hidden = true;
+        joinMultiplayerRoom(roomCode);
+      });
+    }
+
+    if (duelInviteDeclineBtn) {
+      duelInviteDeclineBtn.addEventListener("click", async () => {
+        const invite = duelInviteState.activeIncoming;
+        if (!invite || !CloudLB || !CloudLB.respondToDuelInvite) {
+          hideIncomingDuelInvitePopup();
+          return;
+        }
+        playSound("playClick");
+        duelInviteDeclineBtn.disabled = true;
+        await CloudLB.respondToDuelInvite(invite.id, "declined");
+        hideIncomingDuelInvitePopup();
+      });
+    }
+
+    friendsOpenBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("playClick");
+        if (!isPlayerLoggedIn()) {
+          const authOverlayEl = document.getElementById("auth-overlay");
+          if (authOverlayEl) authOverlayEl.hidden = false;
+          return;
+        }
+        showFriendsStatus("");
+        setFriendsTab(friendsState.activeTab);
+        if (friendsOverlay) friendsOverlay.hidden = false;
+        refreshFriendships();
+      });
+    });
+
+    if (friendsCloseBtn) {
+      friendsCloseBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (friendsOverlay) friendsOverlay.hidden = true;
+      });
+    }
+    if (friendsOverlay) {
+      friendsOverlay.addEventListener("click", (e) => {
+        if (e.target === friendsOverlay) friendsOverlay.hidden = true;
+      });
+    }
+
+    if (friendsTabListBtn) {
+      friendsTabListBtn.addEventListener("click", () => {
+        playSound("playClick");
+        setFriendsTab("friends");
+      });
+    }
+    if (friendsTabRequestsBtn) {
+      friendsTabRequestsBtn.addEventListener("click", () => {
+        playSound("playClick");
+        setFriendsTab("requests");
+      });
+    }
+
+    if (friendsSearchForm) {
+      friendsSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        playSound("playClick");
+        window.clearTimeout(friendsState.searchDebounceId);
+        runFriendSearch(friendsSearchInput ? friendsSearchInput.value : "");
+      });
+    }
+    if (friendsSearchInput) {
+      friendsSearchInput.addEventListener("input", () => {
+        window.clearTimeout(friendsState.searchDebounceId);
+        const val = friendsSearchInput.value.trim();
+        if (!val) {
+          friendsState.searchResults = null;
+          renderSearchResults();
+          return;
+        }
+        friendsState.searchDebounceId = window.setTimeout(() => {
+          runFriendSearch(val);
+        }, 250);
+      });
+    }
+    if (friendsSearchClearBtn) {
+      friendsSearchClearBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (friendsSearchInput) friendsSearchInput.value = "";
+        friendsState.searchResults = null;
+        renderSearchResults();
+      });
+    }
+
+    if (unfriendCancelBtn) {
+      unfriendCancelBtn.addEventListener("click", () => {
+        playSound("playClick");
+        friendsState.pendingUnfriend = null;
+        if (unfriendOverlay) unfriendOverlay.hidden = true;
+      });
+    }
+    if (unfriendOverlay) {
+      unfriendOverlay.addEventListener("click", (e) => {
+        if (e.target === unfriendOverlay) {
+          friendsState.pendingUnfriend = null;
+          unfriendOverlay.hidden = true;
+        }
+      });
+    }
+    if (unfriendConfirmBtn) {
+      unfriendConfirmBtn.addEventListener("click", async () => {
+        const target = friendsState.pendingUnfriend;
+        if (!target || !CloudLB || !CloudLB.deleteFriendship) return;
+        playSound("playClick");
+        unfriendConfirmBtn.disabled = true;
+        const res = await CloudLB.deleteFriendship(target.id);
+        unfriendConfirmBtn.disabled = false;
+        friendsState.pendingUnfriend = null;
+        if (unfriendOverlay) unfriendOverlay.hidden = true;
+        if (!res || !res.ok) {
+          showFriendsStatus((res && res.message) || "Could not remove friend.", true);
+          return;
+        }
+        showFriendsStatus(`Removed ${target.otherUsername} from friends.`, false);
+        await refreshFriendships();
+      });
+    }
+
+    if (Realtime && Realtime.onDbChange) {
+      Realtime.onDbChange(async (table, changeType, record) => {
+        const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+        if (!user) return;
+
+        if (table === "friendships") {
+          await refreshFriendships();
+          return;
+        }
+
+        if (table === "duel_invites" && record) {
+          if (record.receiver_id === user.id) {
+            if (record.status === "pending" && changeType !== "DELETE") {
+              const senderName =
+                CloudLB && CloudLB.fetchProfileUsername
+                  ? await CloudLB.fetchProfileUsername(record.sender_id)
+                  : "Friend";
+              showIncomingDuelInvitePopup({ ...record, senderUsername: senderName });
+            } else if (
+              duelInviteState.activeIncoming &&
+              duelInviteState.activeIncoming.id === record.id &&
+              record.status !== "pending"
+            ) {
+              hideIncomingDuelInvitePopup();
+            }
+          }
+
+          if (
+            record.sender_id === user.id &&
+            duelInviteState.outgoing &&
+            duelInviteState.outgoing.id === record.id &&
+            record.status !== "pending"
+          ) {
+            const out = duelInviteState.outgoing;
+            clearOutgoingDuelInviteTimer();
+            duelInviteState.outgoing = null;
+            if (record.status === "accepted") {
+              showDuelNotice(
+                `${out.receiverUsername} accepted your duel invite! Click Start Match Now when ready.`,
+                false
+              );
+            } else if (record.status === "declined") {
+              showDuelNotice(`${out.receiverUsername} declined your duel invite.`, true);
+            } else if (record.status === "expired") {
+              showDuelNotice(
+                `Duel invite to ${out.receiverUsername} expired (no response within 2 minutes).`,
+                true
+              );
+            }
+          }
+        }
+      });
+    }
+
+    window.__refreshFriendsAndInvites = async function () {
+      await refreshFriendships();
+      await refreshIncomingDuelInvites();
+    };
+
+    window.__onUserSignedOut = function () {
+      friendsState.friendships = [];
+      friendsState.searchResults = null;
+      friendsState.pendingUnfriend = null;
+      if (friendsSearchInput) friendsSearchInput.value = "";
+      if (friendsOverlay) friendsOverlay.hidden = true;
+      if (unfriendOverlay) unfriendOverlay.hidden = true;
+      clearOutgoingDuelInviteTimer();
+      duelInviteState.outgoing = null;
+      hideIncomingDuelInvitePopup();
+      renderAllFriendsUI();
+    };
+
+    if (isPlayerLoggedIn()) {
+      window.__refreshFriendsAndInvites();
+    } else {
+      updateFriendsBadge();
+    }
+  })();
 }
 
 buildGrid();

@@ -2,6 +2,7 @@
   const SUPABASE_URL = "https://tcxnzzggcytocposhvje.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
   const LOBBY_TOPIC = "realtime:ff-lobby";
+  const DB_TOPIC = "realtime:ff-user-db";
 
   const tabId = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -21,11 +22,16 @@
   let roomPresenceState = {};
   let roomUserMeta = null;
 
+  let authAccessToken = null;
+  let dbJoined = false;
+  let dbJoinRef = null;
+
   const lobbyListeners = new Set();
   const chatListeners = new Set();
   const lobbyChatSyncListeners = new Set();
   const roomListeners = new Set();
   const roomEventListeners = new Set();
+  const dbChangeListeners = new Set();
 
   function nextRef() {
     refCounter += 1;
@@ -270,7 +276,60 @@
           });
         }
       }
+      return;
     }
+
+    if (msg.topic === DB_TOPIC) {
+      if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok") {
+        dbJoined = true;
+      } else if (msg.event === "postgres_changes" && msg.payload && msg.payload.data) {
+        const d = msg.payload.data;
+        dbChangeListeners.forEach((cb) => {
+          try {
+            cb(d.table, d.type, d.record || null, d.old_record || null);
+          } catch {
+            // Ignore listener errors
+          }
+        });
+      }
+    }
+  }
+
+  function joinDbChangesChannel() {
+    if (!authAccessToken || !ws || ws.readyState !== 1) return false;
+    const jRef = nextRef();
+    dbJoinRef = jRef;
+    dbJoined = false;
+    return sendPacket({
+      topic: DB_TOPIC,
+      event: "phx_join",
+      join_ref: jRef,
+      payload: {
+        config: {
+          broadcast: { ack: false, self: false },
+          presence: { key: "" },
+          postgres_changes: [
+            { event: "*", schema: "public", table: "friendships" },
+            { event: "*", schema: "public", table: "duel_invites" },
+          ],
+        },
+        access_token: authAccessToken,
+      },
+      ref: jRef,
+    });
+  }
+
+  function leaveDbChangesChannel() {
+    if (ws && ws.readyState === 1 && (dbJoined || dbJoinRef)) {
+      sendPacket({
+        topic: DB_TOPIC,
+        event: "phx_leave",
+        payload: {},
+        ref: nextRef(),
+      });
+    }
+    dbJoined = false;
+    dbJoinRef = null;
   }
 
   function connect() {
@@ -288,10 +347,14 @@
       reconnectAttempts = 0;
       lobbyJoined = false;
       roomJoined = false;
+      dbJoined = false;
       startHeartbeat();
       joinChannel(LOBBY_TOPIC, lobbyUserMeta.userId || tabId);
       if (currentRoomTopic) {
         joinChannel(currentRoomTopic, tabId);
+      }
+      if (authAccessToken) {
+        joinDbChangesChannel();
       }
     };
 
@@ -303,6 +366,7 @@
       stopHeartbeat();
       lobbyJoined = false;
       roomJoined = false;
+      dbJoined = false;
       notifyLobby();
       notifyRoomPresence();
       scheduleReconnect();
@@ -465,11 +529,31 @@
     return () => roomEventListeners.delete(cb);
   }
 
+  function setAuthAccessToken(token) {
+    const nextToken = token || null;
+    if (nextToken === authAccessToken && (!nextToken || dbJoined)) return;
+    authAccessToken = nextToken;
+    if (!ws || ws.readyState !== 1) {
+      if (authAccessToken) connect();
+      return;
+    }
+    leaveDbChangesChannel();
+    if (authAccessToken) {
+      joinDbChangesChannel();
+    }
+  }
+
+  function onDbChange(cb) {
+    if (typeof cb === "function") dbChangeListeners.add(cb);
+    return () => dbChangeListeners.delete(cb);
+  }
+
   global.FormulaFableRealtime = {
     connect,
     getTabId,
     getRoomCode,
     setLobbyUser,
+    setAuthAccessToken,
     sendGlobalChat,
     requestGlobalChatSync,
     sendGlobalChatHistory,
@@ -482,5 +566,6 @@
     onLobbyChatSync,
     onRoomPresence,
     onRoomEvent,
+    onDbChange,
   };
 })(window);

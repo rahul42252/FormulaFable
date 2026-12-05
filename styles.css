@@ -2673,3 +2673,234 @@ body {
     flex-direction: column;
   }
 }
+
+/* ---- Friends & Real-time Duel Invites ---- */
+.friends-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.friends-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--excel-green);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.friends-card {
+  max-width: 540px;
+  width: min(540px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  text-align: left;
+  padding: 24px 26px;
+}
+
+.friends-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.friends-modal-head .celebration-card__title {
+  margin-bottom: 4px;
+}
+
+.friends-modal-head .celebration-card__text {
+  margin-bottom: 0;
+  font-size: 0.88rem;
+}
+
+.friends-search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.friends-search-row .practice-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.friends-status {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: var(--excel-green-dark);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.friends-status--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: var(--error-red);
+}
+
+.friends-search-section {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.friends-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.friends-section-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.friends-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.friends-tabs .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friends-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+
+.friends-row__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.friends-row__name {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friends-row__tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: var(--excel-green-dark);
+  border: 1px solid #a7f3d0;
+  flex-shrink: 0;
+}
+
+.friends-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.friends-empty {
+  padding: 18px 14px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.friends-confirm-overlay {
+  z-index: 1250;
+}
+
+.friends-confirm-card {
+  max-width: 400px;
+}
+
+.duel-invite-overlay {
+  z-index: 1300;
+}
+
+.duel-invite-card {
+  max-width: 420px;
+}
+
+.duel-invite-timer {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: var(--excel-green-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.btn--danger {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #fecaca;
+}
+
+@media (max-width: 640px) {
+  .friends-card {
+    padding: 18px 16px;
+    max-height: 90vh;
+  }
+
+  .friends-modal-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .friends-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .friends-row__actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}

@@ -4,13 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <!-- Start Screen -->
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
     <div class="start-top-right">
+      <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+        <span>👥 Friends</span>
+        <span class="friends-badge js-friends-badge" hidden>0</span>
+      </button>
       <button id="open-auth-btn" class="btn btn--ghost js-auth-open-btn" type="button">
         Login / Register
       </button>
@@ -229,6 +233,10 @@
         >
           🔊
         </button>
+        <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+          <span>👥 Friends</span>
+          <span class="friends-badge js-friends-badge" hidden>0</span>
+        </button>
         <button class="btn btn--ghost js-auth-open-btn" type="button">
           Login / Register
         </button>
@@ -347,6 +355,10 @@
           aria-pressed="false"
         >
           🔊
+        </button>
+        <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+          <span>👥 Friends</span>
+          <span class="friends-badge js-friends-badge" hidden>0</span>
         </button>
         <button id="world-map-btn" class="btn btn--ghost" type="button">
           World Map
@@ -594,6 +606,10 @@
         <span class="topbar__world">Leaderboard</span>
       </div>
       <div class="topbar__hud">
+        <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+          <span>👥 Friends</span>
+          <span class="friends-badge js-friends-badge" hidden>0</span>
+        </button>
         <button id="lb-timed-btn" class="btn btn--primary" type="button">
           ⚡ Play Timed Mode
         </button>
@@ -1040,6 +1056,82 @@
     </form>
   </section>
 
+  <!-- Friends Overlay (Search, My Friends, Incoming Requests, Unfriend Confirm) -->
+  <div id="friends-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="friends-modal-title" hidden>
+    <div class="celebration-card friends-card">
+      <div class="friends-modal-head">
+        <div>
+          <h2 id="friends-modal-title" class="celebration-card__title">👥 Friends</h2>
+          <p class="celebration-card__text">Find players by username, manage requests, and challenge friends to a duel.</p>
+        </div>
+        <button id="friends-close-btn" class="btn btn--ghost btn--sm" type="button" aria-label="Close Friends">✕ Close</button>
+      </div>
+
+      <form id="friends-search-form" class="friends-search-row" autocomplete="off">
+        <input
+          id="friends-search-input"
+          class="practice-input"
+          type="text"
+          maxlength="28"
+          placeholder="Search players by username..."
+          aria-label="Search players by username"
+        />
+        <button id="friends-search-btn" class="btn btn--primary btn--sm" type="submit">Search</button>
+      </form>
+
+      <div id="friends-status" class="friends-status" hidden></div>
+
+      <div id="friends-search-section" class="friends-search-section" hidden>
+        <div class="friends-section-head">
+          <span class="friends-section-title">Search Results</span>
+          <button id="friends-search-clear-btn" class="btn btn--ghost btn--sm" type="button">Clear</button>
+        </div>
+        <div id="friends-search-results" class="friends-list"></div>
+      </div>
+
+      <div class="friends-tabs" role="tablist">
+        <button id="friends-tab-list" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">
+          My Friends
+        </button>
+        <button id="friends-tab-requests" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">
+          <span>Requests</span>
+          <span id="friends-tab-requests-badge" class="friends-badge" hidden>0</span>
+        </button>
+      </div>
+
+      <div id="friends-list-panel" class="friends-list"></div>
+      <div id="friends-requests-panel" class="friends-list" hidden></div>
+    </div>
+  </div>
+
+  <!-- Unfriend Confirmation Popup -->
+  <div id="unfriend-confirm-overlay" class="celebration-overlay friends-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="unfriend-confirm-title" hidden>
+    <div class="celebration-card friends-confirm-card">
+      <div class="celebration-card__emoji" aria-hidden="true">👋</div>
+      <h2 id="unfriend-confirm-title" class="celebration-card__title">Unfriend Player?</h2>
+      <p id="unfriend-confirm-text" class="celebration-card__text">Remove this player from your friends list? Neither of you will see each other as friends anymore.</p>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="unfriend-cancel-btn" class="btn btn--ghost" type="button">Cancel</button>
+        <button id="unfriend-confirm-btn" class="btn btn--danger" type="button">Unfriend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-time Incoming Duel Invite Popup -->
+  <div id="duel-invite-overlay" class="celebration-overlay duel-invite-overlay" role="dialog" aria-modal="true" aria-labelledby="duel-invite-title" hidden>
+    <div class="celebration-card duel-invite-card">
+      <div class="celebration-card__emoji" aria-hidden="true">⚔️</div>
+      <h2 id="duel-invite-title" class="celebration-card__title">Duel Challenge!</h2>
+      <p id="duel-invite-text" class="celebration-card__text"></p>
+      <div id="duel-invite-timer" class="duel-invite-timer">Expires in 2:00</div>
+      <div id="duel-invite-status" class="friends-status" hidden></div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="duel-invite-decline-btn" class="btn btn--ghost" type="button">Decline</button>
+        <button id="duel-invite-accept-btn" class="btn btn--primary" type="button">⚔️ Accept Duel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Persistent Feedback / Report a Bug Button -->
   <a
     id="feedback-fab"
@@ -1059,8 +1151,8 @@
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=10"></script>
   <script src="extras.js?v=5"></script>
-  <script src="supabase-leaderboard.js?v=10"></script>
-  <script src="realtime.js?v=2"></script>
-  <script src="app.js?v=32"></script>
+  <script src="supabase-leaderboard.js?v=11"></script>
+  <script src="realtime.js?v=3"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>
