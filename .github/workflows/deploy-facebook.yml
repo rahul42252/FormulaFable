@@ -44,8 +44,14 @@ jobs:
             echo "Error: FB_APP_ID and FB_UPLOAD_TOKEN secrets must be configured in GitHub repository secrets."
             exit 1
           fi
-          curl -f -X POST "https://graph-video.facebook.com/${{ secrets.FB_APP_ID }}/assets" \
+          HTTP_CODE=$(curl -sS -o fb_response.json -w "%{http_code}" -X POST "https://graph-video.facebook.com/${{ secrets.FB_APP_ID }}/assets" \
             -F "access_token=${{ secrets.FB_UPLOAD_TOKEN }}" \
             -F "type=BUNDLE" \
             -F "asset=@game-bundle.zip" \
-            -F "comment=GitHub deploy ${{ github.sha }}"
+            -F "comment=GitHub deploy ${{ github.sha }}")
+          echo "HTTP Status: $HTTP_CODE"
+          cat fb_response.json
+          echo ""
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi
