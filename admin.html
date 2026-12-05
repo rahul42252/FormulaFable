@@ -5,12 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable · Backend Admin Control</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=21" />
+  <link rel="stylesheet" href="./styles.css?v=22" />
   <style>
     body {
       background: #f3f7f4;
       color: var(--text-primary);
       min-height: 100vh;
+      height: auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
     }
 
     .admin-login-wrap {
@@ -682,6 +686,18 @@
       </form>
     </div>
   </div>
+
+  <footer id="site-footer" class="site-footer" style="margin-top:auto;" aria-label="Legal and Support Links">
+    <nav class="site-footer__nav">
+      <a href="https://rahul42252.github.io/FormulaFable/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+      <span class="site-footer__sep" aria-hidden="true">·</span>
+      <a href="https://rahul42252.github.io/FormulaFable/privacy.html#data-deletion" target="_blank" rel="noopener noreferrer">User Data Deletion</a>
+      <span class="site-footer__sep" aria-hidden="true">·</span>
+      <a href="https://rahul42252.github.io/FormulaFable/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+      <span class="site-footer__sep" aria-hidden="true">·</span>
+      <a href="mailto:formulafable@gmail.com">formulafable@gmail.com</a>
+    </nav>
+  </footer>
 
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>

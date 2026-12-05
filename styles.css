@@ -50,6 +50,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+body.ff-app-shell {
+  display: flex;
+  flex-direction: column;
+}
+
 .screen {
   display: none;
   width: 100%;
@@ -58,6 +63,12 @@ body {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+}
+
+body.ff-app-shell > .screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 .screen--active {
@@ -2030,7 +2041,7 @@ body {
 .feedback-fab {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: 48px;
   z-index: 60;
   display: inline-flex;
   align-items: center;
@@ -2526,7 +2537,7 @@ body {
 .chat-fab {
   position: fixed;
   left: 20px;
-  bottom: 20px;
+  bottom: 48px;
   z-index: 60;
   display: inline-flex;
   align-items: center;
@@ -2566,7 +2577,7 @@ body {
 .chat-drawer {
   position: fixed;
   left: 20px;
-  bottom: 72px;
+  bottom: 98px;
   z-index: 75;
   width: min(350px, calc(100vw - 24px));
   height: 400px;
@@ -2680,23 +2691,32 @@ body {
 
   .feedback-fab {
     right: 12px;
-    bottom: 12px;
+    bottom: 62px;
     padding: 8px 12px;
     font-size: 0.78rem;
   }
 
   .chat-fab {
     left: 12px;
-    bottom: 12px;
+    bottom: 62px;
     padding: 8px 12px;
     font-size: 0.78rem;
   }
 
   .chat-drawer {
     left: 12px;
-    bottom: 60px;
+    bottom: 112px;
     width: calc(100vw - 24px);
     height: 360px;
+  }
+
+  .site-footer {
+    padding: 6px 10px;
+  }
+
+  .site-footer__nav {
+    font-size: 0.72rem;
+    gap: 4px 7px;
   }
 
   .mp-modal-head {
@@ -3012,4 +3032,51 @@ body {
 .pivot-chip,
 .pivot-zone {
   touch-action: manipulation;
+}
+
+/* Persistent Site Footer */
+.site-footer {
+  flex: 0 0 auto;
+  width: 100%;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  padding: 7px 16px;
+  z-index: 50;
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.site-footer__nav a {
+  color: var(--excel-green-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-footer__nav a:hover {
+  text-decoration: underline;
+}
+
+.site-footer__sep {
+  color: var(--border-strong);
+  user-select: none;
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .site-footer {
+    padding: 4px 10px;
+  }
+
+  .site-footer__nav {
+    font-size: 0.7rem;
+    gap: 4px 8px;
+  }
 }
