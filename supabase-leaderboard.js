@@ -902,7 +902,7 @@
     }
   }
 
-  async function sendDuelInvite(receiverId, roomCode) {
+  async function sendDuelInvite(receiverId, roomCode, expirySeconds) {
     const user = getCurrentUser();
     if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
       return { ok: false, message: "Log in first to invite a friend." };
@@ -911,7 +911,8 @@
       return { ok: false, message: "Choose a friend to challenge." };
     }
     try {
-      const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
+      const ttlSec = Math.max(15, Number(expirySeconds) || 120);
+      const expiresAt = new Date(Date.now() + ttlSec * 1000).toISOString();
       const res = await authedFetch(`${baseUrl()}/rest/v1/duel_invites`, {
         method: "POST",
         extraHeaders: { Prefer: "return=representation" },
@@ -979,6 +980,20 @@
     }
   }
 
+  async function fetchAppConfig() {
+    if (!isConfigured()) return null;
+    try {
+      const res = await fetch(`${baseUrl()}/rest/v1/app_config?id=eq.global&select=config,updated_at`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      });
+      if (!res.ok) return null;
+      const rows = await res.json().catch(() => []);
+      return Array.isArray(rows) && rows[0] && rows[0].config ? rows[0].config : null;
+    } catch {
+      return null;
+    }
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -998,6 +1013,7 @@
     submitScore,
     fetchTodayGlobalChat,
     saveGlobalChatMessage,
+    fetchAppConfig,
     fetchProfileUsername,
     searchUsersByPrefix,
     fetchFriendships,

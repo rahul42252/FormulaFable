@@ -2,6 +2,146 @@ const COLUMNS = ["A", "B", "C", "D", "E", "F"];
 const ROW_COUNT = 10;
 const BASE_LEVEL_POINTS = 100;
 const HINT_PENALTY = 20;
+
+const remoteConfig = {
+  maintenanceMode: false,
+  maintenanceMessage: "Formula Fable is undergoing quick maintenance. Please check back in a few minutes.",
+  announcementBanner: "",
+  announcementTone: "info",
+  features: {
+    campaign: true,
+    practice: true,
+    dailyChallenge: true,
+    timedMode: true,
+    multiplayerDuel: true,
+    friends: true,
+    globalChat: true,
+    leaderboard: true,
+    autocomplete: true,
+    sound: true,
+    requireLoginForWorld3: true,
+  },
+  rules: {
+    baseLevelPoints: 100,
+    hintPenalty: 20,
+    maxSpeedBonus: 50,
+    speedDecayPerSec: 1.5,
+    duelInviteExpirySec: 120,
+    defaultDuelRounds: 5,
+    unlockAllWorlds: false,
+  },
+  disabledWorlds: [],
+  levelOverrides: {},
+  customPracticeScenarios: {},
+  dailyOverride: null,
+};
+let injectedPracticeCountByFn = new Map();
+
+function getBaseLevelPoints() {
+  return Math.max(10, Number(remoteConfig.rules && remoteConfig.rules.baseLevelPoints) || BASE_LEVEL_POINTS);
+}
+
+function getHintPenalty() {
+  const val = remoteConfig.rules ? Number(remoteConfig.rules.hintPenalty) : HINT_PENALTY;
+  return Number.isFinite(val) && val >= 0 ? val : HINT_PENALTY;
+}
+
+function applyRemoteConfig(raw) {
+  if (!raw || typeof raw !== "object") return;
+  remoteConfig.maintenanceMode = Boolean(raw.maintenanceMode);
+  remoteConfig.maintenanceMessage =
+    typeof raw.maintenanceMessage === "string" && raw.maintenanceMessage.trim()
+      ? raw.maintenanceMessage.trim()
+      : "Formula Fable is undergoing quick maintenance. Please check back in a few minutes.";
+  remoteConfig.announcementBanner = typeof raw.announcementBanner === "string" ? raw.announcementBanner.trim() : "";
+  remoteConfig.announcementTone = typeof raw.announcementTone === "string" ? raw.announcementTone : "info";
+  remoteConfig.features = { ...remoteConfig.features, ...(raw.features || {}) };
+  remoteConfig.rules = { ...remoteConfig.rules, ...(raw.rules || {}) };
+  remoteConfig.disabledWorlds = Array.isArray(raw.disabledWorlds) ? raw.disabledWorlds.map(Number) : [];
+  remoteConfig.levelOverrides = raw.levelOverrides && typeof raw.levelOverrides === "object" ? raw.levelOverrides : {};
+  remoteConfig.customPracticeScenarios =
+    raw.customPracticeScenarios && typeof raw.customPracticeScenarios === "object" ? raw.customPracticeScenarios : {};
+  remoteConfig.dailyOverride = raw.dailyOverride && typeof raw.dailyOverride === "object" ? raw.dailyOverride : null;
+
+  // Merge custom practice scenarios into OFFLINE_BANK cleanly without duplicating across updates
+  injectedPracticeCountByFn.forEach((count, fn) => {
+    if (Array.isArray(OFFLINE_BANK[fn]) && count > 0) {
+      OFFLINE_BANK[fn].splice(0, count);
+    }
+  });
+  injectedPracticeCountByFn.clear();
+  Object.entries(remoteConfig.customPracticeScenarios).forEach(([fn, list]) => {
+    const cleanFn = String(fn || "").trim().toUpperCase();
+    if (!cleanFn || !Array.isArray(list) || !list.length) return;
+    if (!Array.isArray(OFFLINE_BANK[cleanFn])) OFFLINE_BANK[cleanFn] = [];
+    const valid = list.filter((s) => s && s.targetCell && s.cells && s.solution);
+    if (valid.length) {
+      OFFLINE_BANK[cleanFn].unshift(...valid);
+      injectedPracticeCountByFn.set(cleanFn, valid.length);
+    }
+  });
+
+  // Top announcement bar & maintenance screen lock
+  const bar = document.getElementById("remote-announcement-bar");
+  if (bar) {
+    if (remoteConfig.announcementBanner) {
+      bar.textContent = remoteConfig.announcementBanner;
+      bar.className = `remote-announcement-bar${
+        remoteConfig.announcementTone === "warning"
+          ? " remote-announcement-bar--warning"
+          : remoteConfig.announcementTone === "success"
+            ? " remote-announcement-bar--success"
+            : ""
+      }`;
+      bar.hidden = false;
+    } else {
+      bar.hidden = true;
+      bar.textContent = "";
+    }
+  }
+
+  const maintOverlay = document.getElementById("maintenance-overlay");
+  const maintMsg = document.getElementById("maintenance-message");
+  if (maintOverlay) {
+    if (maintMsg) maintMsg.textContent = remoteConfig.maintenanceMessage;
+    maintOverlay.hidden = !remoteConfig.maintenanceMode;
+  }
+
+  // Feature toggles across screens
+  const f = remoteConfig.features;
+  const setHidden = (id, shouldHide) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = Boolean(shouldHide);
+  };
+  setHidden("play-btn", f.campaign === false);
+  setHidden("start-practice-btn", f.practice === false);
+  setHidden("map-practice-btn", f.practice === false);
+  setHidden("daily-challenge-btn", f.dailyChallenge === false);
+  setHidden("map-timed-btn", f.timedMode === false);
+  setHidden("lb-timed-btn", f.timedMode === false);
+  setHidden("start-multiplayer-btn", f.multiplayerDuel === false);
+  setHidden("map-multiplayer-btn", f.multiplayerDuel === false);
+  setHidden("home-online-btn", f.multiplayerDuel === false);
+  setHidden("map-leaderboard-btn", f.leaderboard === false);
+  setHidden("chat-fab", f.globalChat === false);
+  if (f.globalChat === false) {
+    const cd = document.getElementById("chat-drawer");
+    if (cd) cd.hidden = true;
+  }
+  const mpRounds = document.getElementById("mp-rounds-select");
+  if (mpRounds && remoteConfig.rules.defaultDuelRounds) {
+    mpRounds.value = String(remoteConfig.rules.defaultDuelRounds);
+  }
+  const CloudLB = window.FormulaQuestCloudLB;
+  const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+  document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
+    btn.hidden = !user || f.friends === false;
+  });
+
+  if (typeof renderWorldMap === "function") renderWorldMap();
+  if (typeof updateAssistControls === "function") updateAssistControls();
+  if (typeof updateStartResumeButton === "function") updateStartResumeButton();
+}
 const STORAGE_KEY = "formula_quest_state_v2";
 const LEGACY_STORAGE_KEY = "formula_quest_progress_v1";
 const PRACTICE_BANK_STORAGE = "formula_quest_practice_bank_v1";
@@ -403,6 +543,7 @@ function syncMuteButtons() {
 }
 
 function playSound(name) {
+  if (remoteConfig.features && remoteConfig.features.sound === false) return;
   if (!SoundFX || typeof SoundFX[name] !== "function") return;
   SoundFX[name]();
 }
@@ -420,7 +561,12 @@ function getCurrentLevel() {
   ) {
     return practiceLevel;
   }
-  return getCurrentWorld().levels[currentLevelIndex];
+  const world = getCurrentWorld();
+  const base = world.levels[currentLevelIndex];
+  const ov =
+    remoteConfig.levelOverrides &&
+    remoteConfig.levelOverrides[`${world.worldNumber}-${base.levelNumber}`];
+  return ov ? { ...base, ...ov } : base;
 }
 
 function getWorldCompletedCount(world) {
@@ -456,8 +602,12 @@ function getCompletedBonusCount() {
 }
 
 function isWorldUnlocked(worldIndex) {
+  const worldNum = worldIndex + 1;
+  if ((remoteConfig.disabledWorlds || []).includes(worldNum)) return false;
+  if (remoteConfig.rules && remoteConfig.rules.unlockAllWorlds) return true;
   if (worldIndex <= 0) return true;
-  if (worldIndex >= 2 && !isPlayerLoggedIn()) return false;
+  const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
+  if (reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()) return false;
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
   return Boolean(
@@ -502,7 +652,7 @@ function isAllCampaignCompleted() {
 function getPotentialPoints() {
   if (currentMode === "practice") return 0;
   if (solutionShown) return 0;
-  return Math.max(0, BASE_LEVEL_POINTS - hintsUsedCount * HINT_PENALTY);
+  return Math.max(0, getBaseLevelPoints() - hintsUsedCount * getHintPenalty());
 }
 
 function evaluateBadges() {
@@ -879,7 +1029,7 @@ function renderWorldMap() {
 
     const scoreRow = document.createElement("div");
     scoreRow.className = "world-card__stat-row";
-    scoreRow.innerHTML = `<span>Score</span><strong>${worldScore} / ${totalInWorld * BASE_LEVEL_POINTS}</strong>`;
+    scoreRow.innerHTML = `<span>Score</span><strong>${worldScore} / ${totalInWorld * getBaseLevelPoints()}</strong>`;
 
     const miniBar = document.createElement("div");
     miniBar.className = "world-mini-bar";
@@ -894,8 +1044,11 @@ function renderWorldMap() {
     if (!unlocked) {
       const lockNote = document.createElement("p");
       lockNote.className = "world-lock-note";
-      lockNote.textContent =
-        worldIndex >= 2 && !isPlayerLoggedIn()
+      const isAdminClosed = (remoteConfig.disabledWorlds || []).includes(world.worldNumber);
+      const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
+      lockNote.textContent = isAdminClosed
+        ? "Temporarily closed by Admin"
+        : reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()
           ? `Log in or register to unlock World ${world.worldNumber}`
           : `Complete World ${world.worldNumber - 1} to unlock`;
       card.appendChild(lockNote);
@@ -905,7 +1058,9 @@ function renderWorldMap() {
     actionBtn.type = "button";
     actionBtn.className = unlocked ? "btn btn--primary btn--full" : "btn btn--ghost btn--full";
     if (!unlocked) {
-      if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+      const isAdminClosed = (remoteConfig.disabledWorlds || []).includes(world.worldNumber);
+      const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
+      if (!isAdminClosed && reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()) {
         actionBtn.textContent = "Login / Register to Unlock";
         actionBtn.addEventListener("click", () => {
           playSound("playClick");
@@ -1117,7 +1272,7 @@ function updateAssistControls() {
   }
 
   const remainingHints = level.hints.length - hintsUsedCount;
-  const penaltyText = currentMode === "practice" ? "" : `, -${HINT_PENALTY} pts`;
+  const penaltyText = currentMode === "practice" ? "" : `, -${getHintPenalty()} pts`;
 
   if (levelFinished) {
     hintBtn.disabled = true;
@@ -1799,7 +1954,7 @@ function openCelebration(world, newlyUnlockedBadges) {
   if (celebrationWorldIndex < 0) celebrationWorldIndex = currentWorldIndex;
 
   const worldScore = getWorldScore(world);
-  const maxWorldScore = world.levels.length * BASE_LEVEL_POINTS;
+  const maxWorldScore = world.levels.length * getBaseLevelPoints();
   const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
   const allWorldsDone = WORLDS.every(
     (w) => getWorldCompletedCount(w) >= w.levels.length
@@ -2962,7 +3117,11 @@ function stopTimedQuestionClock() {
 
 function computeTimedSpeedBonus(elapsedSec) {
   if (solutionShown || hintsUsedCount > 0) return 0;
-  return Math.max(0, Math.round(50 - elapsedSec * 1.5));
+  const maxBonus = Number(remoteConfig.rules && remoteConfig.rules.maxSpeedBonus);
+  const decay = Number(remoteConfig.rules && remoteConfig.rules.speedDecayPerSec);
+  const safeMax = Number.isFinite(maxBonus) && maxBonus >= 0 ? maxBonus : 50;
+  const safeDecay = Number.isFinite(decay) && decay >= 0 ? decay : 1.5;
+  return Math.max(0, Math.round(safeMax - elapsedSec * safeDecay));
 }
 
 function updateTimedClockDisplay() {
@@ -3034,7 +3193,16 @@ async function openDailyChallenge() {
   const streak = Extras.getEffectiveDailyStreak(dailyState);
   const alreadyDone = (dailyState.completedDates || []).includes(todayKey);
 
-  let puzzle = dailyState.cachedPuzzles && dailyState.cachedPuzzles[todayKey];
+  let puzzle = null;
+  if (
+    remoteConfig.dailyOverride &&
+    remoteConfig.dailyOverride.dateKey === todayKey &&
+    remoteConfig.dailyOverride.scenario
+  ) {
+    puzzle = { ...remoteConfig.dailyOverride.scenario, dateKey: todayKey, source: "admin" };
+  } else {
+    puzzle = dailyState.cachedPuzzles && dailyState.cachedPuzzles[todayKey];
+  }
   if (puzzle) {
     try {
       if (puzzle.expectedAnswer === undefined) {
@@ -3352,7 +3520,7 @@ function redrawScoreCard() {
     worldTitle: world.title,
     playerName: playerProfile.playerName,
     worldScore: getWorldScore(world),
-    worldMaxScore: world.levels.length * BASE_LEVEL_POINTS,
+    worldMaxScore: world.levels.length * getBaseLevelPoints(),
     streak: gameState.currentStreak,
     totalScore: getTotalScore(),
     badges: earnedBadges,
@@ -3370,7 +3538,7 @@ function openScoreCardModal() {
 
 function redrawCertificate() {
   if (!Extras || !certificateCanvas) return;
-  const maxScore = getTotalLevelCount() * BASE_LEVEL_POINTS;
+  const maxScore = getTotalLevelCount() * getBaseLevelPoints();
   const totalScore = getTotalScore();
   Extras.drawCertificateCanvas(certificateCanvas, {
     playerName: playerProfile.playerName,
@@ -3594,7 +3762,7 @@ function openWorldLevel(worldIndex, levelIndex) {
     certificateShareBtn.addEventListener("click", () => {
       if (!Extras) return;
       playSound("playClick");
-      const maxScore = getTotalLevelCount() * BASE_LEVEL_POINTS;
+      const maxScore = getTotalLevelCount() * getBaseLevelPoints();
       const title = Extras.getJobTitleForScore(getTotalScore(), maxScore);
       Extras.shareCanvasImage(
         certificateCanvas,
@@ -4478,7 +4646,8 @@ function initPlayerAuthUI() {
       el.textContent = user ? `👤 ${displayName}` : "";
     });
     document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
-      btn.hidden = !user;
+      const friendsEnabled = !remoteConfig.features || remoteConfig.features.friends !== false;
+      btn.hidden = !user || !friendsEnabled;
     });
     if (!user) {
       document.querySelectorAll(".js-friends-badge").forEach((el) => {
@@ -5030,6 +5199,10 @@ function initFormulaAutocomplete() {
   }
 
   function renderAc() {
+    if (remoteConfig.features && remoteConfig.features.autocomplete === false) {
+      hideAc();
+      return;
+    }
     const token = getPrefixToken();
     if (!token || token.prefix.length < 1) {
       hideAc();
@@ -6621,7 +6794,8 @@ function initSocialAndMultiplayerUI() {
         buttonEl.textContent = "Inviting...";
       }
       const roomCode = generateDuelRoomCode();
-      const res = await CloudLB.sendDuelInvite(friend.otherId, roomCode);
+      const expirySec = Number(remoteConfig.rules && remoteConfig.rules.duelInviteExpirySec) || 120;
+      const res = await CloudLB.sendDuelInvite(friend.otherId, roomCode, expirySec);
       if (buttonEl) {
         buttonEl.disabled = false;
         buttonEl.textContent = "⚔️ Challenge to Duel";
@@ -6916,6 +7090,27 @@ function initSocialAndMultiplayerUI() {
       updateFriendsBadge();
     }
   })();
+
+  // Wire live Admin Remote Config fetch + Realtime subscription + Maintenance Check Again button
+  const maintRefreshBtn = document.getElementById("maintenance-refresh-btn");
+  if (maintRefreshBtn) {
+    maintRefreshBtn.addEventListener("click", async () => {
+      if (CloudLB && CloudLB.fetchAppConfig) {
+        const cfg = await CloudLB.fetchAppConfig();
+        if (cfg) applyRemoteConfig(cfg);
+      }
+    });
+  }
+  if (CloudLB && CloudLB.fetchAppConfig) {
+    CloudLB.fetchAppConfig().then((cfg) => {
+      if (cfg) applyRemoteConfig(cfg);
+    });
+  }
+  if (Realtime && Realtime.onAppConfigChange) {
+    Realtime.onAppConfigChange((cfg) => {
+      if (cfg) applyRemoteConfig(cfg);
+    });
+  }
 }
 
 buildGrid();

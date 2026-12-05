@@ -2908,3 +2908,34 @@ body {
     flex-wrap: wrap;
   }
 }
+
+/* ---- Remote Announcement Banner & Maintenance Lock ---- */
+.remote-announcement-bar {
+  position: relative;
+  z-index: 950;
+  width: 100%;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: var(--excel-green-dark);
+  border-bottom: 1px solid #a7f3d0;
+}
+
+.remote-announcement-bar--warning {
+  background: #fffbeb;
+  color: #92400e;
+  border-bottom-color: #fde68a;
+}
+
+.remote-announcement-bar--success {
+  background: var(--excel-green);
+  color: #ffffff;
+  border-bottom-color: var(--excel-green-dark);
+}
+
+.maintenance-overlay {
+  z-index: 2000;
+  background: rgba(15, 23, 42, 0.72);
+}

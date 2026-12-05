@@ -3,6 +3,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
   const LOBBY_TOPIC = "realtime:ff-lobby";
   const DB_TOPIC = "realtime:ff-user-db";
+  const CONFIG_TOPIC = "realtime:ff-app-config";
 
   const tabId = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -32,6 +33,7 @@
   const roomListeners = new Set();
   const roomEventListeners = new Set();
   const dbChangeListeners = new Set();
+  const appConfigListeners = new Set();
 
   function nextRef() {
     refCounter += 1;
@@ -292,6 +294,22 @@
           }
         });
       }
+      return;
+    }
+
+    if (msg.topic === CONFIG_TOPIC) {
+      if (msg.event === "postgres_changes" && msg.payload && msg.payload.data) {
+        const d = msg.payload.data;
+        if (d.table === "app_config" && d.record && d.record.id === "global" && d.record.config) {
+          appConfigListeners.forEach((cb) => {
+            try {
+              cb(d.record.config);
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        }
+      }
     }
   }
 
@@ -350,6 +368,19 @@
       dbJoined = false;
       startHeartbeat();
       joinChannel(LOBBY_TOPIC, lobbyUserMeta.userId || tabId);
+      sendPacket({
+        topic: CONFIG_TOPIC,
+        event: "phx_join",
+        payload: {
+          config: {
+            broadcast: { ack: false, self: false },
+            presence: { key: "" },
+            postgres_changes: [{ event: "*", schema: "public", table: "app_config" }],
+          },
+          access_token: SUPABASE_ANON_KEY,
+        },
+        ref: nextRef(),
+      });
       if (currentRoomTopic) {
         joinChannel(currentRoomTopic, tabId);
       }
@@ -548,6 +579,11 @@
     return () => dbChangeListeners.delete(cb);
   }
 
+  function onAppConfigChange(cb) {
+    if (typeof cb === "function") appConfigListeners.add(cb);
+    return () => appConfigListeners.delete(cb);
+  }
+
   global.FormulaFableRealtime = {
     connect,
     getTabId,
@@ -567,5 +603,6 @@
     onRoomPresence,
     onRoomEvent,
     onDbChange,
+    onAppConfigChange,
   };
 })(window);

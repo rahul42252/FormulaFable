@@ -4,9 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
+  <!-- Remote Admin Announcement Banner -->
+  <div id="remote-announcement-bar" class="remote-announcement-bar" role="status" hidden></div>
+
+  <!-- Maintenance Mode Overlay -->
+  <div id="maintenance-overlay" class="celebration-overlay maintenance-overlay" role="dialog" aria-modal="true" aria-labelledby="maintenance-title" hidden>
+    <div class="celebration-card">
+      <div class="celebration-card__emoji" aria-hidden="true">🛠️</div>
+      <h2 id="maintenance-title" class="celebration-card__title">Maintenance in Progress</h2>
+      <p id="maintenance-message" class="celebration-card__text">Formula Fable is undergoing quick maintenance. Please check back in a few minutes.</p>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="maintenance-refresh-btn" class="btn btn--primary" type="button">Check Again</button>
+        <a href="admin.html" class="btn btn--ghost">Admin Login</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Start Screen -->
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
@@ -1151,8 +1167,8 @@
   <script src="gemini.js?v=5"></script>
   <script src="sound.js?v=10"></script>
   <script src="extras.js?v=5"></script>
-  <script src="supabase-leaderboard.js?v=12"></script>
-  <script src="realtime.js?v=3"></script>
-  <script src="app.js?v=33"></script>
+  <script src="supabase-leaderboard.js?v=13"></script>
+  <script src="realtime.js?v=4"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>

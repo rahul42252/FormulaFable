@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formula Fable · Backend Admin Control</title>
+  <link rel="stylesheet" href="styles.css?v=19" />
+  <style>
+    body {
+      background: #f3f7f4;
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    .admin-login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .admin-login-card {
+      width: min(460px, 100%);
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .admin-shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    .admin-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .admin-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: var(--excel-green-dark);
+      border: 1px solid #a7f3d0;
+    }
+
+    .admin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .admin-panel {
+      background: #fff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .admin-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .admin-kpi {
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: #f8fafc;
+    }
+
+    .admin-kpi__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .admin-kpi__value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--excel-green-dark);
+      margin-top: 4px;
+    }
+
+    .admin-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .admin-table th,
+    .admin-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .admin-table th {
+      background: #f8fafc;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .admin-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .admin-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .admin-field label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .admin-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .admin-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .admin-status {
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: var(--excel-green-dark);
+    }
+
+    .admin-status--error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    .admin-pill-banned {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .admin-pill-ok {
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .admin-code-box {
+      width: 100%;
+      min-height: 120px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .admin-level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .admin-level-chip {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: #f8fafc;
+      font-size: 0.74rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .admin-level-chip--done {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: #166534;
+      font-weight: 700;
+    }
+
+    .admin-row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .admin-modal-card {
+      max-width: 760px;
+      width: min(760px, 95vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <!-- Login View -->
+  <section id="admin-login-view" class="admin-login-wrap">
+    <div class="admin-login-card">
+      <div class="admin-brand" style="margin-bottom: 10px;">
+        <span class="topbar__logo" aria-hidden="true">fx</span>
+        <div>
+          <h1 style="margin:0;font-size:1.3rem;">Formula Fable Backend</h1>
+          <span id="admin-backend-mode-label" class="admin-badge">Checking backend mode...</span>
+        </div>
+      </div>
+      <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:16px;">
+        Sign in with your administrator account to manage players, database records, and live frontend controls.
+      </p>
+      <div id="admin-login-status" class="admin-status admin-status--error" hidden></div>
+      <form id="admin-login-form">
+        <div class="admin-field">
+          <label for="admin-email-input">Admin Email</label>
+          <input id="admin-email-input" class="practice-input" type="email" required placeholder="admin@example.com" />
+        </div>
+        <div class="admin-field">
+          <label for="admin-password-input">Password</label>
+          <input id="admin-password-input" class="practice-input" type="password" required placeholder="Password" />
+        </div>
+        <button id="admin-login-btn" class="btn btn--primary btn--full" type="submit" style="margin-top:8px;">
+          Sign In to Admin Backend
+        </button>
+      </form>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-top:14px;line-height:1.45;">
+        First-time setup: run <code>supabase-backend-admin.sql</code> in the Supabase SQL Editor and insert your email into <code>public.admin_users</code> (or set <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code> in <code>.env</code> for Express server mode).
+      </p>
+      <div style="margin-top:10px;">
+        <a href="index.html" class="btn btn--ghost btn--sm">← Back to Formula Fable</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated Admin Console -->
+  <div id="admin-app-view" class="admin-shell" hidden>
+    <header class="admin-header">
+      <div class="admin-brand">
+        <span class="topbar__logo" aria-hidden="true">fx</span>
+        <div>
+          <strong style="font-size:1.05rem;">Formula Fable Control Backend</strong>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:2px;flex-wrap:wrap;">
+            <span id="admin-user-pill" class="admin-badge"></span>
+            <span id="admin-mode-pill" class="admin-badge"></span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="index.html" target="_blank" class="btn btn--ghost btn--sm">Open Live Game ↗</a>
+        <button id="admin-refresh-all-btn" class="btn btn--ghost btn--sm" type="button">↻ Refresh All</button>
+        <button id="admin-logout-btn" class="btn btn--ghost btn--sm" type="button">Logout</button>
+      </div>
+    </header>
+
+    <div id="admin-global-status" class="admin-status" hidden></div>
+
+    <nav class="admin-tabs" role="tablist">
+      <button class="btn btn--primary btn--sm js-admin-tab" data-tab="overview" type="button">📊 Overview &amp; Game Analysis</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="users" type="button">👥 Users &amp; Progress</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="frontend" type="button">🎛️ Frontend Control Center</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="content" type="button">🧩 Levels &amp; Scenarios</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="moderation" type="button">🛡️ Leaderboard, Social &amp; Chat</button>
+    </nav>
+
+    <!-- Tab 1: Overview -->
+    <section id="tab-overview" class="admin-panel js-admin-panel">
+      <h2 style="margin-top:0;">Platform Metrics &amp; Game Architecture</h2>
+      <div id="admin-kpi-grid" class="admin-kpi-grid"></div>
+      <h3 style="margin-bottom:8px;">Campaign Structure Analysis</h3>
+      <div id="admin-game-structure" class="admin-table-wrap"></div>
+    </section>
+
+    <!-- Tab 2: Users & Progress -->
+    <section id="tab-users" class="admin-panel js-admin-panel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Users &amp; Player Progress</h2>
+          <p id="admin-users-summary" style="margin:4px 0 0;font-size:0.84rem;color:var(--text-muted);"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="admin-user-search" class="practice-input" type="search" placeholder="Search email, username, or ID..." />
+          <button id="admin-create-user-open-btn" class="btn btn--primary btn--sm" type="button" hidden>+ Create User</button>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Campaign</th>
+              <th>Score</th>
+              <th>Streaks</th>
+              <th>Last Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Frontend Control Center -->
+    <section id="tab-frontend" class="admin-panel js-admin-panel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Live Frontend Control Center</h2>
+          <p style="margin:4px 0 0;font-size:0.84rem;color:var(--text-muted);">Changes saved here sync live to every connected browser via Supabase Realtime.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="admin-reset-config-btn" class="btn btn--ghost btn--sm" type="button">Reset Defaults</button>
+          <button id="admin-save-config-btn" class="btn btn--primary btn--sm" type="button">💾 Save &amp; Push Live</button>
+        </div>
+      </div>
+
+      <h3>Maintenance &amp; Announcements</h3>
+      <div class="admin-form-grid">
+        <div class="admin-toggle">
+          <span>🔒 Maintenance Mode (locks game)</span>
+          <input id="cfg-maintenance-mode" type="checkbox" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-announcement-tone">Announcement Style</label>
+          <select id="cfg-announcement-tone" class="practice-select">
+            <option value="info">Info (Green)</option>
+            <option value="success">Success</option>
+            <option value="warning">Warning (Amber)</option>
+          </select>
+        </div>
+      </div>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="cfg-maintenance-msg">Maintenance Message</label>
+          <input id="cfg-maintenance-msg" class="practice-input" type="text" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-announcement-banner">Top Announcement Banner (leave blank to hide)</label>
+          <input id="cfg-announcement-banner" class="practice-input" type="text" placeholder="e.g. Weekend Duel Tournament starts at 6 PM!" />
+        </div>
+      </div>
+
+      <h3 style="margin-top:16px;">Game Modes &amp; UI Feature Flags</h3>
+      <div id="cfg-features-grid" class="admin-toggle-grid"></div>
+
+      <h3 style="margin-top:18px;">Scoring &amp; Gameplay Rules</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="cfg-base-points">Base Level Points</label>
+          <input id="cfg-base-points" class="practice-input" type="number" min="10" max="1000" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-hint-penalty">Hint Penalty Points</label>
+          <input id="cfg-hint-penalty" class="practice-input" type="number" min="0" max="500" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-max-speed-bonus">Max Timed/Duel Speed Bonus</label>
+          <input id="cfg-max-speed-bonus" class="practice-input" type="number" min="0" max="500" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-speed-decay">Speed Decay / Second</label>
+          <input id="cfg-speed-decay" class="practice-input" type="number" step="0.1" min="0" max="20" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-invite-expiry">Duel Invite Expiry (seconds)</label>
+          <input id="cfg-invite-expiry" class="practice-input" type="number" min="15" max="600" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-duel-rounds">Default Duel Rounds</label>
+          <select id="cfg-duel-rounds" class="practice-select">
+            <option value="3">3 Rounds</option>
+            <option value="5">5 Rounds</option>
+            <option value="8">8 Rounds</option>
+          </select>
+        </div>
+      </div>
+      <div class="admin-toggle" style="margin-top:6px;max-width:360px;">
+        <span>🔓 Unlock All 8 Campaign Worlds Globally</span>
+        <input id="cfg-unlock-all-worlds" type="checkbox" />
+      </div>
+
+      <h3 style="margin-top:18px;">World Availability (Uncheck to temporarily close a world)</h3>
+      <div id="cfg-worlds-grid" class="admin-toggle-grid"></div>
+    </section>
+
+    <!-- Tab 4: Content Manager -->
+    <section id="tab-content" class="admin-panel js-admin-panel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;">Levels, Daily &amp; Practice Content Control</h2>
+          <p style="margin:4px 0 0;font-size:0.84rem;color:var(--text-muted);">Override campaign levels, inject custom practice scenarios, or set today's Daily Challenge.</p>
+        </div>
+        <button id="admin-save-content-btn" class="btn btn--primary btn--sm" type="button">💾 Save Content Overrides Live</button>
+      </div>
+
+      <h3>1. Campaign Level Override</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="ov-level-select">Select Level</label>
+          <select id="ov-level-select" class="practice-select"></select>
+        </div>
+        <div class="admin-field">
+          <label for="ov-level-title">Override Title (optional)</label>
+          <input id="ov-level-title" class="practice-input" type="text" placeholder="Leave blank for default" />
+        </div>
+      </div>
+      <div class="admin-field">
+        <label for="ov-level-desc">Override Description (optional)</label>
+        <input id="ov-level-desc" class="practice-input" type="text" placeholder="Leave blank for default" />
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:18px;">
+        <button id="ov-level-apply-btn" class="btn btn--ghost btn--sm" type="button">Apply Level Override</button>
+        <button id="ov-level-clear-btn" class="btn btn--ghost btn--sm" type="button">Clear Selected Override</button>
+      </div>
+
+      <h3>2. Custom Practice Scenario Injector</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="cs-fn">Function Name (e.g. SUM, VLOOKUP, IF)</label>
+          <input id="cs-fn" class="practice-input" type="text" value="SUM" />
+        </div>
+        <div class="admin-field">
+          <label for="cs-title">Scenario Title</label>
+          <input id="cs-title" class="practice-input" type="text" placeholder="Custom Store Totals" />
+        </div>
+        <div class="admin-field">
+          <label for="cs-target">Target Cell</label>
+          <input id="cs-target" class="practice-input" type="text" value="B6" />
+        </div>
+        <div class="admin-field">
+          <label for="cs-solution">Expected Solution Formula</label>
+          <input id="cs-solution" class="practice-input" type="text" value="=SUM(B2:B5)" />
+        </div>
+      </div>
+      <div class="admin-field">
+        <label for="cs-desc">Scenario Prompt</label>
+        <input id="cs-desc" class="practice-input" type="text" placeholder="Calculate total sales in B2:B5 in B6." />
+      </div>
+      <div class="admin-field">
+        <label for="cs-cells">Cells JSON (e.g. {"A1":"Store","B1":"Sales","A2":"East","B2":100,...})</label>
+        <textarea id="cs-cells" class="admin-code-box">{"A1":"Item","B1":"Amount","A2":"Alpha","B2":120,"A3":"Beta","B3":180,"A4":"Gamma","B4":200,"A5":"Delta","B5":300,"A6":"Total"}</textarea>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button id="cs-add-btn" class="btn btn--ghost btn--sm" type="button">+ Add Custom Scenario</button>
+      </div>
+      <div id="cs-list" style="margin-bottom:18px;font-size:0.84rem;"></div>
+
+      <h3>3. Daily Challenge Override</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="daily-ov-date">Date (YYYY-MM-DD)</label>
+          <input id="daily-ov-date" class="practice-input" type="text" />
+        </div>
+        <div class="admin-field">
+          <label for="daily-ov-json">Override Scenario JSON (blank to disable)</label>
+          <textarea id="daily-ov-json" class="admin-code-box" placeholder='{"title":"Bonus Daily","description":"Sum B2:B4 in B5.","targetCell":"B5","cells":{"A1":"Item","B1":"Val","A2":"A","B2":10,"A3":"B","B3":20,"A4":"C","B4":30},"solution":"=SUM(B2:B4)","hints":["Use SUM","=SUM(B2:B4)"],"explanation":"Adds B2:B4"}'></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Leaderboard, Social & Chat -->
+    <section id="tab-moderation" class="admin-panel js-admin-panel" hidden>
+      <h2 style="margin-top:0;">Leaderboard, Friends &amp; Global Chat Moderation</h2>
+
+      <h3>Leaderboard Entries</h3>
+      <div class="admin-table-wrap" style="margin-bottom:20px;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Mode</th>
+              <th>Score</th>
+              <th>Time</th>
+              <th>Streak</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-lb-tbody"></tbody>
+        </table>
+      </div>
+
+      <h3>Global Chat Messages</h3>
+      <form id="admin-chat-post-form" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input id="admin-chat-text-input" class="practice-input" style="flex:1;min-width:220px;" type="text" maxlength="240" placeholder="Broadcast an official admin message to Global Chat..." />
+        <button class="btn btn--primary btn--sm" type="submit">Send Admin Chat</button>
+      </form>
+      <div class="admin-table-wrap" style="margin-bottom:20px;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Sender</th>
+              <th>Message</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-chat-tbody"></tbody>
+        </table>
+      </div>
+
+      <h3>Friendships &amp; Duel Invites</h3>
+      <div class="admin-form-grid">
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Pair</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-friendships-tbody"></tbody>
+          </table>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Invite</th><th>Room</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-invites-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div id="admin-edit-user-overlay" class="celebration-overlay" hidden>
+    <div class="celebration-card admin-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="eu-title" style="margin:0;">Edit Player</h2>
+        <button id="eu-close-btn" class="btn btn--ghost btn--sm" type="button">✕ Close</button>
+      </div>
+      <div id="eu-status" class="admin-status" hidden></div>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="eu-username">Public Username</label>
+          <input id="eu-username" class="practice-input" type="text" maxlength="28" />
+        </div>
+        <div class="admin-field" id="eu-password-wrap">
+          <label for="eu-password">New Password (leave blank to keep)</label>
+          <input id="eu-password" class="practice-input" type="password" placeholder="Min 6 chars (server key required)" />
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;font-weight:600;">
+          <input id="eu-confirmed" type="checkbox" /> Email Confirmed
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;font-weight:600;color:#b91c1c;">
+          <input id="eu-banned" type="checkbox" /> Ban Account
+        </label>
+      </div>
+
+      <h3 style="margin-bottom:6px;">Player Progress &amp; Unlocks</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="eu-highest-world">Highest Unlocked World (1–8)</label>
+          <input id="eu-highest-world" class="practice-input" type="number" min="1" max="8" />
+        </div>
+        <div class="admin-field">
+          <label for="eu-best-streak">Best Streak</label>
+          <input id="eu-best-streak" class="practice-input" type="number" min="0" max="999" />
+        </div>
+        <div class="admin-field">
+          <label for="eu-daily-streak">Daily Streak</label>
+          <input id="eu-daily-streak" class="practice-input" type="number" min="0" max="999" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <button id="eu-complete-all-btn" class="btn btn--ghost btn--sm" type="button">★ Complete All 48 Levels (100 pts)</button>
+        <button id="eu-reset-progress-btn" class="btn btn--ghost btn--sm" type="button">↺ Reset All Progress</button>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;">Click any level to toggle 100 pts / Incomplete:</div>
+      <div id="eu-levels-grid" class="admin-level-grid"></div>
+
+      <div class="admin-field">
+        <label for="eu-raw-progress">Raw <code>player_progress.progress</code> JSON</label>
+        <textarea id="eu-raw-progress" class="admin-code-box"></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;">
+        <button id="eu-delete-user-btn" class="btn btn--danger btn--sm" type="button">🗑 Delete Account</button>
+        <div style="display:flex;gap:8px;">
+          <button id="eu-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+          <button id="eu-save-btn" class="btn btn--primary btn--sm" type="button">💾 Save User Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create User Modal (Express + Service Role) -->
+  <div id="admin-create-user-overlay" class="celebration-overlay" hidden>
+    <div class="celebration-card" style="max-width:440px;text-align:left;">
+      <h2 style="margin-top:0;">Create New Player Account</h2>
+      <div id="cu-status" class="admin-status admin-status--error" hidden></div>
+      <form id="cu-form">
+        <div class="admin-field">
+          <label for="cu-email">Email</label>
+          <input id="cu-email" class="practice-input" type="email" required />
+        </div>
+        <div class="admin-field">
+          <label for="cu-username">Username</label>
+          <input id="cu-username" class="practice-input" type="text" required maxlength="28" />
+        </div>
+        <div class="admin-field">
+          <label for="cu-password">Temporary Password</label>
+          <input id="cu-password" class="practice-input" type="password" required minlength="6" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button id="cu-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+          <button class="btn btn--primary btn--sm" type="submit">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="levels.js?v=4"></script>
+  <script src="offlineScenarios.js?v=5"></script>
+  <script src="admin.js?v=1"></script>
+</body>
+</html>

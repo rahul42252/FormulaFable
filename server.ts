@@ -1,11 +1,13 @@
 import express from 'express';
 import path from 'path';
+import { registerAdminBackend } from './backend-admin';
 
 const app = express();
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
 app.use(express.json());
 app.use(express.static(process.cwd()));
+registerAdminBackend(app);
 
 const OFFLINE_SCENARIOS: Record<string, any[]> = {
   SUM: [
@@ -696,7 +698,7 @@ const OFFLINE_SCENARIOS: Record<string, any[]> = {
       description: "Count how many statuses in B2:B5 equal \"Approved\" in cell C6.",
       targetCell: "C6",
       expectedAnswer: 3,
-      cells: { A1: "App", B1: "Status", A2: "A1", B2: "Approved", A3: "A2", B3: "Rejected", A4: "A3", B3: "Approved", A5: "A4", B5: "Approved", A6: "Count" },
+      cells: { A1: "App", B1: "Status", A2: "A1", B2: "Approved", A3: "A2", B3: "Rejected", A4: "A3", B4: "Approved", A5: "A4", B5: "Approved", A6: "Count" },
       solution: '=COUNTIF(B2:B5,"Approved")',
       hints: ["Use COUNTIF.", "Use =COUNTIF(B2:B5, \"Approved\")."],
       explanation: "COUNTIF counts approved apps.",

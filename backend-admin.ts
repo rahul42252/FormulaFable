@@ -1,0 +1,700 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import type { Express, NextFunction, Request, Response } from 'express';
+
+// Load optional local .env file without extra dependencies
+function loadLocalEnv() {
+  const envPath = path.join(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  } catch {
+    // Ignore malformed local .env
+  }
+}
+
+loadLocalEnv();
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://tcxnzzggcytocposhvje.supabase.co').replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SIGNING_SECRET = process.env.ADMIN_SECRET || crypto.randomBytes(32).toString('hex');
+
+export const DEFAULT_APP_CONFIG = {
+  maintenanceMode: false,
+  maintenanceMessage: 'Formula Fable is undergoing quick maintenance. Please check back in a few minutes.',
+  announcementBanner: '',
+  announcementTone: 'info',
+  features: {
+    campaign: true,
+    practice: true,
+    dailyChallenge: true,
+    timedMode: true,
+    multiplayerDuel: true,
+    friends: true,
+    globalChat: true,
+    leaderboard: true,
+    autocomplete: true,
+    sound: true,
+    requireLoginForWorld3: true,
+  },
+  rules: {
+    baseLevelPoints: 100,
+    hintPenalty: 20,
+    maxSpeedBonus: 50,
+    speedDecayPerSec: 1.5,
+    duelInviteExpirySec: 120,
+    defaultDuelRounds: 5,
+    unlockAllWorlds: false,
+  },
+  disabledWorlds: [] as number[],
+  levelOverrides: {} as Record<string, any>,
+  customPracticeScenarios: {} as Record<string, any[]>,
+  dailyOverride: null as any,
+};
+
+interface AdminSessionPayload {
+  sub: string;
+  email: string;
+  role: string;
+  sbToken?: string;
+  exp: number;
+}
+
+interface AuthedRequest extends Request {
+  admin?: AdminSessionPayload;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function signAdminToken(payload: AdminSessionPayload): string {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SIGNING_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyAdminToken(token: string): AdminSessionPayload | null {
+  try {
+    const [encoded, sig] = String(token || '').split('.');
+    if (!encoded || !sig) return null;
+    const expectedSig = crypto.createHmac('sha256', SIGNING_SECRET).update(encoded).digest('base64url');
+    if (!safeEqual(sig, expectedSig)) return null;
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AdminSessionPayload;
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp < Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function getBearerToken(req: Request): string {
+  const auth = req.headers.authorization || '';
+  return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+}
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  const token = getBearerToken(req);
+  const admin = verifyAdminToken(token);
+  if (!admin) {
+    res.status(401).json({ error: 'Unauthorized: invalid or expired admin session.' });
+    return;
+  }
+  req.admin = admin;
+  next();
+}
+
+async function sbFetch(apiPath: string, options: { method?: string; body?: any; prefer?: string; token?: string; apiKey?: string } = {}) {
+  const bearer = options.token || SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+  const apiKey = options.apiKey || SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
+  const hdrs: Record<string, string> = {
+    apikey: apiKey,
+    Authorization: `Bearer ${bearer}`,
+    'Content-Type': 'application/json',
+  };
+  if (options.prefer) hdrs.Prefer = options.prefer;
+
+  const init: RequestInit = {
+    method: options.method || 'GET',
+    headers: hdrs,
+  };
+  if (options.body !== undefined) {
+    init.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
+  }
+  const resp = await fetch(`${SUPABASE_URL}${apiPath}`, init);
+  const data = await resp.json().catch(() => ({}));
+  return { ok: resp.ok, status: resp.status, data };
+}
+
+function adminTokenFor(req: AuthedRequest): string {
+  if (SUPABASE_SERVICE_ROLE_KEY) return SUPABASE_SERVICE_ROLE_KEY;
+  return req.admin?.sbToken || SUPABASE_ANON_KEY;
+}
+
+export function mergeAppConfig(raw: any) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ...DEFAULT_APP_CONFIG,
+    ...src,
+    features: { ...DEFAULT_APP_CONFIG.features, ...(src.features || {}) },
+    rules: { ...DEFAULT_APP_CONFIG.rules, ...(src.rules || {}) },
+    disabledWorlds: Array.isArray(src.disabledWorlds) ? src.disabledWorlds : [],
+    levelOverrides: src.levelOverrides && typeof src.levelOverrides === 'object' ? src.levelOverrides : {},
+    customPracticeScenarios:
+      src.customPracticeScenarios && typeof src.customPracticeScenarios === 'object'
+        ? src.customPracticeScenarios
+        : {},
+    dailyOverride: src.dailyOverride && typeof src.dailyOverride === 'object' ? src.dailyOverride : null,
+  };
+}
+
+export function registerAdminBackend(app: Express) {
+  // Serve Admin Console page
+  app.get(['/admin', '/admin/', '/admin.html'], (_req, res) => {
+    res.sendFile(path.join(process.cwd(), 'admin.html'));
+  });
+
+  // Public frontend config endpoint (also readable directly from Supabase public.app_config)
+  app.get('/api/public-config', async (_req, res) => {
+    const r = await sbFetch('/rest/v1/app_config?id=eq.global&select=config,updated_at', {
+      token: SUPABASE_ANON_KEY,
+      apiKey: SUPABASE_ANON_KEY,
+    });
+    if (r.ok && Array.isArray(r.data) && r.data[0]) {
+      res.json({ ok: true, config: mergeAppConfig(r.data[0].config), updated_at: r.data[0].updated_at });
+      return;
+    }
+    res.json({ ok: true, config: DEFAULT_APP_CONFIG, fallback: true });
+  });
+
+  // Admin Login: validates against ADMIN_EMAIL/ADMIN_PASSWORD env OR Supabase Auth + public.admin_users
+  app.post('/api/admin/login', async (req, res) => {
+    const email = String(req.body?.email || '').trim();
+    const password = String(req.body?.password || '');
+    if (!email || !password) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    if (ADMIN_EMAIL && ADMIN_PASSWORD && safeEqual(email.toLowerCase(), ADMIN_EMAIL.toLowerCase()) && safeEqual(password, ADMIN_PASSWORD)) {
+      const payload: AdminSessionPayload = {
+        sub: 'env-superadmin',
+        email,
+        role: 'superadmin',
+        exp: Date.now() + 8 * 60 * 60 * 1000,
+      };
+      res.json({
+        ok: true,
+        token: signAdminToken(payload),
+        user: { id: payload.sub, email, role: payload.role },
+        hasServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY),
+      });
+      return;
+    }
+
+    // Supabase Auth + public.admin_users verification
+    const authRes = await sbFetch('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      token: SUPABASE_ANON_KEY,
+      apiKey: SUPABASE_ANON_KEY,
+      body: { email, password },
+    });
+
+    if (!authRes.ok || !authRes.data?.access_token || !authRes.data?.user?.id) {
+      res.status(401).json({ error: authRes.data?.error_description || authRes.data?.msg || 'Invalid admin credentials.' });
+      return;
+    }
+
+    const sbUser = authRes.data.user;
+    const sbToken = authRes.data.access_token;
+    const adminCheck = await sbFetch(
+      `/rest/v1/admin_users?user_id=eq.${encodeURIComponent(sbUser.id)}&select=user_id,role`,
+      { token: sbToken, apiKey: SUPABASE_ANON_KEY }
+    );
+
+    if (!adminCheck.ok) {
+      res.status(500).json({
+        error: adminCheck.data?.message || 'Admin table missing. Run supabase-backend-admin.sql in Supabase first.',
+      });
+      return;
+    }
+
+    if (!Array.isArray(adminCheck.data) || adminCheck.data.length === 0) {
+      res.status(403).json({
+        error: `Account ${sbUser.email} is not registered in public.admin_users.`,
+      });
+      return;
+    }
+
+    const payload: AdminSessionPayload = {
+      sub: sbUser.id,
+      email: sbUser.email || email,
+      role: adminCheck.data[0].role || 'superadmin',
+      sbToken,
+      exp: Date.now() + 8 * 60 * 60 * 1000,
+    };
+
+    res.json({
+      ok: true,
+      token: signAdminToken(payload),
+      user: { id: payload.sub, email: payload.email, role: payload.role },
+      hasServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY),
+    });
+  });
+
+  app.get('/api/admin/me', requireAdmin, (req: AuthedRequest, res) => {
+    res.json({
+      ok: true,
+      user: { id: req.admin!.sub, email: req.admin!.email, role: req.admin!.role },
+      hasServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY),
+      supabaseUrl: SUPABASE_URL,
+    });
+  });
+
+  app.get('/api/admin/analytics', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = adminTokenFor(req);
+    const rpc = await sbFetch('/rest/v1/rpc/admin_get_analytics', { method: 'POST', token, body: {} });
+    if (rpc.ok) {
+      res.json({ ok: true, metrics: rpc.data, hasServiceRole: Boolean(SUPABASE_SERVICE_ROLE_KEY) });
+      return;
+    }
+
+    // Fallback aggregation via REST if service role is configured without RPC
+    if (SUPABASE_SERVICE_ROLE_KEY) {
+      const [usersR, progR, lbR, frR, invR, chatR] = await Promise.all([
+        sbFetch('/auth/v1/admin/users?page=1&per_page=1000', { token: SUPABASE_SERVICE_ROLE_KEY }),
+        sbFetch('/rest/v1/player_progress?select=user_id', { token: SUPABASE_SERVICE_ROLE_KEY }),
+        sbFetch('/rest/v1/leaderboard?select=id', { token: SUPABASE_SERVICE_ROLE_KEY }),
+        sbFetch('/rest/v1/friendships?select=id,status', { token: SUPABASE_SERVICE_ROLE_KEY }),
+        sbFetch('/rest/v1/duel_invites?select=id,status', { token: SUPABASE_SERVICE_ROLE_KEY }),
+        sbFetch('/rest/v1/global_chat_messages?select=id,created_at', { token: SUPABASE_SERVICE_ROLE_KEY }),
+      ]);
+      const usersList = Array.isArray(usersR.data?.users) ? usersR.data.users : [];
+      const frList = Array.isArray(frR.data) ? frR.data : [];
+      const invList = Array.isArray(invR.data) ? invR.data : [];
+      const chatList = Array.isArray(chatR.data) ? chatR.data : [];
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+
+      res.json({
+        ok: true,
+        hasServiceRole: true,
+        metrics: {
+          totalUsers: usersList.length,
+          confirmedUsers: usersList.filter((u: any) => Boolean(u.email_confirmed_at)).length,
+          usersWithProgress: Array.isArray(progR.data) ? progR.data.length : 0,
+          leaderboardEntries: Array.isArray(lbR.data) ? lbR.data.length : 0,
+          acceptedFriendships: frList.filter((f: any) => f.status === 'accepted').length,
+          pendingFriendships: frList.filter((f: any) => f.status === 'pending').length,
+          totalDuelInvites: invList.length,
+          acceptedDuelInvites: invList.filter((d: any) => d.status === 'accepted').length,
+          chatMessagesTotal: chatList.length,
+          chatMessagesToday: chatList.filter((c: any) => Date.parse(c.created_at) >= startOfDay.getTime()).length,
+        },
+      });
+      return;
+    }
+
+    res.status(rpc.status || 500).json({ error: rpc.data?.message || 'Failed to load analytics.' });
+  });
+
+  app.get('/api/admin/config', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = adminTokenFor(req);
+    const r = await sbFetch('/rest/v1/app_config?id=eq.global&select=id,config,updated_at', { token });
+    if (!r.ok) {
+      res.status(r.status || 500).json({ error: r.data?.message || 'Failed to load app_config.' });
+      return;
+    }
+    const row = Array.isArray(r.data) ? r.data[0] : null;
+    res.json({
+      ok: true,
+      config: mergeAppConfig(row?.config),
+      updated_at: row?.updated_at || null,
+    });
+  });
+
+  app.put('/api/admin/config', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = adminTokenFor(req);
+    const nextConfig = mergeAppConfig(req.body?.config ?? req.body);
+    const r = await sbFetch('/rest/v1/app_config?on_conflict=id', {
+      method: 'POST',
+      token,
+      prefer: 'resolution=merge-duplicates,return=representation',
+      body: {
+        id: 'global',
+        config: nextConfig,
+        updated_at: new Date().toISOString(),
+        updated_by: req.admin!.sub !== 'env-superadmin' ? req.admin!.sub : null,
+      },
+    });
+    if (!r.ok) {
+      res.status(r.status || 500).json({ error: r.data?.message || 'Could not save app_config.' });
+      return;
+    }
+    const row = Array.isArray(r.data) ? r.data[0] : r.data;
+    res.json({ ok: true, config: mergeAppConfig(row?.config || nextConfig), updated_at: row?.updated_at });
+  });
+
+  app.get('/api/admin/users', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = adminTokenFor(req);
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      const rpc = await sbFetch('/rest/v1/rpc/admin_list_users', { method: 'POST', token, body: {} });
+      if (!rpc.ok) {
+        res.status(rpc.status || 500).json({ error: rpc.data?.message || 'Could not list users.' });
+        return;
+      }
+      res.json({ ok: true, users: Array.isArray(rpc.data) ? rpc.data : [] });
+      return;
+    }
+
+    const [usersR, profR, progR] = await Promise.all([
+      sbFetch('/auth/v1/admin/users?page=1&per_page=1000', { token: SUPABASE_SERVICE_ROLE_KEY }),
+      sbFetch('/rest/v1/profiles?select=id,username,updated_at', { token: SUPABASE_SERVICE_ROLE_KEY }),
+      sbFetch('/rest/v1/player_progress?select=user_id,player_name,progress,updated_at', { token: SUPABASE_SERVICE_ROLE_KEY }),
+    ]);
+    if (!usersR.ok) {
+      res.status(usersR.status || 500).json({ error: usersR.data?.msg || 'Failed to list auth users.' });
+      return;
+    }
+    const profMap = new Map<string, any>();
+    (Array.isArray(profR.data) ? profR.data : []).forEach((p: any) => profMap.set(p.id, p));
+    const progMap = new Map<string, any>();
+    (Array.isArray(progR.data) ? progR.data : []).forEach((p: any) => progMap.set(p.user_id, p));
+
+    const merged = (usersR.data?.users || []).map((u: any) => {
+      const p = profMap.get(u.id);
+      const pr = progMap.get(u.id);
+      return {
+        id: u.id,
+        email: u.email,
+        created_at: u.created_at,
+        last_sign_in_at: u.last_sign_in_at,
+        email_confirmed_at: u.email_confirmed_at,
+        banned_until: u.banned_until,
+        username: p?.username || u.user_metadata?.full_name || pr?.player_name || 'Excel Explorer',
+        player_name: pr?.player_name || null,
+        progress: pr?.progress || null,
+        progress_updated_at: pr?.updated_at || null,
+      };
+    });
+    res.json({ ok: true, users: merged });
+  });
+
+  app.post('/api/admin/users', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      res.status(400).json({ error: 'Creating auth users directly requires SUPABASE_SERVICE_ROLE_KEY in .env.' });
+      return;
+    }
+    const email = String(req.body?.email || '').trim();
+    const password = String(req.body?.password || '');
+    const username = String(req.body?.username || 'Excel Explorer').trim().slice(0, 28);
+    if (!email || password.length < 6) {
+      res.status(400).json({ error: 'Valid email and password (min 6 chars) required.' });
+      return;
+    }
+    const created = await sbFetch('/auth/v1/admin/users', {
+      method: 'POST',
+      token: SUPABASE_SERVICE_ROLE_KEY,
+      body: {
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: username },
+      },
+    });
+    if (!created.ok || !created.data?.id) {
+      res.status(created.status || 400).json({ error: created.data?.msg || created.data?.message || 'Failed to create user.' });
+      return;
+    }
+    const uid = created.data.id;
+    await sbFetch('/rest/v1/profiles?on_conflict=id', {
+      method: 'POST',
+      token: SUPABASE_SERVICE_ROLE_KEY,
+      prefer: 'resolution=merge-duplicates',
+      body: { id: uid, username, updated_at: new Date().toISOString() },
+    });
+    res.json({ ok: true, user: created.data });
+  });
+
+  app.patch('/api/admin/users/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const targetId = String(req.params.id || '').trim();
+    if (!targetId) {
+      res.status(400).json({ error: 'User ID required.' });
+      return;
+    }
+
+    const { username, banned, emailConfirmed, password, progress, playerName } = req.body || {};
+    const token = adminTokenFor(req);
+
+    if (SUPABASE_SERVICE_ROLE_KEY) {
+      const authPatch: Record<string, any> = {};
+      if (typeof username === 'string' && username.trim()) {
+        const cleanName = username.trim().slice(0, 28);
+        authPatch.user_metadata = { full_name: cleanName };
+        await sbFetch('/rest/v1/profiles?on_conflict=id', {
+          method: 'POST',
+          token: SUPABASE_SERVICE_ROLE_KEY,
+          prefer: 'resolution=merge-duplicates',
+          body: { id: targetId, username: cleanName, updated_at: new Date().toISOString() },
+        });
+      }
+      if (typeof password === 'string' && password.length >= 6) authPatch.password = password;
+      if (emailConfirmed === true) authPatch.email_confirm = true;
+      if (typeof banned === 'boolean') authPatch.ban_duration = banned ? '876000h' : 'none';
+
+      if (Object.keys(authPatch).length > 0) {
+        const r = await sbFetch(`/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+          method: 'PUT',
+          token: SUPABASE_SERVICE_ROLE_KEY,
+          body: authPatch,
+        });
+        if (!r.ok) {
+          res.status(r.status || 400).json({ error: r.data?.msg || r.data?.message || 'Failed updating auth user.' });
+          return;
+        }
+      }
+    } else if (username !== undefined || typeof banned === 'boolean' || emailConfirmed === true) {
+      if (typeof password === 'string' && password.length > 0) {
+        res.status(400).json({ error: 'Changing user passwords requires SUPABASE_SERVICE_ROLE_KEY in .env.' });
+        return;
+      }
+      const rpc = await sbFetch('/rest/v1/rpc/admin_update_user_account', {
+        method: 'POST',
+        token,
+        body: {
+          target_user_id: targetId,
+          new_username: typeof username === 'string' ? username : null,
+          set_banned: typeof banned === 'boolean' ? banned : null,
+          set_email_confirmed: emailConfirmed === true ? true : null,
+        },
+      });
+      if (!rpc.ok) {
+        res.status(rpc.status || 400).json({ error: rpc.data?.message || 'Could not update user account.' });
+        return;
+      }
+    }
+
+    if (progress && typeof progress === 'object') {
+      const cleanName = String(playerName || username || 'Excel Explorer').trim().slice(0, 28);
+      if (SUPABASE_SERVICE_ROLE_KEY) {
+        const prRes = await sbFetch('/rest/v1/player_progress?on_conflict=user_id', {
+          method: 'POST',
+          token: SUPABASE_SERVICE_ROLE_KEY,
+          prefer: 'resolution=merge-duplicates',
+          body: {
+            user_id: targetId,
+            player_name: cleanName,
+            progress,
+            updated_at: new Date().toISOString(),
+          },
+        });
+        if (!prRes.ok) {
+          res.status(prRes.status || 400).json({ error: prRes.data?.message || 'Could not update progress.' });
+          return;
+        }
+      } else {
+        const rpcProg = await sbFetch('/rest/v1/rpc/admin_upsert_player_progress', {
+          method: 'POST',
+          token,
+          body: { target_user_id: targetId, new_player_name: cleanName, new_progress: progress },
+        });
+        if (!rpcProg.ok) {
+          res.status(rpcProg.status || 400).json({ error: rpcProg.data?.message || 'Could not update player_progress.' });
+          return;
+        }
+      }
+    }
+
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/admin/users/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      res.status(400).json({ error: 'Deleting auth users requires SUPABASE_SERVICE_ROLE_KEY in .env.' });
+      return;
+    }
+    const targetId = String(req.params.id || '').trim();
+    const r = await sbFetch(`/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+      method: 'DELETE',
+      token: SUPABASE_SERVICE_ROLE_KEY,
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.msg || r.data?.message || 'Failed to delete user.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/leaderboard', requireAdmin, async (req: AuthedRequest, res) => {
+    const r = await sbFetch('/rest/v1/leaderboard?select=*&order=score.desc,created_at.desc&limit=200', {
+      token: adminTokenFor(req),
+    });
+    if (!r.ok) {
+      res.status(r.status || 500).json({ error: r.data?.message || 'Failed to load leaderboard.' });
+      return;
+    }
+    res.json({ ok: true, entries: Array.isArray(r.data) ? r.data : [] });
+  });
+
+  app.patch('/api/admin/leaderboard/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const patch: Record<string, any> = {};
+    if (typeof req.body?.name === 'string') patch.name = req.body.name.trim().slice(0, 28);
+    if (typeof req.body?.score === 'number') patch.score = req.body.score;
+    if (typeof req.body?.streak === 'number') patch.streak = req.body.streak;
+    if (req.body?.time_sec !== undefined) patch.time_sec = req.body.time_sec;
+    const r = await sbFetch(`/rest/v1/leaderboard?id=eq.${id}`, {
+      method: 'PATCH',
+      token: adminTokenFor(req),
+      prefer: 'return=representation',
+      body: patch,
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed updating leaderboard row.' });
+      return;
+    }
+    res.json({ ok: true, entry: Array.isArray(r.data) ? r.data[0] : r.data });
+  });
+
+  app.delete('/api/admin/leaderboard/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const r = await sbFetch(`/rest/v1/leaderboard?id=eq.${id}`, {
+      method: 'DELETE',
+      token: adminTokenFor(req),
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed deleting leaderboard row.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/social', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = adminTokenFor(req);
+    const [frR, invR, profR] = await Promise.all([
+      sbFetch('/rest/v1/friendships?select=*&order=created_at.desc&limit=200', { token }),
+      sbFetch('/rest/v1/duel_invites?select=*&order=created_at.desc&limit=200', { token }),
+      sbFetch('/rest/v1/profiles?select=id,username', { token }),
+    ]);
+    const names: Record<string, string> = {};
+    if (Array.isArray(profR.data)) {
+      profR.data.forEach((p: any) => {
+        if (p?.id) names[p.id] = p.username || 'Player';
+      });
+    }
+    res.json({
+      ok: true,
+      friendships: Array.isArray(frR.data) ? frR.data : [],
+      duelInvites: Array.isArray(invR.data) ? invR.data : [],
+      usernames: names,
+    });
+  });
+
+  app.delete('/api/admin/friendships/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const r = await sbFetch(`/rest/v1/friendships?id=eq.${id}`, { method: 'DELETE', token: adminTokenFor(req) });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed deleting friendship.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.patch('/api/admin/duel-invites/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const status = String(req.body?.status || 'expired');
+    const r = await sbFetch(`/rest/v1/duel_invites?id=eq.${id}`, {
+      method: 'PATCH',
+      token: adminTokenFor(req),
+      prefer: 'return=representation',
+      body: { status },
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed updating duel invite.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/admin/duel-invites/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const r = await sbFetch(`/rest/v1/duel_invites?id=eq.${id}`, { method: 'DELETE', token: adminTokenFor(req) });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed deleting duel invite.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/chat', requireAdmin, async (req: AuthedRequest, res) => {
+    const r = await sbFetch('/rest/v1/global_chat_messages?select=*&order=created_at.desc&limit=200', {
+      token: adminTokenFor(req),
+    });
+    if (!r.ok) {
+      res.status(r.status || 500).json({ error: r.data?.message || 'Failed loading chat messages.' });
+      return;
+    }
+    res.json({ ok: true, messages: Array.isArray(r.data) ? r.data : [] });
+  });
+
+  app.post('/api/admin/chat', requireAdmin, async (req: AuthedRequest, res) => {
+    const text = String(req.body?.text || '').trim().slice(0, 240);
+    const name = String(req.body?.name || 'Formula Fable Admin').trim().slice(0, 28);
+    if (!text) {
+      res.status(400).json({ error: 'Message text required.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/global_chat_messages', {
+      method: 'POST',
+      token: adminTokenFor(req),
+      prefer: 'return=representation',
+      body: {
+        id: `admin-${Date.now().toString(36)}`,
+        tab_id: 'admin-console',
+        user_id: req.admin!.sub !== 'env-superadmin' ? req.admin!.sub : null,
+        name,
+        text,
+        created_at: new Date().toISOString(),
+      },
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed posting chat notice.' });
+      return;
+    }
+    res.json({ ok: true, message: Array.isArray(r.data) ? r.data[0] : r.data });
+  });
+
+  app.delete('/api/admin/chat/:id', requireAdmin, async (req: AuthedRequest, res) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const r = await sbFetch(`/rest/v1/global_chat_messages?id=eq.${id}`, {
+      method: 'DELETE',
+      token: adminTokenFor(req),
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Failed deleting chat message.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+}
