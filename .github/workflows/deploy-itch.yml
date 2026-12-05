@@ -1,0 +1,53 @@
+name: Deploy Formula Fable to itch.io
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  ITCH_TARGET: formulafable/formula-fable:html5
+
+jobs:
+  deploy-itch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage static web build (exclude non-game & backend files)
+        run: |
+          rm -rf itch-dist
+          mkdir -p itch-dist
+          cp -R \
+            index.html \
+            reset-password.html \
+            styles.css \
+            app.js \
+            levels.js \
+            offlineScenarios.js \
+            extras.js \
+            sound.js \
+            gemini.js \
+            realtime.js \
+            supabase-leaderboard.js \
+            favicon.ico \
+            vendor \
+            public \
+            itch-dist/
+          rm -rf itch-dist/.git itch-dist/.github itch-dist/node_modules itch-dist/README.md
+
+      - name: Setup itch.io Butler
+        uses: remarkablegames/setup-butler@v3
+
+      - name: Push HTML5 build to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "Error: BUTLER_API_KEY secret is not configured in GitHub repository secrets."
+            exit 1
+          fi
+          butler push itch-dist "$ITCH_TARGET" --userversion="${GITHUB_SHA::7}"
