@@ -3768,7 +3768,21 @@ function renderLeaderboardRows(rows, emptyMessage) {
     tdRank.appendChild(badge);
 
     const tdName = document.createElement("td");
-    tdName.textContent = entry.isUser ? `${entry.name} (You)` : entry.name;
+    const displayName = entry.isUser ? `${entry.name} (You)` : entry.name;
+    if (entry.playerId && typeof window.__openPlayerProfile === "function") {
+      const nameBtn = document.createElement("button");
+      nameBtn.type = "button";
+      nameBtn.className = "player-link-btn";
+      nameBtn.textContent = displayName;
+      nameBtn.title = `View ${entry.name}'s profile`;
+      nameBtn.addEventListener("click", () => {
+        playSound("playClick");
+        window.__openPlayerProfile(entry.playerId);
+      });
+      tdName.appendChild(nameBtn);
+    } else {
+      tdName.textContent = displayName;
+    }
 
     const tdMode = document.createElement("td");
     const modePill = document.createElement("span");
@@ -5738,9 +5752,13 @@ function initSocialAndMultiplayerUI() {
   const profileStatDaily = document.getElementById("profile-stat-daily");
   const profileStatBadges = document.getElementById("profile-stat-badges");
   const profileNameInput = document.getElementById("profile-name-input");
+  const profileFormulaInput = document.getElementById("profile-formula-input");
+  const profileVisibilitySelect = document.getElementById("profile-visibility-select");
+  const profileBioInput = document.getElementById("profile-bio-input");
   const profileEmailNotify = document.getElementById("profile-email-notify");
   const profileStatus = document.getElementById("profile-status");
   const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
+  const profilePreviewPublicBtn = document.getElementById("profile-preview-public-btn");
   const profileChangePwBtn = document.getElementById("profile-change-pw-btn");
   const profileCertificateBtn = document.getElementById("profile-certificate-btn");
   const profileCloseBtn = document.getElementById("profile-close-btn");
@@ -5910,6 +5928,11 @@ function initSocialAndMultiplayerUI() {
     return done;
   }
 
+  function getSocialUserId() {
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    return user && user.id ? user.id : null;
+  }
+
   function openProfileModal() {
     if (!profileOverlay) return;
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -5934,6 +5957,16 @@ function initSocialAndMultiplayerUI() {
     }
     if (profileNameInput) {
       profileNameInput.value = getSocialPlayerName();
+    }
+    if (profileFormulaInput) {
+      profileFormulaInput.value = (user.user_metadata && user.user_metadata.favorite_formula) || "";
+    }
+    if (profileBioInput) {
+      profileBioInput.value = (user.user_metadata && user.user_metadata.bio) || "";
+    }
+    if (profileVisibilitySelect) {
+      profileVisibilitySelect.value =
+        user.user_metadata && user.user_metadata.profile_visibility === "friends" ? "friends" : "everyone";
     }
     if (profileEmailNotify) {
       profileEmailNotify.checked = !user.user_metadata || user.user_metadata.email_friend_requests !== false;
@@ -5990,6 +6023,16 @@ function initSocialAndMultiplayerUI() {
     });
   }
 
+  if (profilePreviewPublicBtn) {
+    profilePreviewPublicBtn.addEventListener("click", () => {
+      playSound("playClick");
+      const uid = getSocialUserId();
+      if (!uid || typeof window.__openPlayerProfile !== "function") return;
+      if (profileOverlay) profileOverlay.hidden = true;
+      window.__openPlayerProfile(uid);
+    });
+  }
+
   if (profileSaveNameBtn) {
     profileSaveNameBtn.addEventListener("click", async () => {
       playSound("playClick");
@@ -5999,14 +6042,27 @@ function initSocialAndMultiplayerUI() {
       if (Extras) Extras.saveProfile(playerProfile);
 
       if (profileSaveNameBtn) profileSaveNameBtn.disabled = true;
-      let statusText = "Display name saved locally.";
+      let statusText = "Profile saved locally.";
       let statusColor = "var(--excel-green-dark)";
 
       if (CloudLB && CloudLB.updateDisplayName && isPlayerLoggedIn()) {
         const res = await CloudLB.updateDisplayName(cleanName);
-        statusText = res && res.message ? res.message : "Display name saved!";
+        statusText = res && res.message ? res.message : "Profile saved!";
         if (res && !res.ok) statusColor = "var(--error-red)";
-        if (profileEmailNotify && CloudLB.updateFriendEmailPreference) {
+        if (CloudLB.updateProfilePreferences) {
+          const prefRes = await CloudLB.updateProfilePreferences({
+            bio: profileBioInput ? profileBioInput.value : "",
+            favoriteFormula: profileFormulaInput ? profileFormulaInput.value : "",
+            visibility: profileVisibilitySelect ? profileVisibilitySelect.value : "everyone",
+            emailFriendRequests: profileEmailNotify ? profileEmailNotify.checked : true,
+          });
+          if (prefRes && !prefRes.ok) {
+            statusText = prefRes.message || statusText;
+            statusColor = "var(--error-red)";
+          } else if (res && res.ok) {
+            statusText = "Profile settings saved!";
+          }
+        } else if (profileEmailNotify && CloudLB.updateFriendEmailPreference) {
           const prefRes = await CloudLB.updateFriendEmailPreference(profileEmailNotify.checked);
           if (prefRes && !prefRes.ok) {
             statusText = prefRes.message || statusText;
@@ -6065,10 +6121,31 @@ function initSocialAndMultiplayerUI() {
       Realtime.updateRoomPresence({
         name: getSocialPlayerName(),
         isLoggedIn: Boolean(user),
+        userId: user && user.id ? user.id : null,
       });
     }
   }
   window.__syncRealtimeUser = syncRealtimeUser;
+
+  function createPlayerNameEl(label, userId, extraClass = "") {
+    if (userId && typeof window.__openPlayerProfile === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `player-link-btn${extraClass ? ` ${extraClass}` : ""}`;
+      btn.textContent = label;
+      btn.title = "View player profile";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playSound("playClick");
+        window.__openPlayerProfile(userId);
+      });
+      return btn;
+    }
+    const span = document.createElement("span");
+    if (extraClass) span.className = extraClass;
+    span.textContent = label;
+    return span;
+  }
 
   function renderOnlineUI(snapshot) {
     const count = snapshot && typeof snapshot.count === "number" ? snapshot.count : 1;
@@ -6081,12 +6158,15 @@ function initSocialAndMultiplayerUI() {
       mpOnlineList.innerHTML = "";
       const list = latestLobbyPlayers.length
         ? latestLobbyPlayers
-        : [{ name: getSocialPlayerName(), status: "Online", isLoggedIn: isPlayerLoggedIn() }];
+        : [{ name: getSocialPlayerName(), status: "Online", isLoggedIn: isPlayerLoggedIn(), userId: getSocialUserId() }];
       list.forEach((p) => {
-        const chip = document.createElement("span");
-        chip.className = "mp-player-chip";
         const icon = p.isLoggedIn ? "🟢" : "⚪";
-        chip.textContent = `${icon} ${p.name || "Player"}${p.status ? ` · ${p.status}` : ""}`;
+        const label = `${icon} ${p.name || "Player"}${p.status ? ` · ${p.status}` : ""}`;
+        const chip = createPlayerNameEl(
+          label,
+          p.userId,
+          p.userId ? "mp-player-chip player-link-btn--chip" : "mp-player-chip"
+        );
         mpOnlineList.appendChild(chip);
       });
     }
@@ -6333,8 +6413,8 @@ function initSocialAndMultiplayerUI() {
       const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
       const row = document.createElement("div");
       row.className = `mp-roster-row${isMe ? " mp-roster-row--you" : ""}`;
-      const left = document.createElement("span");
-      left.textContent = `${p.isLoggedIn ? "🟢" : "⚪"} ${p.name || "Player"}${isMe ? " (You)" : ""}`;
+      const label = `${p.isLoggedIn ? "🟢" : "⚪"} ${p.name || "Player"}${isMe ? " (You)" : ""}`;
+      const left = createPlayerNameEl(label, p.userId || (isMe ? getSocialUserId() : null));
       const right = document.createElement("span");
       right.className = "mp-standing-status";
       right.textContent = p.finished ? `Finished · ${p.score || 0} pts` : "Ready";
@@ -6451,6 +6531,7 @@ function initSocialAndMultiplayerUI() {
     Realtime.joinRoom(QUICK_MATCH_QUEUE_CODE, {
       name: getSocialPlayerName(),
       isLoggedIn: isPlayerLoggedIn(),
+      userId: getSocialUserId(),
       qmSearching: true,
       qmJoinedAt: quickMatchState.joinedAt,
       score: 0,
@@ -6525,6 +6606,7 @@ function initSocialAndMultiplayerUI() {
     const joined = Realtime.joinRoom(code, {
       name: getSocialPlayerName(),
       isLoggedIn: isPlayerLoggedIn(),
+      userId: getSocialUserId(),
       score: 0,
       roundIndex: 0,
       lastSolveText: "",
@@ -6602,6 +6684,7 @@ function initSocialAndMultiplayerUI() {
       Realtime.updateRoomPresence({
         name: getSocialPlayerName(),
         isLoggedIn: isPlayerLoggedIn(),
+        userId: getSocialUserId(),
         score: 0,
         roundIndex: 0,
         lastSolveText: "Playing",
@@ -6612,13 +6695,41 @@ function initSocialAndMultiplayerUI() {
     loadCurrentMultiplayerRound();
   }
 
+  function maybeRecordCompletedDuelResult() {
+    const myUserId = getSocialUserId();
+    if (!mpRun || !myUserId || !CloudLB || !CloudLB.recordDuelMatch) return;
+    if (latestRoomPlayers.length > 2) return;
+    const otherSignedIn = [];
+    const seenIds = new Set();
+    latestRoomPlayers.forEach((p) => {
+      if (p && p.userId && p.userId !== myUserId && !seenIds.has(p.userId)) {
+        seenIds.add(p.userId);
+        otherSignedIn.push(p);
+      }
+    });
+    if (otherSignedIn.length !== 1) return;
+    const opp = otherSignedIn[0];
+    CloudLB.recordDuelMatch({
+      opponentId: opp.userId,
+      roomCode: mpRun.roomCode,
+      matchId: mpRun.matchId,
+      myScore: mpRun.totalScore,
+      oppScore: Number(opp.score) || 0,
+      oppFinished: Boolean(opp.finished),
+      roundsCount: mpRun.totalRounds,
+      functionKey: mpRun.functionKey,
+    });
+  }
+
   function showMultiplayerResults() {
+    maybeRecordCompletedDuelResult();
     const myTabId = Realtime ? Realtime.getTabId() : "";
     const roster = latestRoomPlayers.length
       ? [...latestRoomPlayers]
       : [
           {
             tabId: myTabId,
+            userId: getSocialUserId(),
             name: getSocialPlayerName(),
             score: mpRun ? mpRun.totalScore : 0,
             finished: true,
@@ -6633,8 +6744,10 @@ function initSocialAndMultiplayerUI() {
         const row = document.createElement("div");
         row.className = `mp-roster-row${isMe ? " mp-roster-row--you" : ""}`;
         const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
-        const left = document.createElement("span");
-        left.textContent = `${medal} ${p.name || "Player"}${isMe ? " (You)" : ""}`;
+        const left = createPlayerNameEl(
+          `${medal} ${p.name || "Player"}${isMe ? " (You)" : ""}`,
+          p.userId || (isMe ? getSocialUserId() : null)
+        );
         const right = document.createElement("strong");
         right.textContent = `${Number(p.score) || 0} pts`;
         row.append(left, right);
@@ -6673,12 +6786,16 @@ function initSocialAndMultiplayerUI() {
       Realtime.updateRoomPresence({
         name: getSocialPlayerName(),
         isLoggedIn: isPlayerLoggedIn(),
+        userId: getSocialUserId(),
         score: mpRun.totalScore,
         roundIndex: mpRun.completedRounds,
         lastSolveText,
         finished: isMatchOver,
         totalTimeSec: mpRun.totalTimeSec,
       });
+    }
+    if (isMatchOver) {
+      maybeRecordCompletedDuelResult();
     }
 
     updateAssistControls();
@@ -7113,7 +7230,7 @@ function initSocialAndMultiplayerUI() {
       );
     }
 
-    function createCancelPendingRequestButton(rel, targetName) {
+    function createCancelPendingRequestButton(rel, targetName, onCancelled) {
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn btn--ghost btn--sm";
@@ -7126,13 +7243,58 @@ function initSocialAndMultiplayerUI() {
         if (!res || !res.ok) {
           cancelBtn.disabled = false;
           cancelBtn.textContent = "Cancel Request";
-          showFriendsStatus((res && res.message) || "Could not cancel friend request.", true);
+          if (typeof onCancelled === "function") {
+            onCancelled(false, (res && res.message) || "Could not cancel friend request.");
+          } else {
+            showFriendsStatus((res && res.message) || "Could not cancel friend request.", true);
+          }
           return;
         }
-        showFriendsStatus(`Cancelled friend request to ${targetName || "player"}.`, false);
+        const okMsg = `Cancelled friend request to ${targetName || "player"}.`;
+        showFriendsStatus(okMsg, false);
         await refreshFriendships();
+        if (typeof onCancelled === "function") {
+          onCancelled(true, okMsg);
+        }
       });
       return cancelBtn;
+    }
+
+    async function triggerAddFriendRequest(targetUserId, targetName, addBtn, onResult) {
+      if (!CloudLB || !CloudLB.sendFriendRequest) return;
+      playSound("playClick");
+      if (addBtn) {
+        addBtn.disabled = true;
+        addBtn.textContent = "Sending...";
+      }
+      const res = await CloudLB.sendFriendRequest(targetUserId);
+      if (!res || !res.ok) {
+        if (addBtn) {
+          addBtn.disabled = false;
+          addBtn.textContent = "Add Friend";
+        }
+        const errMsg = (res && res.message) || "Could not send friend request.";
+        showFriendsStatus(errMsg, true);
+        if (typeof onResult === "function") onResult(false, errMsg);
+        return;
+      }
+      if (hasBackendApiHost() && res.friendship && res.friendship.id && CloudLB.getAccessToken) {
+        const token = CloudLB.getAccessToken();
+        if (token) {
+          fetch("/api/friends/notify-request", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ friendshipId: res.friendship.id }),
+          }).catch(() => {});
+        }
+      }
+      const okMsg = `Friend request sent to ${targetName || "player"}!`;
+      showFriendsStatus(okMsg, false);
+      await refreshFriendships();
+      if (typeof onResult === "function") onResult(true, okMsg);
     }
 
     function getRelationshipForUser(userId) {
@@ -7196,10 +7358,7 @@ function initSocialAndMultiplayerUI() {
 
         const info = document.createElement("div");
         info.className = "friends-row__info";
-        const nameEl = document.createElement("span");
-        nameEl.className = "friends-row__name";
-        nameEl.textContent = player.username || "Player";
-        info.appendChild(nameEl);
+        info.appendChild(createPlayerNameEl(player.username || "Player", player.id, "friends-row__name"));
 
         const rel = getRelationshipForUser(player.id);
         const isSelf = Boolean(myId && player.id === myId);
@@ -7227,33 +7386,7 @@ function initSocialAndMultiplayerUI() {
           addBtn.type = "button";
           addBtn.className = "btn btn--primary btn--sm";
           addBtn.textContent = "Add Friend";
-          addBtn.addEventListener("click", async () => {
-            playSound("playClick");
-            addBtn.disabled = true;
-            addBtn.textContent = "Sending...";
-            const res = await CloudLB.sendFriendRequest(player.id);
-            if (!res || !res.ok) {
-              addBtn.disabled = false;
-              addBtn.textContent = "Add Friend";
-              showFriendsStatus((res && res.message) || "Could not send friend request.", true);
-              return;
-            }
-            if (hasBackendApiHost() && res.friendship && res.friendship.id && CloudLB.getAccessToken) {
-              const token = CloudLB.getAccessToken();
-              if (token) {
-                fetch("/api/friends/notify-request", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({ friendshipId: res.friendship.id }),
-                }).catch(() => {});
-              }
-            }
-            showFriendsStatus(`Friend request sent to ${player.username}!`, false);
-            await refreshFriendships();
-          });
+          addBtn.addEventListener("click", () => triggerAddFriendRequest(player.id, player.username, addBtn));
           actions.appendChild(addBtn);
         } else if (!isSelf && rel && rel.status === "pending" && rel.direction === "outgoing") {
           actions.appendChild(createCancelPendingRequestButton(rel, player.username));
@@ -7283,10 +7416,7 @@ function initSocialAndMultiplayerUI() {
 
         const info = document.createElement("div");
         info.className = "friends-row__info";
-        const nameEl = document.createElement("span");
-        nameEl.className = "friends-row__name";
-        nameEl.textContent = friend.otherUsername || "Player";
-        info.appendChild(nameEl);
+        info.appendChild(createPlayerNameEl(friend.otherUsername || "Player", friend.otherId, "friends-row__name"));
 
         const actions = document.createElement("div");
         actions.className = "friends-row__actions";
@@ -7344,10 +7474,7 @@ function initSocialAndMultiplayerUI() {
 
         const info = document.createElement("div");
         info.className = "friends-row__info";
-        const nameEl = document.createElement("span");
-        nameEl.className = "friends-row__name";
-        nameEl.textContent = req.otherUsername || "Player";
-        info.appendChild(nameEl);
+        info.appendChild(createPlayerNameEl(req.otherUsername || "Player", req.otherId, "friends-row__name"));
 
         const actions = document.createElement("div");
         actions.className = "friends-row__actions";
@@ -7404,9 +7531,7 @@ function initSocialAndMultiplayerUI() {
 
           const info = document.createElement("div");
           info.className = "friends-row__info";
-          const nameEl = document.createElement("span");
-          nameEl.className = "friends-row__name";
-          nameEl.textContent = req.otherUsername || "Player";
+          const nameEl = createPlayerNameEl(req.otherUsername || "Player", req.otherId, "friends-row__name");
           const tag = document.createElement("span");
           tag.className = "friends-row__tag";
           tag.textContent = "Pending";
@@ -7778,6 +7903,488 @@ function initSocialAndMultiplayerUI() {
       });
     }
 
+    const ppOverlay = document.getElementById("player-profile-overlay");
+    const ppCloseBtn = document.getElementById("pp-close-btn");
+    const ppUsername = document.getElementById("pp-username");
+    const ppTitlePill = document.getElementById("pp-title-pill");
+    const ppRelPill = document.getElementById("pp-rel-pill");
+    const ppActivityPill = document.getElementById("pp-activity-pill");
+    const ppFormulaPill = document.getElementById("pp-formula-pill");
+    const ppPrivacyPill = document.getElementById("pp-privacy-pill");
+    const ppBio = document.getElementById("pp-bio");
+    const ppActions = document.getElementById("pp-actions");
+    const ppStatus = document.getElementById("pp-status");
+    const ppLoading = document.getElementById("pp-loading");
+    const ppPrivateNotice = document.getElementById("pp-private-notice");
+    const ppPrivateText = document.getElementById("pp-private-text");
+    const ppPrivateBadges = document.getElementById("pp-private-badges");
+    const ppStatsWrap = document.getElementById("pp-stats-wrap");
+    const ppTotalScore = document.getElementById("pp-total-score");
+    const ppGlobalRank = document.getElementById("pp-global-rank");
+    const ppLevelsDone = document.getElementById("pp-levels-done");
+    const ppBestStreak = document.getElementById("pp-best-streak");
+    const ppDailyStreak = document.getElementById("pp-daily-streak");
+    const ppPuristCount = document.getElementById("pp-purist-count");
+    const ppBestCampaign = document.getElementById("pp-best-campaign");
+    const ppBestTimed = document.getElementById("pp-best-timed");
+    const ppBestWeekend = document.getElementById("pp-best-weekend");
+    const ppHighestWorld = document.getElementById("pp-highest-world");
+    const ppWorldsBars = document.getElementById("pp-worlds-bars");
+    const ppBadgesCount = document.getElementById("pp-badges-count");
+    const ppBadgesGrid = document.getElementById("pp-badges-grid");
+    const ppDuelRate = document.getElementById("pp-duel-rate");
+    const ppDuelStats = document.getElementById("pp-duel-stats");
+    const ppH2hBanner = document.getElementById("pp-h2h-banner");
+
+    const ppState = {
+      currentUserId: null,
+      requestSeq: 0,
+    };
+
+    function showPlayerProfileStatus(message, isError) {
+      if (!ppStatus) return;
+      if (!message) {
+        ppStatus.hidden = true;
+        ppStatus.textContent = "";
+        ppStatus.classList.remove("friends-status--error");
+        return;
+      }
+      ppStatus.textContent = message;
+      ppStatus.classList.toggle("friends-status--error", Boolean(isError));
+      ppStatus.hidden = false;
+    }
+
+    function computeProfileTitle(profile) {
+      const prog = (profile && profile.progress_summary) || {};
+      const badges = Array.isArray(prog.unlocked_badges) ? prog.unlocked_badges : [];
+      if (badges.includes("excel-grandmaster")) return "👑 Excel Grandmaster";
+      if (badges.includes("error-zero")) return "🛡️ Error Zero";
+      if (badges.includes("analysis-architect")) return "📊 Analysis Architect";
+      const hi = Number(prog.highest_unlocked_world_index) || 0;
+      const worldTitles = [
+        "🌱 Formula Apprentice",
+        "🔍 Arithmetic Explorer",
+        "🧠 Logic Tactician",
+        "🔗 Lookup Ace",
+        "📝 Text Wizard",
+        "📅 Time Traveler",
+        "📊 Analysis Rising",
+        "👑 Grandmaster Contender",
+      ];
+      if (!profile.can_view_stats) {
+        const count = Number(profile.badges_count) || 0;
+        return count > 0 ? `🏅 ${count} Badge${count === 1 ? "" : "s"}` : "Excel Explorer";
+      }
+      if ((Number(prog.completed_levels_count) || 0) === 0 && (Number(profile.badges_count) || 0) === 0) {
+        return "🌱 Excel Explorer";
+      }
+      return worldTitles[Math.min(worldTitles.length - 1, Math.max(0, hi))];
+    }
+
+    function enrichSelfProfileFallback(profile) {
+      const myUser = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      if (!myUser || !profile || profile.user_id !== myUser.id) return profile;
+      const meta = myUser.user_metadata || {};
+      const next = { ...profile };
+      if (!next.bio && meta.bio) next.bio = String(meta.bio);
+      if (!next.favorite_formula && meta.favorite_formula) next.favorite_formula = String(meta.favorite_formula);
+      if (meta.profile_visibility === "friends") next.profile_visibility = "friends";
+      if (next.partialFallback) {
+        const effectiveDaily = Extras ? Extras.getEffectiveDailyStreak(dailyState) : dailyState.dailyStreak || 0;
+        next.can_view_stats = true;
+        next.badges_count = gameState.unlockedBadges.size;
+        next.progress_summary = {
+          total_score: getTotalScore(),
+          completed_level_keys: Array.from(gameState.levelScores.keys()),
+          completed_levels_count: getTotalCompletedCount(),
+          no_assist_count: gameState.noAssistLevels.size,
+          unlocked_badges: Array.from(gameState.unlockedBadges),
+          best_streak: gameState.bestStreak,
+          current_streak: gameState.currentStreak,
+          highest_unlocked_world_index: gameState.highestUnlockedWorldIndex,
+          daily_streak: effectiveDaily,
+          best_daily_streak: dailyState.bestDailyStreak || effectiveDaily,
+          daily_total_points: dailyState.dailyTotalPoints || 0,
+        };
+      }
+      return next;
+    }
+
+    function renderPlayerProfileData(rawProfile) {
+      const profile = enrichSelfProfileFallback(rawProfile);
+      const myUserId = getSocialUserId();
+      const targetId = profile.user_id;
+      const isSelf = Boolean(myUserId && targetId === myUserId);
+
+      // Combine live client friendship cache with RPC metadata
+      const localRel = !isSelf && isPlayerLoggedIn() ? getRelationshipForUser(targetId) : null;
+      const relStatus = isSelf
+        ? "self"
+        : localRel
+          ? localRel.status
+          : profile.relationship_status || "none";
+      const relDir = localRel ? localRel.direction : profile.relationship_direction || null;
+      const relObj = localRel || (profile.friendship_id ? { id: profile.friendship_id, otherId: targetId, otherUsername: profile.username, status: relStatus, direction: relDir } : null);
+
+      if (ppUsername) ppUsername.textContent = profile.username || "Player";
+      if (ppTitlePill) {
+        ppTitlePill.textContent = computeProfileTitle(profile);
+        ppTitlePill.hidden = false;
+      }
+      if (ppRelPill) {
+        const relLabel = isSelf
+          ? "You"
+          : relStatus === "accepted"
+            ? "Friends"
+            : relStatus === "pending" && relDir === "outgoing"
+              ? "Request Sent"
+              : relStatus === "pending" && relDir === "incoming"
+                ? "Wants to be Friends"
+                : "";
+        ppRelPill.textContent = relLabel;
+        ppRelPill.hidden = !relLabel;
+      }
+      if (ppActivityPill) {
+        ppActivityPill.textContent = `🟢 ${profile.activity_label || "Recently active"}`;
+      }
+      if (ppFormulaPill) {
+        if (profile.favorite_formula) {
+          ppFormulaPill.textContent = `⚡ Fav: ${profile.favorite_formula}`;
+          ppFormulaPill.hidden = false;
+        } else {
+          ppFormulaPill.hidden = true;
+        }
+      }
+      if (ppPrivacyPill) {
+        if (profile.profile_visibility === "friends") {
+          ppPrivacyPill.textContent = "🔒 Friends Only";
+          ppPrivacyPill.hidden = false;
+        } else {
+          ppPrivacyPill.hidden = true;
+        }
+      }
+      if (ppBio) {
+        if (profile.bio) {
+          ppBio.textContent = `“${profile.bio}”`;
+          ppBio.hidden = false;
+        } else {
+          ppBio.hidden = true;
+        }
+      }
+
+      // Context-aware relationship & duel actions
+      if (ppActions) {
+        ppActions.innerHTML = "";
+        if (isSelf) {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn--primary btn--sm";
+          editBtn.textContent = "✏️ Edit Profile & Privacy";
+          editBtn.addEventListener("click", () => {
+            playSound("playClick");
+            if (ppOverlay) ppOverlay.hidden = true;
+            ppState.currentUserId = null;
+            openProfileModal();
+          });
+          ppActions.appendChild(editBtn);
+        } else if (!isPlayerLoggedIn()) {
+          const loginBtn = document.createElement("button");
+          loginBtn.type = "button";
+          loginBtn.className = "btn btn--primary btn--sm";
+          loginBtn.textContent = "Log in to Add Friend";
+          loginBtn.addEventListener("click", () => {
+            playSound("playClick");
+            if (ppOverlay) ppOverlay.hidden = true;
+            ppState.currentUserId = null;
+            const authOverlayEl = document.getElementById("auth-overlay");
+            if (authOverlayEl) authOverlayEl.hidden = false;
+          });
+          ppActions.appendChild(loginBtn);
+        } else if (relStatus === "accepted") {
+          const friendPayload = { otherId: targetId, otherUsername: profile.username || "Friend", id: relObj && relObj.id };
+          const duelBtn = document.createElement("button");
+          duelBtn.type = "button";
+          duelBtn.className = "btn btn--primary btn--sm";
+          duelBtn.textContent = "⚔️ Challenge to Duel";
+          duelBtn.addEventListener("click", async () => {
+            if (ppOverlay) ppOverlay.hidden = true;
+            ppState.currentUserId = null;
+            await handleChallengeFriend(friendPayload, duelBtn);
+          });
+          ppActions.appendChild(duelBtn);
+
+          if (relObj && relObj.id) {
+            const unfriendBtn = document.createElement("button");
+            unfriendBtn.type = "button";
+            unfriendBtn.className = "btn btn--ghost btn--sm";
+            unfriendBtn.textContent = "Unfriend";
+            unfriendBtn.addEventListener("click", () => {
+              playSound("playClick");
+              friendsState.pendingUnfriend = friendPayload;
+              if (unfriendTextEl) {
+                unfriendTextEl.textContent = `Remove ${friendPayload.otherUsername} from your friends list? Both of you will no longer see each other as friends.`;
+              }
+              if (unfriendOverlay) unfriendOverlay.hidden = false;
+            });
+            ppActions.appendChild(unfriendBtn);
+          }
+        } else if (relStatus === "pending" && relDir === "outgoing" && relObj && relObj.id) {
+          ppActions.appendChild(
+            createCancelPendingRequestButton(relObj, profile.username, (ok, msg) => {
+              showPlayerProfileStatus(msg, !ok);
+              if (ok) openPlayerProfileModal(targetId, { silentLoading: true });
+            })
+          );
+        } else if (relStatus === "pending" && relDir === "incoming" && relObj && relObj.id) {
+          const acceptBtn = document.createElement("button");
+          acceptBtn.type = "button";
+          acceptBtn.className = "btn btn--primary btn--sm";
+          acceptBtn.textContent = "Accept Friend Request";
+          acceptBtn.addEventListener("click", async () => {
+            playSound("playClick");
+            acceptBtn.disabled = true;
+            const res = await CloudLB.acceptFriendRequest(relObj.id);
+            if (!res || !res.ok) {
+              acceptBtn.disabled = false;
+              showPlayerProfileStatus((res && res.message) || "Could not accept request.", true);
+              return;
+            }
+            showPlayerProfileStatus(`${profile.username} added to your friends list!`, false);
+            await refreshFriendships();
+            openPlayerProfileModal(targetId, { silentLoading: true });
+          });
+
+          const declineBtn = document.createElement("button");
+          declineBtn.type = "button";
+          declineBtn.className = "btn btn--ghost btn--sm";
+          declineBtn.textContent = "Decline";
+          declineBtn.addEventListener("click", async () => {
+            playSound("playClick");
+            declineBtn.disabled = true;
+            const res = await CloudLB.deleteFriendship(relObj.id);
+            if (!res || !res.ok) {
+              declineBtn.disabled = false;
+              showPlayerProfileStatus((res && res.message) || "Could not decline request.", true);
+              return;
+            }
+            showPlayerProfileStatus(`Declined request from ${profile.username}.`, false);
+            await refreshFriendships();
+            openPlayerProfileModal(targetId, { silentLoading: true });
+          });
+          ppActions.append(acceptBtn, declineBtn);
+        } else {
+          const addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "btn btn--primary btn--sm";
+          addBtn.textContent = "Add Friend";
+          addBtn.addEventListener("click", () => {
+            triggerAddFriendRequest(targetId, profile.username, addBtn, (ok, msg) => {
+              showPlayerProfileStatus(msg, !ok);
+              if (ok) openPlayerProfileModal(targetId, { silentLoading: true });
+            });
+          });
+          ppActions.appendChild(addBtn);
+        }
+      }
+
+      if (!profile.can_view_stats) {
+        if (ppStatsWrap) ppStatsWrap.hidden = true;
+        if (ppPrivateNotice) ppPrivateNotice.hidden = false;
+        if (ppPrivateBadges) {
+          const bCount = Number(profile.badges_count) || 0;
+          ppPrivateBadges.textContent = `🏅 ${bCount} / ${BADGES.length} Badges Earned`;
+        }
+        return;
+      }
+
+      if (ppPrivateNotice) ppPrivateNotice.hidden = true;
+      if (ppStatsWrap) ppStatsWrap.hidden = false;
+
+      const prog = profile.progress_summary || {};
+      const lb = profile.leaderboard_summary || {};
+      const completedSet = new Set(
+        Array.isArray(prog.completed_level_keys)
+          ? prog.completed_level_keys.map((k) => normalizeScoreKey(String(k)))
+          : []
+      );
+      const totalLevels = getTotalLevelCount();
+      const levelsSolvedCount = completedSet.size || Number(prog.completed_levels_count) || 0;
+
+      if (ppTotalScore) ppTotalScore.textContent = String(Number(prog.total_score) || 0);
+      if (ppGlobalRank) {
+        ppGlobalRank.textContent = lb.campaign_rank ? `#${lb.campaign_rank}` : "Unranked";
+      }
+      if (ppLevelsDone) {
+        ppLevelsDone.textContent = profile.partialFallback && !completedSet.size
+          ? "Sync pending"
+          : `${levelsSolvedCount} / ${totalLevels}`;
+      }
+      if (ppBestStreak) ppBestStreak.textContent = `🔥 ${Number(prog.best_streak) || 0}`;
+      if (ppDailyStreak) {
+        const dNow = Number(prog.daily_streak) || 0;
+        const dBest = Number(prog.best_daily_streak) || dNow;
+        ppDailyStreak.textContent = dBest > dNow ? `${dNow}d (Best ${dBest}d)` : `${dNow}d`;
+      }
+      if (ppPuristCount) ppPuristCount.textContent = String(Number(prog.no_assist_count) || 0);
+
+      if (ppBestCampaign) ppBestCampaign.textContent = `${Number(lb.best_campaign) || 0} pts`;
+      if (ppBestTimed) {
+        const ts = Number(lb.best_timed_score) || 0;
+        const tSec = typeof lb.best_timed_sec === "number" ? ` · ${lb.best_timed_sec.toFixed(1)}s` : "";
+        ppBestTimed.textContent = ts > 0 ? `${ts} pts${tSec}` : "No timed run";
+      }
+      if (ppBestWeekend) ppBestWeekend.textContent = `${Number(lb.best_weekend) || 0} pts`;
+
+      const hiIdx = Math.min(WORLDS.length - 1, Math.max(0, Number(prog.highest_unlocked_world_index) || 0));
+      const hiWorld = WORLDS[hiIdx];
+      if (ppHighestWorld) {
+        ppHighestWorld.textContent = hiWorld ? `Highest: W${hiWorld.worldNumber} ${hiWorld.title}` : "";
+      }
+      if (ppWorldsBars) {
+        ppWorldsBars.innerHTML = "";
+        WORLDS.forEach((w) => {
+          const doneInWorld = w.levels.filter((lvl) => completedSet.has(levelKey(w.worldNumber, lvl.levelNumber))).length;
+          const pct = w.levels.length ? Math.round((doneInWorld / w.levels.length) * 100) : 0;
+          const card = document.createElement("div");
+          card.className = `pp-world-mini${doneInWorld >= w.levels.length ? " pp-world-mini--done" : ""}`;
+          const top = document.createElement("div");
+          top.className = "pp-world-mini__top";
+          const wLabel = document.createElement("span");
+          wLabel.textContent = `W${w.worldNumber}`;
+          const wCount = document.createElement("span");
+          wCount.textContent = `${doneInWorld}/${w.levels.length}`;
+          top.append(wLabel, wCount);
+          const bar = document.createElement("div");
+          bar.className = "pp-world-mini__bar";
+          const fill = document.createElement("div");
+          fill.className = "pp-world-mini__fill";
+          fill.style.width = `${pct}%`;
+          bar.appendChild(fill);
+          card.append(top, bar);
+          card.title = `World ${w.worldNumber}: ${w.title} (${doneInWorld}/${w.levels.length})`;
+          ppWorldsBars.appendChild(card);
+        });
+      }
+
+      const unlockedIds = new Set(Array.isArray(prog.unlocked_badges) ? prog.unlocked_badges : []);
+      if (ppBadgesCount) ppBadgesCount.textContent = `${unlockedIds.size} / ${BADGES.length} Earned`;
+      if (ppBadgesGrid) {
+        ppBadgesGrid.innerHTML = "";
+        const sortedBadges = [
+          ...BADGES.filter((b) => unlockedIds.has(b.id)),
+          ...BADGES.filter((b) => !unlockedIds.has(b.id)),
+        ];
+        sortedBadges.forEach((b) => {
+          const earned = unlockedIds.has(b.id);
+          const chip = document.createElement("span");
+          chip.className = `pp-badge-chip${earned ? "" : " pp-badge-chip--locked"}`;
+          chip.textContent = `${b.icon} ${b.name}`;
+          chip.title = b.description;
+          ppBadgesGrid.appendChild(chip);
+        });
+      }
+
+      const duel = profile.duel_summary;
+      if (ppDuelStats) {
+        ppDuelStats.innerHTML = "";
+        const statsEntries = duel
+          ? [
+              { label: "1v1 Duels", val: String(duel.played || 0) },
+              { label: "Wins / Losses", val: `${duel.wins || 0}W – ${duel.losses || 0}L${duel.ties ? ` – ${duel.ties}T` : ""}` },
+              { label: "Win Rate", val: duel.played ? `${duel.win_rate || 0}%` : "—" },
+            ]
+          : [
+              { label: "1v1 Duels", val: "—" },
+              { label: "Wins / Losses", val: "—" },
+              { label: "Win Rate", val: "—" },
+            ];
+        statsEntries.forEach((item) => {
+          const pill = document.createElement("div");
+          pill.className = "pp-mode-pill";
+          const lbl = document.createElement("span");
+          lbl.textContent = item.label;
+          const strong = document.createElement("strong");
+          strong.textContent = item.val;
+          pill.append(lbl, strong);
+          ppDuelStats.appendChild(pill);
+        });
+      }
+      if (ppDuelRate) {
+        ppDuelRate.textContent = duel
+          ? duel.played > 0
+            ? `${duel.win_rate || 0}% Win Rate`
+            : "No completed duels yet"
+          : "Run profile SQL to unlock duel records";
+      }
+      if (ppH2hBanner) {
+        const h2h = duel && duel.h2h;
+        if (!isSelf && h2h && h2h.played > 0) {
+          ppH2hBanner.textContent = `⚔️ Head-to-Head vs. You: ${h2h.viewer_wins || 0}W – ${h2h.target_wins || 0}L${
+            h2h.ties ? ` – ${h2h.ties}T` : ""
+          } (${h2h.played} duel${h2h.played === 1 ? "" : "s"})`;
+          ppH2hBanner.hidden = false;
+        } else {
+          ppH2hBanner.hidden = true;
+        }
+      }
+    }
+
+    async function openPlayerProfileModal(targetUserId, opts = {}) {
+      const cleanId = String(targetUserId || "").trim();
+      if (!ppOverlay || !cleanId || !CloudLB || !CloudLB.fetchPlayerPublicProfile) return;
+      ppState.currentUserId = cleanId;
+      ppState.requestSeq += 1;
+      const reqId = ppState.requestSeq;
+
+      if (!opts.silentLoading) {
+        showPlayerProfileStatus("");
+        if (ppUsername) ppUsername.textContent = "Loading profile...";
+        if (ppTitlePill) ppTitlePill.hidden = true;
+        if (ppRelPill) ppRelPill.hidden = true;
+        if (ppFormulaPill) ppFormulaPill.hidden = true;
+        if (ppPrivacyPill) ppPrivacyPill.hidden = true;
+        if (ppBio) ppBio.hidden = true;
+        if (ppActions) ppActions.innerHTML = "";
+        if (ppStatsWrap) ppStatsWrap.hidden = true;
+        if (ppPrivateNotice) ppPrivateNotice.hidden = true;
+        if (ppLoading) ppLoading.hidden = false;
+      }
+      ppOverlay.hidden = false;
+
+      if (isPlayerLoggedIn() && (!friendsState.friendships || !friendsState.friendships.length)) {
+        await refreshFriendships();
+      }
+
+      const res = await CloudLB.fetchPlayerPublicProfile(cleanId);
+      if (reqId !== ppState.requestSeq || ppOverlay.hidden) return;
+      if (ppLoading) ppLoading.hidden = true;
+
+      if (!res || !res.ok || !res.profile) {
+        if (ppUsername) ppUsername.textContent = "Player Profile";
+        showPlayerProfileStatus((res && res.message) || "Could not load player profile.", true);
+        return;
+      }
+      renderPlayerProfileData(res.profile);
+    }
+
+    window.__openPlayerProfile = openPlayerProfileModal;
+
+    if (ppCloseBtn) {
+      ppCloseBtn.addEventListener("click", () => {
+        playSound("playClick");
+        ppState.currentUserId = null;
+        if (ppOverlay) ppOverlay.hidden = true;
+      });
+    }
+    if (ppOverlay) {
+      ppOverlay.addEventListener("click", (e) => {
+        if (e.target === ppOverlay) {
+          ppState.currentUserId = null;
+          ppOverlay.hidden = true;
+        }
+      });
+    }
+
     if (Realtime && Realtime.onDbChange) {
       Realtime.onDbChange(async (table, changeType, record) => {
         const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -7785,6 +8392,9 @@ function initSocialAndMultiplayerUI() {
 
         if (table === "friendships") {
           await refreshFriendships();
+          if (ppOverlay && !ppOverlay.hidden && ppState.currentUserId) {
+            openPlayerProfileModal(ppState.currentUserId, { silentLoading: true });
+          }
           return;
         }
 
@@ -7844,6 +8454,8 @@ function initSocialAndMultiplayerUI() {
       if (friendsSearchInput) friendsSearchInput.value = "";
       if (friendsOverlay) friendsOverlay.hidden = true;
       if (unfriendOverlay) unfriendOverlay.hidden = true;
+      ppState.currentUserId = null;
+      if (ppOverlay) ppOverlay.hidden = true;
       clearOutgoingDuelInviteTimer();
       duelInviteState.outgoing = null;
       hideIncomingDuelInvitePopup();

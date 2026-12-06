@@ -456,6 +456,76 @@
     }
   }
 
+  async function updateProfilePreferences(prefs = {}) {
+    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
+    const user = getCurrentUser();
+    if (!user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in first to update profile settings." };
+    }
+    const cleanBio = String(prefs.bio !== undefined ? prefs.bio : (user.user_metadata && user.user_metadata.bio) || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80);
+    const cleanFormula = String(
+      prefs.favoriteFormula !== undefined
+        ? prefs.favoriteFormula
+        : (user.user_metadata && user.user_metadata.favorite_formula) || ""
+    )
+      .trim()
+      .slice(0, 24);
+    const visibility =
+      (prefs.visibility || (user.user_metadata && user.user_metadata.profile_visibility)) === "friends"
+        ? "friends"
+        : "everyone";
+    const metaPayload = {
+      bio: cleanBio,
+      favorite_formula: cleanFormula,
+      profile_visibility: visibility,
+    };
+    const profilePatch = {
+      bio: cleanBio,
+      favorite_formula: cleanFormula,
+      profile_visibility: visibility,
+      last_active_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    if (typeof prefs.emailFriendRequests === "boolean") {
+      metaPayload.email_friend_requests = prefs.emailFriendRequests;
+      profilePatch.email_friend_requests = prefs.emailFriendRequests;
+    }
+
+    // Best-effort sync to public.profiles (succeeds once supabase-player-profiles.sql is applied)
+    try {
+      await authedFetch(`${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(profilePatch),
+      });
+    } catch {
+      // Ignore if optional profile columns have not been migrated yet
+    }
+
+    try {
+      const res = await authedFetch(`${baseUrl()}/auth/v1/user`, {
+        method: "PUT",
+        body: JSON.stringify({ data: metaPayload }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Could not save profile preferences.") };
+      }
+      if (data && data.id) {
+        saveSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token || null,
+          user: data,
+        });
+      }
+      return { ok: true, preferences: metaPayload };
+    } catch {
+      return { ok: false, message: "Network error saving profile preferences." };
+    }
+  }
+
   async function updateDisplayName(displayName) {
     if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
     if (!session || !session.access_token) {
@@ -608,6 +678,24 @@
     saveSession(null);
   }
 
+  let lastActivityTouchMs = 0;
+
+  async function touchProfileActivity() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) return;
+    const now = Date.now();
+    if (now - lastActivityTouchMs < 60000) return;
+    lastActivityTouchMs = now;
+    try {
+      await authedFetch(`${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ last_active_at: new Date(now).toISOString() }),
+      });
+    } catch {
+      // Ignore if column does not exist yet
+    }
+  }
+
   async function saveCloudProgress(progressData) {
     const user = getCurrentUser();
     if (!isConfigured() || !user) return false;
@@ -622,6 +710,7 @@
           updated_at: new Date().toISOString(),
         }),
       });
+      if (res.ok) touchProfileActivity();
       return res.ok;
     } catch {
       return false;
@@ -674,6 +763,7 @@
             .slice(0, 25)
             .map((r) => ({
               id: r.id,
+              playerId: r.player_id || null,
               name: r.name || "Excel Explorer",
               mode: r.mode || "Campaign",
               score: Number(r.score) || 0,
@@ -1023,6 +1113,180 @@
     }
   }
 
+  async function recordDuelMatch(payload = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in to record duel stats." };
+    }
+    if (!payload.opponentId || payload.opponentId === user.id) {
+      return { ok: false, message: "Opponent must be a signed-in player." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/record_duel_match`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_opponent_id: payload.opponentId,
+          p_room_code: String(payload.roomCode || "ARENA").slice(0, 16),
+          p_match_id: String(payload.matchId || Date.now()).slice(0, 36),
+          p_my_score: Math.max(0, Math.round(Number(payload.myScore) || 0)),
+          p_opp_score: Math.max(0, Math.round(Number(payload.oppScore) || 0)),
+          p_opp_finished: Boolean(payload.oppFinished),
+          p_rounds_count: Math.max(1, Math.min(20, Math.round(Number(payload.roundsCount) || 5))),
+          p_function_key: String(payload.functionKey || "__RANDOM__").slice(0, 32),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Could not save duel result.") };
+      }
+      return data && typeof data === "object" ? data : { ok: true };
+    } catch {
+      return { ok: false, message: "Network error saving duel result." };
+    }
+  }
+
+  function formatCoarseActivityLabel(isoTs) {
+    const ms = isoTs ? Date.parse(isoTs) : NaN;
+    if (!Number.isFinite(ms)) return "Recently active";
+    const diffHours = (Date.now() - ms) / (1000 * 60 * 60);
+    if (diffHours <= 24) return "Active today";
+    if (diffHours <= 24 * 7) return "Active this week";
+    if (diffHours <= 24 * 30) return "Active this month";
+    return "Away for a bit";
+  }
+
+  async function fetchPlayerPublicProfile(targetUserId) {
+    const cleanId = String(targetUserId || "").trim();
+    if (!isConfigured() || !cleanId) {
+      return { ok: false, message: "Player profile unavailable." };
+    }
+    const viewer = getCurrentUser();
+    const isAuthed = Boolean(viewer && viewer.id && session && session.access_token);
+
+    try {
+      const rpcUrl = `${baseUrl()}/rest/v1/rpc/get_player_public_profile`;
+      const res = isAuthed
+        ? await authedFetch(rpcUrl, {
+            method: "POST",
+            body: JSON.stringify({ target_user_id: cleanId }),
+          })
+        : await fetch(rpcUrl, {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({ target_user_id: cleanId }),
+          });
+
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && typeof data === "object") {
+        if (!data.found) {
+          return { ok: false, notFound: true, message: "Player profile not found." };
+        }
+        return { ok: true, profile: data };
+      }
+
+      // If RPC has not been created yet (404 / PGRST202), degrade cleanly using existing tables
+      const isMissingRpc =
+        res.status === 404 ||
+        (data && (data.code === "PGRST202" || String(data.message || "").includes("get_player_public_profile")));
+      if (!isMissingRpc && !res.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Could not load player profile.") };
+      }
+    } catch {
+      // Fall through to partial fallback lookup below
+    }
+
+    try {
+      let profileRow = null;
+      if (isAuthed) {
+        const pRes = await authedFetch(
+          `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(cleanId)}&select=id,username,updated_at`
+        );
+        if (pRes.ok) {
+          const pRows = await pRes.json().catch(() => []);
+          if (Array.isArray(pRows) && pRows[0]) profileRow = pRows[0];
+        }
+      }
+
+      const lbRes = await fetch(
+        `${baseUrl()}/rest/v1/leaderboard?player_id=eq.${encodeURIComponent(cleanId)}&select=name,mode,score,time_sec,streak&order=score.desc,time_sec.asc.nullslast`,
+        { headers: headers() }
+      );
+      const lbRows = lbRes.ok ? await lbRes.json().catch(() => []) : [];
+      const rows = Array.isArray(lbRows) ? lbRows : [];
+
+      if (!profileRow && rows.length === 0) {
+        return { ok: false, notFound: true, message: "Player profile not found." };
+      }
+
+      let bestCampaign = 0;
+      let bestTimedScore = 0;
+      let bestTimedSec = null;
+      let bestWeekend = 0;
+      let topStreak = 0;
+      rows.forEach((r) => {
+        const sc = Number(r.score) || 0;
+        const st = Number(r.streak) || 0;
+        if (st > topStreak) topStreak = st;
+        if (r.mode === "Campaign" && sc > bestCampaign) bestCampaign = sc;
+        if (r.mode === "Weekend Sprint" && sc > bestWeekend) bestWeekend = sc;
+        if (r.mode === "Timed Mode") {
+          const t = typeof r.time_sec === "number" ? r.time_sec : null;
+          if (sc > bestTimedScore || (sc === bestTimedScore && t !== null && (bestTimedSec === null || t < bestTimedSec))) {
+            bestTimedScore = sc;
+            bestTimedSec = t;
+          }
+        }
+      });
+
+      const fallbackName =
+        (profileRow && profileRow.username) ||
+        (rows[0] && rows[0].name) ||
+        "Player";
+
+      return {
+        ok: true,
+        profile: {
+          found: true,
+          partialFallback: true,
+          user_id: cleanId,
+          username: fallbackName,
+          bio: "",
+          favorite_formula: "",
+          profile_visibility: "everyone",
+          activity_label: formatCoarseActivityLabel(profileRow && profileRow.updated_at),
+          relationship_status: viewer && viewer.id === cleanId ? "self" : "none",
+          relationship_direction: null,
+          friendship_id: null,
+          can_view_stats: true,
+          badges_count: 0,
+          progress_summary: {
+            total_score: bestCampaign,
+            completed_level_keys: [],
+            completed_levels_count: 0,
+            no_assist_count: 0,
+            unlocked_badges: [],
+            best_streak: topStreak,
+            current_streak: 0,
+            highest_unlocked_world_index: 0,
+            daily_streak: 0,
+            best_daily_streak: 0,
+            daily_total_points: 0,
+          },
+          leaderboard_summary: {
+            best_campaign: bestCampaign,
+            campaign_rank: null,
+            best_timed_score: bestTimedScore,
+            best_timed_sec: bestTimedSec,
+            best_weekend: bestWeekend,
+          },
+          duel_summary: null,
+        },
+      };
+    } catch {
+      return { ok: false, message: "Network error loading player profile." };
+    }
+  }
+
   async function fetchAppConfig() {
     if (!isConfigured()) return null;
     try {
@@ -1049,6 +1313,7 @@
     updatePassword,
     updateDisplayName,
     updateFriendEmailPreference,
+    updateProfilePreferences,
     consumeAuthCallbackFromUrl,
     signOut,
     saveCloudProgress,
@@ -1067,5 +1332,7 @@
     sendDuelInvite,
     fetchActiveIncomingDuelInvites,
     respondToDuelInvite,
+    fetchPlayerPublicProfile,
+    recordDuelMatch,
   };
 })(window);

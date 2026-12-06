@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=27" />
+  <link rel="stylesheet" href="./styles.css?v=28" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -844,13 +844,31 @@
         <span class="practice-label">Display Name</span>
         <input id="profile-name-input" class="practice-input" type="text" maxlength="28" placeholder="Excel Explorer" />
       </label>
+      <div class="profile-fields-grid">
+        <label class="card-name-field">
+          <span class="practice-label">Favorite Formula</span>
+          <input id="profile-formula-input" class="practice-input" type="text" maxlength="24" placeholder="e.g., XLOOKUP" />
+        </label>
+        <label class="card-name-field">
+          <span class="practice-label">Profile Stats Privacy</span>
+          <select id="profile-visibility-select" class="practice-select">
+            <option value="everyone">Public (Everyone)</option>
+            <option value="friends">Friends Only</option>
+          </select>
+        </label>
+      </div>
+      <label class="card-name-field">
+        <span class="practice-label">Short Bio / Tagline</span>
+        <input id="profile-bio-input" class="practice-input" type="text" maxlength="80" placeholder="e.g., Spreadsheet speedrunner & SUMIFS fan" />
+      </label>
       <label class="profile-notify-toggle">
         <input id="profile-email-notify" type="checkbox" checked />
         <span>📧 Email me when I receive a friend request</span>
       </label>
       <div id="profile-status" class="share-status" aria-live="polite"></div>
       <div class="celebration-actions celebration-actions--row">
-        <button id="profile-save-name-btn" type="button" class="btn btn--primary">Save Name</button>
+        <button id="profile-save-name-btn" type="button" class="btn btn--primary">Save Profile</button>
+        <button id="profile-preview-public-btn" type="button" class="btn btn--secondary">👁️ Public Preview</button>
         <button id="profile-change-pw-btn" type="button" class="btn btn--ghost">🔒 Change Password</button>
         <button id="profile-certificate-btn" type="button" class="btn btn--secondary" hidden>🎓 View Certificate</button>
         <button id="profile-close-btn" type="button" class="btn btn--ghost">Close</button>
@@ -1204,6 +1222,117 @@
     </div>
   </div>
 
+  <!-- Public / Friend Player Profile Modal -->
+  <div id="player-profile-overlay" class="celebration-overlay player-profile-overlay" role="dialog" aria-modal="true" aria-labelledby="pp-username" hidden>
+    <div class="celebration-card celebration-card--wide player-profile-card">
+      <div class="friends-modal-head">
+        <div class="pp-header-identity">
+          <div class="pp-name-row">
+            <h2 id="pp-username" class="celebration-card__title">Player Profile</h2>
+            <span id="pp-title-pill" class="pp-pill pp-pill--title" hidden></span>
+            <span id="pp-rel-pill" class="friends-row__tag" hidden></span>
+          </div>
+          <div class="pp-meta-row">
+            <span id="pp-activity-pill" class="pp-meta-chip">Recently active</span>
+            <span id="pp-formula-pill" class="pp-meta-chip" hidden></span>
+            <span id="pp-privacy-pill" class="pp-meta-chip" hidden></span>
+          </div>
+          <p id="pp-bio" class="pp-bio" hidden></p>
+        </div>
+        <button id="pp-close-btn" class="btn btn--ghost btn--sm" type="button" aria-label="Close Player Profile">✕ Close</button>
+      </div>
+
+      <div id="pp-actions" class="pp-actions-bar"></div>
+      <div id="pp-status" class="friends-status" hidden></div>
+
+      <div id="pp-loading" class="friends-empty" hidden>Loading player profile...</div>
+
+      <div id="pp-private-notice" class="pp-private-box" hidden>
+        <div class="pp-private-box__icon" aria-hidden="true">🔒</div>
+        <div>
+          <strong>Stats are Friends Only</strong>
+          <p id="pp-private-text">Add this player as a friend to view their campaign progress, streaks, badges, and duel record.</p>
+        </div>
+        <div id="pp-private-badges" class="pp-private-badges"></div>
+      </div>
+
+      <div id="pp-stats-wrap" hidden>
+        <div class="pp-section">
+          <div class="friends-section-title">Skill & Progress Snapshot</div>
+          <div class="pp-stat-grid">
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Total Score</span>
+              <strong id="pp-total-score" class="celebration-stat__value">0</strong>
+            </div>
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Campaign Rank</span>
+              <strong id="pp-global-rank" class="celebration-stat__value">—</strong>
+            </div>
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Levels Solved</span>
+              <strong id="pp-levels-done" class="celebration-stat__value">0 / 48</strong>
+            </div>
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Best Streak</span>
+              <strong id="pp-best-streak" class="celebration-stat__value">🔥 0</strong>
+            </div>
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Daily Streak</span>
+              <strong id="pp-daily-streak" class="celebration-stat__value">0d</strong>
+            </div>
+            <div class="celebration-stat">
+              <span class="celebration-stat__label">Clean Solves</span>
+              <strong id="pp-purist-count" class="celebration-stat__value">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="pp-section">
+          <div class="friends-section-title">Mode Bests</div>
+          <div class="pp-mode-pills">
+            <div class="pp-mode-pill">
+              <span>Campaign</span>
+              <strong id="pp-best-campaign">0 pts</strong>
+            </div>
+            <div class="pp-mode-pill">
+              <span>Timed Mode</span>
+              <strong id="pp-best-timed">—</strong>
+            </div>
+            <div class="pp-mode-pill">
+              <span>Weekend Sprint</span>
+              <strong id="pp-best-weekend">0 pts</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="pp-section">
+          <div class="friends-section-head">
+            <span class="friends-section-title">Worlds Mastery</span>
+            <span id="pp-highest-world" class="pp-section-sub"></span>
+          </div>
+          <div id="pp-worlds-bars" class="pp-worlds-grid"></div>
+        </div>
+
+        <div class="pp-section">
+          <div class="friends-section-head">
+            <span class="friends-section-title">Badges Showcase</span>
+            <span id="pp-badges-count" class="pp-section-sub">0 / 15 Earned</span>
+          </div>
+          <div id="pp-badges-grid" class="pp-badges-grid"></div>
+        </div>
+
+        <div class="pp-section">
+          <div class="friends-section-head">
+            <span class="friends-section-title">1v1 Duels & Head-to-Head</span>
+            <span id="pp-duel-rate" class="pp-section-sub"></span>
+          </div>
+          <div id="pp-duel-stats" class="pp-mode-pills"></div>
+          <div id="pp-h2h-banner" class="pp-h2h-banner" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Real-time Incoming Duel Invite Popup -->
   <div id="duel-invite-overlay" class="celebration-overlay duel-invite-overlay" role="dialog" aria-modal="true" aria-labelledby="duel-invite-title" hidden>
     <div class="celebration-card duel-invite-card">
@@ -1238,8 +1367,8 @@
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=10"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=15"></script>
+  <script src="./supabase-leaderboard.js?v=16"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=42"></script>
+  <script src="./app.js?v=43"></script>
 </body>
 </html>
