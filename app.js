@@ -546,6 +546,11 @@ const mistakeExplanationText = document.getElementById("mistake-explanation-text
 const newBadgesBanner = document.getElementById("new-badges-banner");
 const explanationBox = document.getElementById("explanation-box");
 const explanationText = document.getElementById("explanation-text");
+const taskGuestPrompt = document.getElementById("task-guest-prompt");
+const taskGuestPromptTitle = document.getElementById("task-guest-prompt-title");
+const taskGuestPromptText = document.getElementById("task-guest-prompt-text");
+const taskRegisterBtn = document.getElementById("task-register-btn");
+const taskGuestDismissBtn = document.getElementById("task-guest-dismiss-btn");
 const nextLevelBtn = document.getElementById("next-level-btn");
 const nextWorldBtn = document.getElementById("next-world-btn");
 const practiceAnotherBtn = document.getElementById("practice-another-btn");
@@ -559,6 +564,10 @@ const celebrationSubtitle = document.getElementById("celebration-subtitle");
 const celebrationScore = document.getElementById("celebration-score");
 const celebrationStreak = document.getElementById("celebration-streak");
 const celebrationBadges = document.getElementById("celebration-badges");
+const celebrationGuestPrompt = document.getElementById("celebration-guest-prompt");
+const celebrationGuestPromptTitle = document.getElementById("celebration-guest-prompt-title");
+const celebrationGuestPromptText = document.getElementById("celebration-guest-prompt-text");
+const celebrationRegisterBtn = document.getElementById("celebration-register-btn");
 const celebrationNextWorldBtn = document.getElementById("celebration-next-world-btn");
 const celebrationScorecardBtn = document.getElementById("celebration-scorecard-btn");
 const celebrationCertificateBtn = document.getElementById("celebration-certificate-btn");
@@ -1365,8 +1374,10 @@ function renderWorldMap() {
         actionBtn.textContent = "Login / Register to Unlock";
         actionBtn.addEventListener("click", () => {
           playSound("playClick");
-          const authOverlay = document.getElementById("auth-overlay");
-          if (authOverlay) authOverlay.hidden = false;
+          openAuthPromptModal(
+            "register",
+            `🔓 Register free in 10 seconds to unlock World ${world.worldNumber}–8 and keep all your progress!`
+          );
         });
       } else {
         actionBtn.disabled = true;
@@ -2083,11 +2094,48 @@ function hideMistakeTutor() {
   mistakeExplanationText.textContent = "";
 }
 
+let pendingAuthContextPrompt = "";
+
+function openAuthPromptModal(mode = "register", promptText = "") {
+  if (typeof window.__openAuthModal === "function") {
+    window.__openAuthModal(mode, { promptText });
+    return;
+  }
+  const authOverlayEl = document.getElementById("auth-overlay");
+  const authCtxBannerEl = document.getElementById("auth-context-banner");
+  if (authCtxBannerEl) {
+    if (promptText) {
+      authCtxBannerEl.textContent = promptText;
+      authCtxBannerEl.hidden = false;
+    } else {
+      authCtxBannerEl.hidden = true;
+    }
+  }
+  if (authOverlayEl) authOverlayEl.hidden = false;
+}
+
+function hideGuestSavePrompts() {
+  if (taskGuestPrompt) taskGuestPrompt.hidden = true;
+  if (celebrationGuestPrompt) celebrationGuestPrompt.hidden = true;
+}
+
+function showTaskGuestPrompt(title, detail, authPromptText = "") {
+  if (isPlayerLoggedIn()) {
+    hideGuestSavePrompts();
+    return;
+  }
+  pendingAuthContextPrompt = authPromptText || `${title} ${detail}`.trim();
+  if (taskGuestPromptTitle) taskGuestPromptTitle.textContent = title;
+  if (taskGuestPromptText) taskGuestPromptText.textContent = detail;
+  if (taskGuestPrompt) taskGuestPrompt.hidden = false;
+}
+
 function hideCompletionUI() {
   newBadgesBanner.hidden = true;
   newBadgesBanner.textContent = "";
   explanationBox.hidden = true;
   explanationText.textContent = "";
+  if (taskGuestPrompt) taskGuestPrompt.hidden = true;
   nextLevelBtn.hidden = true;
   nextWorldBtn.hidden = true;
   if (nextTimedBtn) nextTimedBtn.hidden = true;
@@ -2309,6 +2357,23 @@ function openCelebration(world, newlyUnlockedBadges) {
     celebrationNextWorldBtn.hidden = false;
   } else {
     celebrationNextWorldBtn.hidden = true;
+  }
+
+  if (!isPlayerLoggedIn() && worldScore > 0) {
+    const totalPts = getTotalScore();
+    const earnedTitle =
+      totalPts > worldScore
+        ? `🎉 ${worldScore} World pts (${totalPts} total) earned!`
+        : `🎉 You just earned ${worldScore} pts!`;
+    const earnedMsg =
+      "Save your score to the Global Leaderboard, sync across laptop & mobile, and unlock Worlds 3–8.";
+    pendingAuthContextPrompt = `${earnedTitle} Register free in 10 seconds to save your score and unlock Worlds 3–8.`;
+    if (celebrationGuestPromptTitle) celebrationGuestPromptTitle.textContent = earnedTitle;
+    if (celebrationGuestPromptText) celebrationGuestPromptText.textContent = earnedMsg;
+    if (celebrationGuestPrompt) celebrationGuestPrompt.hidden = false;
+    showTaskGuestPrompt(earnedTitle, earnedMsg, pendingAuthContextPrompt);
+  } else if (celebrationGuestPrompt) {
+    celebrationGuestPrompt.hidden = true;
   }
 
   celebrationOverlay.hidden = false;
@@ -3055,8 +3120,10 @@ function applyInteractiveSolution(level) {
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
   if (worldIndex >= 2 && !isPlayerLoggedIn()) {
-    const authOverlay = document.getElementById("auth-overlay");
-    if (authOverlay) authOverlay.hidden = false;
+    openAuthPromptModal(
+      "register",
+      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–8 and keep all your progress!`
+    );
     return;
   }
   stopTimedQuestionClock();
@@ -3700,6 +3767,24 @@ function finishDailyQuestion(isSolution, displayResult) {
   } else {
     playSound("playSuccess");
     setFeedback("Daily Challenge Complete!", "success", detail);
+    if (!isPlayerLoggedIn()) {
+      const displayPts = earned > 0 ? earned : Number(dailyState.dailyTotalPoints) || 0;
+      const title =
+        displayPts > 0
+          ? `🔥 ${outcome.streak}-Day Streak & +${displayPts} pts earned!`
+          : `🔥 ${outcome.streak}-Day Daily Streak started!`;
+      const msg =
+        displayPts > 0
+          ? `Save your ${displayPts} pts to the Global Leaderboard, protect your streak, and sync to mobile.`
+          : "Register free to save your daily streak & sync progress across laptop and mobile.";
+      showTaskGuestPrompt(
+        title,
+        msg,
+        displayPts > 0
+          ? `🔥 You earned ${displayPts} pts & a ${outcome.streak}-day streak! Register free to lock it in.`
+          : `🔥 Keep your ${outcome.streak}-day Daily Streak synced across devices!`
+      );
+    }
   }
   if (level.explanation) showExplanation(level.explanation);
   showAdvanceButtons();
@@ -3783,6 +3868,14 @@ function finishTimedQuestion(isSolution, displayResult) {
   if (level && level.explanation) showExplanation(level.explanation);
   if (isSprintOver) {
     syncBackgroundMusic();
+    if (!loggedInForLeaderboard && timedRun.totalScore > 0) {
+      const sprintPts = timedRun.totalScore;
+      showTaskGuestPrompt(
+        `⚡ You just earned ${sprintPts} Sprint pts!`,
+        "Save your score to the Global Leaderboard and sync your progress to mobile.",
+        `⚡ You earned ${sprintPts} Timed Sprint pts! Register free in 10 seconds to save your rank.`
+      );
+    }
   }
   showAdvanceButtons();
 }
@@ -3990,8 +4083,10 @@ function openWorldMap() {
 
 function openWorldLevel(worldIndex, levelIndex) {
   if (worldIndex >= 2 && !isPlayerLoggedIn()) {
-    const authOverlay = document.getElementById("auth-overlay");
-    if (authOverlay) authOverlay.hidden = false;
+    openAuthPromptModal(
+      "register",
+      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–8 and keep all your progress!`
+    );
     return;
   }
   closeCelebration();
@@ -4132,6 +4227,25 @@ function openWorldLevel(worldIndex, levelIndex) {
     celebrationScorecardBtn.addEventListener("click", () => {
       playSound("playClick");
       openScoreCardModal();
+    });
+  }
+  if (celebrationRegisterBtn) {
+    celebrationRegisterBtn.addEventListener("click", () => {
+      playSound("playClick");
+      closeCelebration();
+      openAuthPromptModal("register", pendingAuthContextPrompt);
+    });
+  }
+  if (taskRegisterBtn) {
+    taskRegisterBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openAuthPromptModal("register", pendingAuthContextPrompt);
+    });
+  }
+  if (taskGuestDismissBtn) {
+    taskGuestDismissBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (taskGuestPrompt) taskGuestPrompt.hidden = true;
     });
   }
   if (celebrationCertificateBtn) {
@@ -5102,6 +5216,7 @@ function initPlayerAuthUI() {
   const authLogoutBtns = document.querySelectorAll(".js-auth-logout-btn");
 
   const authOverlay = document.getElementById("auth-overlay");
+  const authContextBanner = document.getElementById("auth-context-banner");
   const authTabLogin = document.getElementById("auth-tab-login");
   const authTabRegister = document.getElementById("auth-tab-register");
   const authForm = document.getElementById("auth-form");
@@ -5162,7 +5277,26 @@ function initPlayerAuthUI() {
     if (playerNameWrap) {
       playerNameWrap.hidden = !user;
     }
+    if (user) {
+      hideGuestSavePrompts();
+    }
   }
+
+  function openAuthModal(mode = "login", options = {}) {
+    setAuthMode(mode === "register" ? "register" : "login");
+    const promptText = String((options && options.promptText) || "").trim();
+    if (authContextBanner) {
+      if (promptText) {
+        authContextBanner.textContent = promptText;
+        authContextBanner.hidden = false;
+      } else {
+        authContextBanner.hidden = true;
+        authContextBanner.textContent = "";
+      }
+    }
+    if (authOverlay) authOverlay.hidden = false;
+  }
+  window.__openAuthModal = openAuthModal;
 
   function setAuthMode(mode) {
     authMode = mode;
@@ -5615,8 +5749,7 @@ function initPlayerAuthUI() {
   authOpenBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       playSound("playClick");
-      setAuthMode("login");
-      if (authOverlay) authOverlay.hidden = false;
+      openAuthModal("login");
     });
   });
 

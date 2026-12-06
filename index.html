@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=39" />
+  <link rel="stylesheet" href="./styles.css?v=40" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -625,6 +625,19 @@
             <p id="explanation-text" class="explanation-box__text"></p>
           </div>
 
+          <div id="task-guest-prompt" class="guest-save-prompt" role="status" hidden>
+            <div id="task-guest-prompt-title" class="guest-save-prompt__title">🎉 Save your score!</div>
+            <p id="task-guest-prompt-text" class="guest-save-prompt__text"></p>
+            <div class="guest-save-prompt__actions">
+              <button id="task-register-btn" class="btn btn--primary btn--sm btn--full" type="button">
+                Save Score &amp; Register Free
+              </button>
+              <button id="task-guest-dismiss-btn" class="btn btn--ghost btn--xs" type="button">
+                Maybe later
+              </button>
+            </div>
+          </div>
+
           <div class="task-actions">
             <button id="next-level-btn" class="btn btn--primary btn--full" type="button" hidden>
               Next Level
@@ -979,6 +992,14 @@
 
       <div id="celebration-badges" class="celebration-badges" hidden></div>
 
+      <div id="celebration-guest-prompt" class="guest-save-prompt guest-save-prompt--modal" role="status" hidden>
+        <div id="celebration-guest-prompt-title" class="guest-save-prompt__title">🎉 Save your earned score!</div>
+        <p id="celebration-guest-prompt-text" class="guest-save-prompt__text"></p>
+        <button id="celebration-register-btn" class="btn btn--primary btn--full" type="button">
+          Save Progress &amp; Register Free
+        </button>
+      </div>
+
       <div class="celebration-actions">
         <button id="celebration-certificate-btn" class="btn btn--secondary btn--full" type="button" hidden>
           🎓 View Final Certificate
@@ -1106,7 +1127,15 @@
   <div id="auth-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
     <div class="celebration-card">
       <h2 id="auth-modal-title" class="celebration-title">Player Account</h2>
-      <p class="celebration-subtitle">Log in or register to save your progress and appear on the live leaderboard.</p>
+      <div id="auth-context-banner" class="auth-context-banner" role="status" hidden></div>
+      <p class="celebration-subtitle">Create a free account in 10 seconds (or log in) to keep everything synced:</p>
+      <div class="auth-perks-card" aria-label="Account benefits">
+        <ul class="auth-perks-list">
+          <li><strong>🔓 Unlock Worlds 3–8:</strong> VLOOKUP, SUMIFS, Data Cleaning &amp; Advanced Formulas</li>
+          <li><strong>☁️ Cross-Device Sync:</strong> Keep scores &amp; streaks synced across laptop and mobile</li>
+          <li><strong>👥 Friends &amp; 1v1 Duels:</strong> Add friends, climb leaderboards &amp; track W–L records</li>
+        </ul>
+      </div>
       <div class="leaderboard-tabs auth-tabs">
         <button id="auth-tab-login" type="button" class="btn btn--primary">Login</button>
         <button id="auth-tab-register" type="button" class="btn btn--ghost">Register</button>
@@ -1589,6 +1618,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=18"></script>
   <script src="./realtime.js?v=5"></script>
-  <script src="./app.js?v=55"></script>
+  <script src="./app.js?v=56"></script>
 </body>
 </html>

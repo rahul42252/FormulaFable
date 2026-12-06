@@ -2308,6 +2308,80 @@ body.ff-app-shell > .screen,
   margin-bottom: 14px;
 }
 
+.auth-context-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(16, 124, 65, 0.35);
+  background: linear-gradient(135deg, #ecfdf5 0%, #fef9c3 100%);
+  color: var(--excel-green-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.auth-perks-card {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5fbf7;
+  border: 1px solid rgba(16, 124, 65, 0.2);
+  text-align: left;
+}
+
+.auth-perks-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.auth-perks-list strong {
+  color: var(--text-main);
+}
+
+.guest-save-prompt {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 124, 65, 0.32);
+  background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 100%);
+  text-align: left;
+}
+
+.guest-save-prompt--modal {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.guest-save-prompt__title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--excel-green-dark);
+  line-height: 1.3;
+}
+
+.guest-save-prompt__text {
+  margin: 4px 0 10px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.guest-save-prompt__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
