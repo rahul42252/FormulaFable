@@ -744,8 +744,11 @@ function loadState() {
   return state;
 }
 
-function saveState() {
+let pendingCloudSave = false;
+
+function saveState(opts = {}) {
   const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+  const syncCloud = opts.syncCloud !== false;
   try {
     const payload = {
       levelScores: Object.fromEntries(gameState.levelScores.entries()),
@@ -759,12 +762,20 @@ function saveState() {
       weekendCreditedKeys: Array.isArray(gameState.weekendCreditedKeys) ? gameState.weekendCreditedKeys : [],
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    if (user) {
-      CloudLB.saveCloudProgress({
-        ...payload,
-        playerName: playerProfile.playerName,
-        dailyState,
-      });
+    if (user && syncCloud && CloudLB && CloudLB.saveCloudProgress) {
+      Promise.resolve(
+        CloudLB.saveCloudProgress({
+          ...payload,
+          playerName: playerProfile.playerName,
+          dailyState,
+        })
+      )
+        .then((savedOk) => {
+          pendingCloudSave = !savedOk;
+        })
+        .catch(() => {
+          pendingCloudSave = true;
+        });
     }
   } catch {
     // Ignore storage errors
@@ -3902,6 +3913,9 @@ function openLeaderboardScreen(defaultFilter = leaderboardFilter) {
   });
   renderLeaderboardTable();
   switchScreen(leaderboardScreen);
+  if (typeof window.__syncCloudProgress === "function") {
+    window.__syncCloudProgress();
+  }
 }
 
 function redrawScoreCard() {
@@ -3969,6 +3983,9 @@ function openWorldMap() {
   closeCelebration();
   renderWorldMap();
   switchScreen(worldMapScreen);
+  if (typeof window.__syncCloudProgress === "function") {
+    window.__syncCloudProgress();
+  }
 }
 
 function openWorldLevel(worldIndex, levelIndex) {
@@ -5347,14 +5364,22 @@ function initPlayerAuthUI() {
     });
   }
 
-  async function applyCloudProgress() {
-    if (!CloudLB || !CloudLB.loadCloudProgress) return;
-    const row = await CloudLB.loadCloudProgress();
-    const user = CloudLB.getCurrentUser();
+  let activeCloudSyncPromise = null;
+  let lastCloudSyncAtMs = 0;
+  let lastSyncedCampaignLeaderboardScore = -1;
+
+  function applyCloudRowPayload(row, opts = {}) {
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (!user) return { changedFromCloud: false, localHasMore: false };
+
     const metaName = user && user.user_metadata && user.user_metadata.full_name;
-    if (row && row.player_name) {
+    let changedFromCloud = false;
+    let localHasMore = false;
+
+    if (row && row.player_name && row.player_name !== playerProfile.playerName) {
       playerProfile.playerName = row.player_name;
-    } else if (metaName) {
+      changedFromCloud = true;
+    } else if (!row && metaName && metaName !== playerProfile.playerName) {
       playerProfile.playerName = metaName;
     }
     if (Extras) Extras.saveProfile(playerProfile);
@@ -5362,87 +5387,230 @@ function initPlayerAuthUI() {
     const cloud = row && row.progress;
     if (cloud && typeof cloud === "object") {
       if (cloud.levelScores && typeof cloud.levelScores === "object") {
+        const cloudScoreMap = new Map();
         for (const [k, v] of Object.entries(cloud.levelScores)) {
           const normKey = normalizeScoreKey(k);
-          const prev = gameState.levelScores.get(normKey);
-          if (typeof v === "number" && (prev === undefined || v > prev)) {
-            gameState.levelScores.set(normKey, v);
+          if (typeof v === "number") {
+            const prevCloud = cloudScoreMap.get(normKey);
+            if (prevCloud === undefined || v > prevCloud) cloudScoreMap.set(normKey, v);
+            const prevLocal = gameState.levelScores.get(normKey);
+            if (prevLocal === undefined || v > prevLocal) {
+              gameState.levelScores.set(normKey, v);
+              changedFromCloud = true;
+            }
           }
         }
+        gameState.levelScores.forEach((v, k) => {
+          const cv = cloudScoreMap.get(k);
+          if (cv === undefined || v > cv) localHasMore = true;
+        });
+      } else if (gameState.levelScores.size > 0) {
+        localHasMore = true;
       }
+
       if (Array.isArray(cloud.noAssistLevels)) {
-        cloud.noAssistLevels.forEach((k) => gameState.noAssistLevels.add(normalizeScoreKey(String(k))));
+        const cloudNoAssist = new Set(cloud.noAssistLevels.map((k) => normalizeScoreKey(String(k))));
+        cloudNoAssist.forEach((k) => {
+          if (!gameState.noAssistLevels.has(k)) {
+            gameState.noAssistLevels.add(k);
+            changedFromCloud = true;
+          }
+        });
+        gameState.noAssistLevels.forEach((k) => {
+          if (!cloudNoAssist.has(k)) localHasMore = true;
+        });
       }
+
       if (Array.isArray(cloud.unlockedBadges)) {
-        cloud.unlockedBadges.forEach((b) => gameState.unlockedBadges.add(b));
+        const cloudBadges = new Set(cloud.unlockedBadges);
+        cloudBadges.forEach((b) => {
+          if (!gameState.unlockedBadges.has(b)) {
+            gameState.unlockedBadges.add(b);
+            changedFromCloud = true;
+          }
+        });
+        gameState.unlockedBadges.forEach((b) => {
+          if (!cloudBadges.has(b)) localHasMore = true;
+        });
       }
+
       if (typeof cloud.bestStreak === "number" && cloud.bestStreak > gameState.bestStreak) {
         gameState.bestStreak = cloud.bestStreak;
+        changedFromCloud = true;
+      } else if (typeof cloud.bestStreak !== "number" || gameState.bestStreak > cloud.bestStreak) {
+        if (gameState.bestStreak > 0) localHasMore = true;
       }
+
       if (typeof cloud.highestUnlockedWorldIndex === "number" && cloud.highestUnlockedWorldIndex > gameState.highestUnlockedWorldIndex) {
         gameState.highestUnlockedWorldIndex = cloud.highestUnlockedWorldIndex;
+        changedFromCloud = true;
+      } else if (gameState.highestUnlockedWorldIndex > (Number(cloud.highestUnlockedWorldIndex) || 0)) {
+        localHasMore = true;
       }
+
       if (typeof cloud.weekendBonusPoints === "number" && cloud.weekendBonusPoints > (gameState.weekendBonusPoints || 0)) {
         gameState.weekendBonusPoints = cloud.weekendBonusPoints;
+        changedFromCloud = true;
+      } else if ((Number(gameState.weekendBonusPoints) || 0) > (Number(cloud.weekendBonusPoints) || 0)) {
+        localHasMore = true;
       }
+
       if (Array.isArray(cloud.weekendCreditedKeys)) {
-        const mergedCredited = new Set([
-          ...(Array.isArray(gameState.weekendCreditedKeys) ? gameState.weekendCreditedKeys : []),
-          ...cloud.weekendCreditedKeys.map(String),
-        ]);
-        gameState.weekendCreditedKeys = Array.from(mergedCredited);
+        const cloudKeys = new Set(cloud.weekendCreditedKeys.map(String));
+        const localKeys = new Set(Array.isArray(gameState.weekendCreditedKeys) ? gameState.weekendCreditedKeys.map(String) : []);
+        cloudKeys.forEach((k) => {
+          if (!localKeys.has(k)) {
+            localKeys.add(k);
+            changedFromCloud = true;
+          }
+        });
+        gameState.weekendCreditedKeys = Array.from(localKeys);
       }
+
+      if (cloud.lastPlayed && typeof cloud.lastPlayed.worldIndex === "number" && typeof cloud.lastPlayed.levelIndex === "number") {
+        if (
+          !gameState.lastPlayed ||
+          cloud.lastPlayed.worldIndex > gameState.lastPlayed.worldIndex ||
+          (cloud.lastPlayed.worldIndex === gameState.lastPlayed.worldIndex &&
+            cloud.lastPlayed.levelIndex > gameState.lastPlayed.levelIndex)
+        ) {
+          gameState.lastPlayed = cloud.lastPlayed;
+          changedFromCloud = true;
+        }
+      }
+
       if (cloud.dailyState && typeof cloud.dailyState === "object") {
         const mergedDates = new Set([
           ...(dailyState.completedDates || []),
           ...(Array.isArray(cloud.dailyState.completedDates) ? cloud.dailyState.completedDates : []),
         ]);
+        if (mergedDates.size > (dailyState.completedDates || []).length) changedFromCloud = true;
         dailyState.completedDates = Array.from(mergedDates).sort();
         if (typeof cloud.dailyState.dailyStreak === "number" && cloud.dailyState.dailyStreak > (dailyState.dailyStreak || 0)) {
           dailyState.dailyStreak = cloud.dailyState.dailyStreak;
+          changedFromCloud = true;
         }
         if (typeof cloud.dailyState.bestDailyStreak === "number" && cloud.dailyState.bestDailyStreak > (dailyState.bestDailyStreak || 0)) {
           dailyState.bestDailyStreak = cloud.dailyState.bestDailyStreak;
+          changedFromCloud = true;
         }
         if (
           typeof cloud.dailyState.lastCompletedDate === "string" &&
           (!dailyState.lastCompletedDate || cloud.dailyState.lastCompletedDate > dailyState.lastCompletedDate)
         ) {
           dailyState.lastCompletedDate = cloud.dailyState.lastCompletedDate;
+          changedFromCloud = true;
         }
         if (typeof cloud.dailyState.dailyTotalPoints === "number" && cloud.dailyState.dailyTotalPoints > (dailyState.dailyTotalPoints || 0)) {
           dailyState.dailyTotalPoints = cloud.dailyState.dailyTotalPoints;
+          changedFromCloud = true;
         }
         if (Extras) Extras.saveDailyState(dailyState);
       }
-      saveState();
-      updateStartResumeButton();
-      renderWorldMap();
-    } else if (getTotalScore() > 0) {
-      saveState();
+
+      if (changedFromCloud || localHasMore || pendingCloudSave) {
+        saveState({ syncCloud: Boolean(localHasMore || pendingCloudSave) });
+      }
+      if (changedFromCloud) {
+        updateStartResumeButton();
+        updateStartExtrasUI();
+        renderWorldMap();
+        renderLevelDots();
+        updateAssistControls();
+        const profOverlay = document.getElementById("profile-overlay");
+        if (profOverlay && !profOverlay.hidden) {
+          const pScore = document.getElementById("profile-stat-score");
+          const pLevels = document.getElementById("profile-stat-levels");
+          const pDaily = document.getElementById("profile-stat-daily");
+          const pBadges = document.getElementById("profile-stat-badges");
+          if (pScore) pScore.textContent = String(getTotalScore());
+          if (pLevels) pLevels.textContent = `${getTotalCompletedCount()} / ${getTotalLevelCount()}`;
+          if (pDaily && Extras) pDaily.textContent = `🔥 ${Extras.getEffectiveDailyStreak(dailyState)}d`;
+          if (pBadges) pBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
+        }
+      }
+    } else if (getTotalScore() > 0 || pendingCloudSave) {
+      saveState({ syncCloud: true });
     }
 
-    if (getTotalScore() > 0 && CloudLB.submitScore) {
+    const totalNow = getTotalScore();
+    if (totalNow > 0 && CloudLB.submitScore && (totalNow !== lastSyncedCampaignLeaderboardScore || opts.isBoot)) {
+      lastSyncedCampaignLeaderboardScore = totalNow;
       CloudLB.submitScore({
         name: playerProfile.playerName,
         mode: "Campaign",
-        score: getTotalScore(),
+        score: totalNow,
         timeSec: null,
         streak: gameState.bestStreak,
       });
     }
-    if (CloudLB.ensureOwnProfile) {
-      CloudLB.ensureOwnProfile(playerProfile.playerName).catch(() => {});
+    if (opts.isBoot) {
+      if (CloudLB.ensureOwnProfile) {
+        CloudLB.ensureOwnProfile(playerProfile.playerName).catch(() => {});
+      }
+      syncAuthHeader();
+      syncRealtimePresence();
+      if (typeof window.__refreshFriendsAndInvites === "function") {
+        window.__refreshFriendsAndInvites();
+      }
     }
-    syncAuthHeader();
-    syncRealtimePresence();
-    if (typeof window.__refreshFriendsAndInvites === "function") {
-      window.__refreshFriendsAndInvites();
-    }
-    if (currentScreenEl === leaderboardScreen) {
+    if (changedFromCloud && currentScreenEl === leaderboardScreen) {
       renderLeaderboardTable();
     }
+    return { changedFromCloud, localHasMore };
   }
+
+  async function applyCloudProgress(forceOrOpts = false) {
+    if (!CloudLB || !CloudLB.loadCloudProgress) return;
+    const opts = typeof forceOrOpts === "object" && forceOrOpts ? forceOrOpts : { force: Boolean(forceOrOpts), isBoot: true };
+    const row = await CloudLB.loadCloudProgress();
+    lastCloudSyncAtMs = Date.now();
+    return applyCloudRowPayload(row, opts);
+  }
+
+  window.__syncCloudProgress = function (force = false, directRow = null) {
+    if (directRow && directRow.progress) {
+      lastCloudSyncAtMs = Date.now();
+      return Promise.resolve(applyCloudRowPayload(directRow, { isBoot: false }));
+    }
+    if (!isPlayerLoggedIn() || !CloudLB || !CloudLB.loadCloudProgress) {
+      return Promise.resolve(null);
+    }
+    if (activeCloudSyncPromise) return activeCloudSyncPromise;
+    if (!force && Date.now() - lastCloudSyncAtMs < 2500) {
+      return Promise.resolve(null);
+    }
+    activeCloudSyncPromise = applyCloudProgress({ isBoot: false, force })
+      .catch(() => null)
+      .finally(() => {
+        activeCloudSyncPromise = null;
+      });
+    return activeCloudSyncPromise;
+  };
+
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isPlayerLoggedIn()) {
+        window.__syncCloudProgress();
+      }
+    });
+  }
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("focus", () => {
+      if (isPlayerLoggedIn()) window.__syncCloudProgress();
+    });
+    window.addEventListener("pageshow", () => {
+      if (isPlayerLoggedIn()) window.__syncCloudProgress(true);
+    });
+    window.addEventListener("online", () => {
+      if (isPlayerLoggedIn()) window.__syncCloudProgress(true);
+    });
+  }
+  window.setInterval(() => {
+    if (isPlayerLoggedIn() && (!document || document.visibilityState !== "hidden")) {
+      window.__syncCloudProgress();
+    }
+  }, 15000);
 
   authOpenBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -6009,6 +6177,9 @@ function initSocialAndMultiplayerUI() {
       profileCertificateBtn.hidden = !isAllCampaignCompleted();
     }
     profileOverlay.hidden = false;
+    if (typeof window.__syncCloudProgress === "function") {
+      window.__syncCloudProgress(true);
+    }
   }
 
   profileOpenBtns.forEach((btn) => {
@@ -8824,6 +8995,13 @@ function initSocialAndMultiplayerUI() {
       Realtime.onDbChange(async (table, changeType, record) => {
         const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
         if (!user) return;
+
+        if (table === "player_progress" && record && record.user_id === user.id) {
+          if (typeof window.__syncCloudProgress === "function") {
+            window.__syncCloudProgress(true, record);
+          }
+          return;
+        }
 
         if (table === "friendships") {
           await refreshFriendships();

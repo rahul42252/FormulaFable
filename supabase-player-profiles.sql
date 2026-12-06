@@ -631,3 +631,23 @@ $$;
 
 revoke all on function public.list_players_directory(text, text, boolean, integer, integer) from public;
 grant execute on function public.list_players_directory(text, text, boolean, integer, integer) to authenticated;
+
+-- 6. Enable Realtime updates for player_progress so open devices sync scores immediately
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'player_progress'
+  ) then
+    alter table public.player_progress replica identity full;
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'player_progress'
+    ) then
+      alter publication supabase_realtime add table public.player_progress;
+    end if;
+  end if;
+end $$;

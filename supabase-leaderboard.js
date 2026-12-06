@@ -86,7 +86,9 @@
       const init = {
         method: options.method || "GET",
         headers: headers(extra),
+        cache: options.cache || "no-store",
       };
+      if (options.keepalive) init.keepalive = true;
       if (options.body !== undefined) init.body = options.body;
       return init;
     };
@@ -699,17 +701,36 @@
   async function saveCloudProgress(progressData) {
     const user = getCurrentUser();
     if (!isConfigured() || !user) return false;
+    const rowPayload = {
+      user_id: user.id,
+      player_name: String(progressData.playerName || "Excel Explorer").slice(0, 28),
+      progress: progressData,
+      updated_at: new Date().toISOString(),
+    };
+    const serialized = JSON.stringify(rowPayload);
+    const useKeepalive = serialized.length < 56000;
     try {
-      const res = await authedFetch(`${baseUrl()}/rest/v1/player_progress`, {
+      let res = await authedFetch(`${baseUrl()}/rest/v1/player_progress?on_conflict=user_id`, {
         method: "POST",
-        extraHeaders: { Prefer: "resolution=merge-duplicates" },
-        body: JSON.stringify({
-          user_id: user.id,
-          player_name: String(progressData.playerName || "Excel Explorer").slice(0, 28),
-          progress: progressData,
-          updated_at: new Date().toISOString(),
-        }),
+        extraHeaders: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        keepalive: useKeepalive,
+        body: serialized,
       });
+      if (!res.ok && (res.status === 409 || res.status === 400)) {
+        res = await authedFetch(
+          `${baseUrl()}/rest/v1/player_progress?user_id=eq.${encodeURIComponent(user.id)}`,
+          {
+            method: "PATCH",
+            extraHeaders: { Prefer: "return=minimal" },
+            keepalive: useKeepalive,
+            body: JSON.stringify({
+              player_name: rowPayload.player_name,
+              progress: rowPayload.progress,
+              updated_at: rowPayload.updated_at,
+            }),
+          }
+        );
+      }
       if (res.ok) touchProfileActivity();
       return res.ok;
     } catch {
@@ -722,7 +743,8 @@
     if (!isConfigured() || !user) return null;
     try {
       const res = await authedFetch(
-        `${baseUrl()}/rest/v1/player_progress?user_id=eq.${encodeURIComponent(user.id)}&select=*`
+        `${baseUrl()}/rest/v1/player_progress?user_id=eq.${encodeURIComponent(user.id)}&select=*&limit=1`,
+        { cache: "no-store" }
       );
       if (!res.ok) return null;
       const rows = await res.json();
@@ -790,19 +812,37 @@
           ? `${playerId}-weekend-${String(entry.eventKey || "live").replace(/[^a-zA-Z0-9_-]/g, "")}`
           : `${playerId}-timed-${Date.now().toString(36)}`;
 
-      const res = await authedFetch(`${baseUrl()}/rest/v1/leaderboard`, {
+      const rowBody = {
+        id: rowId,
+        player_id: playerId,
+        name: String(entry.name || "Excel Explorer").slice(0, 28),
+        mode: entry.mode,
+        score: Number(entry.score) || 0,
+        time_sec: typeof entry.timeSec === "number" ? entry.timeSec : null,
+        streak: Number(entry.streak) || 0,
+      };
+      let res = await authedFetch(`${baseUrl()}/rest/v1/leaderboard?on_conflict=id`, {
         method: "POST",
-        extraHeaders: { Prefer: "resolution=merge-duplicates" },
-        body: JSON.stringify({
-          id: rowId,
-          player_id: playerId,
-          name: String(entry.name || "Excel Explorer").slice(0, 28),
-          mode: entry.mode,
-          score: Number(entry.score) || 0,
-          time_sec: typeof entry.timeSec === "number" ? entry.timeSec : null,
-          streak: Number(entry.streak) || 0,
-        }),
+        extraHeaders: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        keepalive: true,
+        body: JSON.stringify(rowBody),
       });
+      if (!res.ok && (res.status === 409 || res.status === 400)) {
+        res = await authedFetch(
+          `${baseUrl()}/rest/v1/leaderboard?id=eq.${encodeURIComponent(rowId)}`,
+          {
+            method: "PATCH",
+            extraHeaders: { Prefer: "return=minimal" },
+            keepalive: true,
+            body: JSON.stringify({
+              name: rowBody.name,
+              score: rowBody.score,
+              time_sec: rowBody.time_sec,
+              streak: rowBody.streak,
+            }),
+          }
+        );
+      }
       return res.ok;
     } catch {
       return false;

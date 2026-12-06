@@ -329,6 +329,7 @@
           postgres_changes: [
             { event: "*", schema: "public", table: "friendships" },
             { event: "*", schema: "public", table: "duel_invites" },
+            { event: "*", schema: "public", table: "player_progress" },
           ],
         },
         access_token: authAccessToken,
