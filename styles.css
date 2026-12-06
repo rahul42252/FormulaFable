@@ -3658,6 +3658,10 @@ body.ff-app-shell > .screen,
 }
 
 /* ---- Dedicated Full-Page Friends & Players Screen ---- */
+#friends-screen {
+  flex-direction: column;
+}
+
 .friends-page-container {
   max-width: 1180px;
   width: 100%;
