@@ -5550,9 +5550,9 @@ function initPlayerAuthUI() {
       }
       syncAuthHeader();
       syncRealtimePresence();
-      if (typeof window.__refreshFriendsAndInvites === "function") {
-        window.__refreshFriendsAndInvites();
-      }
+    }
+    if (typeof window.__refreshFriendsAndInvites === "function") {
+      window.__refreshFriendsAndInvites();
     }
     if (changedFromCloud && currentScreenEl === leaderboardScreen) {
       renderLeaderboardTable();
@@ -7531,14 +7531,19 @@ function initSocialAndMultiplayerUI() {
 
     function updateFriendsBadge() {
       const pendingCount = getIncomingRequests().length;
+      const outgoingCount = getOutgoingRequests().length;
       const loggedIn = isPlayerLoggedIn();
       friendsBadges.forEach((el) => {
         el.hidden = !loggedIn || pendingCount <= 0;
         el.textContent = String(pendingCount);
       });
       if (friendsTabRequestsBadge) {
-        friendsTabRequestsBadge.hidden = !loggedIn || pendingCount <= 0;
-        friendsTabRequestsBadge.textContent = String(pendingCount);
+        const totalPending = pendingCount > 0 ? pendingCount : outgoingCount;
+        friendsTabRequestsBadge.hidden = !loggedIn || totalPending <= 0;
+        friendsTabRequestsBadge.textContent = String(totalPending);
+        if (friendsTabRequestsBadge.classList) {
+          friendsTabRequestsBadge.classList.toggle("friends-badge--subtle", pendingCount <= 0 && outgoingCount > 0);
+        }
       }
     }
 
@@ -7811,11 +7816,11 @@ function initSocialAndMultiplayerUI() {
         return;
       }
 
-      if (incoming.length > 0 && outgoing.length > 0) {
+      if (incoming.length > 0) {
         const inHeader = document.createElement("div");
         inHeader.className = "friends-section-title";
         inHeader.style.margin = "2px 0 6px";
-        inHeader.textContent = "Incoming Requests";
+        inHeader.textContent = `Incoming Requests (${incoming.length})`;
         friendsRequestsPanel.appendChild(inHeader);
       }
 
@@ -7882,7 +7887,7 @@ function initSocialAndMultiplayerUI() {
         const outHeader = document.createElement("div");
         outHeader.className = "friends-section-title";
         outHeader.style.margin = incoming.length > 0 ? "14px 0 6px" : "2px 0 6px";
-        outHeader.textContent = "Sent Requests (Pending)";
+        outHeader.textContent = `Sent Requests (Pending · ${outgoing.length})`;
         friendsRequestsPanel.appendChild(outHeader);
 
         outgoing.forEach((req) => {
