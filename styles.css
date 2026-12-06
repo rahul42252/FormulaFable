@@ -1667,9 +1667,84 @@ body.ff-app-shell > .screen,
     display: none;
   }
 
+  .world-map-slider-wrap {
+    margin-bottom: 24px;
+  }
+
+  .world-map-grid {
+    gap: 12px;
+    scroll-padding-left: 2px;
+  }
+
   .world-map-grid .world-card {
-    flex: 0 0 82%;
+    flex: 0 0 86%;
     min-width: 240px;
+    padding: 16px;
+  }
+
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .topbar__hud {
+    gap: 6px;
+  }
+
+  .topbar__hud .btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .map-container {
+    padding: 14px 12px 76px;
+  }
+
+  .map-hero-card {
+    padding: 14px;
+    gap: 12px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+  }
+
+  .map-hero-card__title {
+    font-size: 1.25rem;
+  }
+
+  .map-hero-card__subtitle {
+    font-size: 0.84rem;
+  }
+
+  .map-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .map-hero-stats .hud-level {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .map-hero-stats .hud-streak,
+  .map-hero-stats .hud-score {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .map-actions-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .map-actions-row .btn,
+  .map-actions-row .online-pill-btn {
+    width: 100%;
+    justify-content: center;
+    font-size: 0.8rem;
+    padding: 8px 10px;
   }
 
   .formula-bar {
