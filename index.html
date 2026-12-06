@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=24" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell">
@@ -964,6 +964,27 @@
         </form>
       </div>
 
+      <!-- Quick Match Auto-Matchmaking Loading View -->
+      <div id="mp-quickmatch-view" class="mp-section" hidden>
+        <div class="mp-qm-box">
+          <div class="mp-qm-spinner-wrap" aria-hidden="true">
+            <div class="mp-qm-spinner"></div>
+            <span class="mp-qm-icon">⚔️</span>
+          </div>
+          <h3 id="mp-qm-title" class="mp-qm-title">Looking for an opponent...</h3>
+          <p id="mp-qm-subtitle" class="mp-qm-subtitle">
+            Waiting for another player to enter Quick Match. Your duel will start automatically as soon as you match!
+          </p>
+          <div class="mp-qm-meta">
+            <span id="mp-qm-status" class="mp-qm-status">Connecting to Quick Match...</span>
+            <span id="mp-qm-timer" class="mp-qm-timer">0:00</span>
+          </div>
+        </div>
+        <div class="celebration-actions celebration-actions--row">
+          <button id="mp-qm-cancel-btn" type="button" class="btn btn--ghost">Cancel Search</button>
+        </div>
+      </div>
+
       <!-- Inside Room Waiting / Lobby View -->
       <div id="mp-room-view" class="mp-section" hidden>
         <div class="mp-room-banner">
@@ -1210,6 +1231,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=14"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=38"></script>
+  <script src="./app.js?v=39"></script>
 </body>
 </html>

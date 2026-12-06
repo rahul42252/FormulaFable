@@ -5753,6 +5753,12 @@ function initSocialAndMultiplayerUI() {
   const mpModalTitle = document.getElementById("mp-modal-title");
   const mpModalSubtitle = document.getElementById("mp-modal-subtitle");
   const mpSetupView = document.getElementById("mp-setup-view");
+  const mpQuickMatchView = document.getElementById("mp-quickmatch-view");
+  const mpQmTitle = document.getElementById("mp-qm-title");
+  const mpQmSubtitle = document.getElementById("mp-qm-subtitle");
+  const mpQmStatus = document.getElementById("mp-qm-status");
+  const mpQmTimer = document.getElementById("mp-qm-timer");
+  const mpQmCancelBtn = document.getElementById("mp-qm-cancel-btn");
   const mpOnlineList = document.getElementById("mp-online-list");
   const mpQuickBtn = document.getElementById("mp-quick-btn");
   const mpCreateBtn = document.getElementById("mp-create-btn");
@@ -6293,7 +6299,7 @@ function initSocialAndMultiplayerUI() {
       mpLiveStandings.appendChild(row);
     });
 
-    if (mpLiveRoomPill) mpLiveRoomPill.textContent = `Room: ${mpRun.roomCode}`;
+    if (mpLiveRoomPill) mpLiveRoomPill.textContent = mpRun.isQuickMatch ? "⚡ Quick Match" : `Room: ${mpRun.roomCode}`;
     if (mpLiveRoundPill) {
       mpLiveRoundPill.textContent = `Round ${Math.min(mpRun.round + 1, mpRun.totalRounds)} / ${mpRun.totalRounds}`;
     }
@@ -6324,34 +6330,184 @@ function initSocialAndMultiplayerUI() {
     });
   }
 
+  const QUICK_MATCH_QUEUE_CODE = "QUICKMATCH";
+  const quickMatchState = {
+    active: false,
+    paired: false,
+    joinedAt: 0,
+    offerSentForTab: null,
+    timerId: null,
+    retryId: null,
+    launchId: null,
+  };
+
+  function stopQuickMatchTimers() {
+    if (quickMatchState.timerId) {
+      window.clearInterval(quickMatchState.timerId);
+      quickMatchState.timerId = null;
+    }
+    if (quickMatchState.retryId) {
+      window.clearTimeout(quickMatchState.retryId);
+      quickMatchState.retryId = null;
+    }
+    if (quickMatchState.launchId) {
+      window.clearTimeout(quickMatchState.launchId);
+      quickMatchState.launchId = null;
+    }
+  }
+
+  function updateQuickMatchTimerUI() {
+    if (!mpQmTimer || !quickMatchState.active) return;
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - quickMatchState.joinedAt) / 1000));
+    const mins = Math.floor(elapsedSec / 60);
+    const secs = elapsedSec % 60;
+    mpQmTimer.textContent = `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
   function showMpOverlayView(viewName) {
     if (!mpOverlay) return;
     if (mpSetupView) mpSetupView.hidden = viewName !== "setup";
+    if (mpQuickMatchView) mpQuickMatchView.hidden = viewName !== "quickmatch";
     if (mpRoomView) mpRoomView.hidden = viewName !== "room";
     if (mpResultsView) mpResultsView.hidden = viewName !== "results";
-    if (mpFooterCloseWrap) mpFooterCloseWrap.hidden = viewName === "results";
+    if (mpFooterCloseWrap) mpFooterCloseWrap.hidden = viewName === "results" || viewName === "quickmatch";
 
     if (mpModalTitle) {
       mpModalTitle.textContent =
         viewName === "results"
           ? "🏆 Match Results"
-          : viewName === "room"
-            ? `⚔️ Room: ${Realtime && Realtime.getRoomCode() ? Realtime.getRoomCode() : "ARENA"}`
-            : "⚔️ Multiplayer Formula Duel";
+          : viewName === "quickmatch"
+            ? "⚡ Quick Match"
+            : viewName === "room"
+              ? `⚔️ Room: ${Realtime && Realtime.getRoomCode() ? Realtime.getRoomCode() : "ARENA"}`
+              : "⚔️ Multiplayer Formula Duel";
     }
     if (mpModalSubtitle) {
       mpModalSubtitle.textContent =
         viewName === "results"
           ? "Final standings for this Formula Fable duel."
-          : viewName === "room"
-            ? "Share the room code with friends, then click Start Match Now."
-            : "Race other live players on identical Excel spreadsheet challenges in real time.";
+          : viewName === "quickmatch"
+            ? "Auto-matching you with an online player — no room code needed."
+            : viewName === "room"
+              ? "Share the room code with friends, then click Start Match Now."
+              : "Race other live players on identical Excel spreadsheet challenges in real time.";
     }
     mpOverlay.hidden = false;
   }
 
+  function cancelQuickMatchmaking(returnToSetup = true) {
+    stopQuickMatchTimers();
+    quickMatchState.active = false;
+    quickMatchState.paired = false;
+    quickMatchState.offerSentForTab = null;
+    if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
+      Realtime.leaveRoom();
+      latestRoomPlayers = [];
+      setChatScope("global");
+      syncRealtimeUser();
+    }
+    if (returnToSetup) {
+      showMpOverlayView("setup");
+    } else if (mpOverlay) {
+      mpOverlay.hidden = true;
+    }
+  }
+
+  function startQuickMatchmaking() {
+    if (!Realtime) return;
+    stopQuickMatchTimers();
+    mpRun = null;
+    roomChatLog.length = 0;
+    latestRoomPlayers = [];
+    quickMatchState.active = true;
+    quickMatchState.paired = false;
+    quickMatchState.joinedAt = Date.now();
+    quickMatchState.offerSentForTab = null;
+
+    if (mpQmTitle) mpQmTitle.textContent = "Looking for an opponent...";
+    if (mpQmSubtitle) {
+      mpQmSubtitle.textContent =
+        "Waiting for another player to enter Quick Match. Your duel will start automatically as soon as you match!";
+    }
+    if (mpQmStatus) mpQmStatus.textContent = "Searching Quick Match queue...";
+    if (mpQmTimer) mpQmTimer.textContent = "0:00";
+
+    showMpOverlayView("quickmatch");
+    quickMatchState.timerId = window.setInterval(updateQuickMatchTimerUI, 1000);
+
+    Realtime.joinRoom(QUICK_MATCH_QUEUE_CODE, {
+      name: getSocialPlayerName(),
+      isLoggedIn: isPlayerLoggedIn(),
+      qmSearching: true,
+      qmJoinedAt: quickMatchState.joinedAt,
+      score: 0,
+      roundIndex: 0,
+      lastSolveText: "Searching",
+      finished: false,
+    });
+    syncRealtimeUser();
+  }
+
+  function attemptQuickMatchPairing(players) {
+    if (!quickMatchState.active || quickMatchState.paired || !Realtime) return;
+    if (Realtime.getRoomCode && Realtime.getRoomCode() !== QUICK_MATCH_QUEUE_CODE) return;
+    const myTabId = Realtime.getTabId();
+    const waiting = (players || [])
+      .filter((p) => p && p.qmSearching && p.tabId)
+      .sort((a, b) => ((Number(a.qmJoinedAt) || 0) - (Number(b.qmJoinedAt) || 0)) || String(a.tabId).localeCompare(String(b.tabId)));
+
+    if (mpQmStatus) {
+      mpQmStatus.textContent =
+        waiting.length <= 1
+          ? "1 player in Quick Match · Waiting for opponent..."
+          : `${waiting.length} players in Quick Match · Pairing...`;
+    }
+
+    if (waiting.length < 2) return;
+    const myIdx = waiting.findIndex((p) => p.tabId === myTabId);
+    if (myIdx === -1) return;
+
+    const pairStart = Math.floor(myIdx / 2) * 2;
+    const p0 = waiting[pairStart];
+    const p1 = waiting[pairStart + 1];
+    if (!p0 || !p1) return;
+
+    if (myTabId === p0.tabId && quickMatchState.offerSentForTab !== p1.tabId) {
+      quickMatchState.offerSentForTab = p1.tabId;
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let qmCode = "QM";
+      for (let i = 0; i < 6; i += 1) {
+        qmCode += chars[Math.floor(Math.random() * chars.length)];
+      }
+      const matchPayload = {
+        ...buildMatchStartPayload(),
+        functionKey: "__RANDOM__",
+        isQuickMatch: true,
+      };
+      const offer = {
+        targetTabs: [p0.tabId, p1.tabId],
+        roomCode: qmCode,
+        matchPayload,
+        players: {
+          [p0.tabId]: p0.name || "Player 1",
+          [p1.tabId]: p1.name || "Player 2",
+        },
+      };
+      Realtime.sendRoomBroadcast("quick_match_found", offer);
+      quickMatchState.retryId = window.setTimeout(() => {
+        if (quickMatchState.active && !quickMatchState.paired && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
+          Realtime.sendRoomBroadcast("quick_match_found", offer);
+        }
+      }, 450);
+    }
+  }
+
   function joinMultiplayerRoom(code) {
     if (!Realtime) return;
+    stopQuickMatchTimers();
+    quickMatchState.active = false;
+    quickMatchState.paired = false;
+    quickMatchState.offerSentForTab = null;
     roomChatLog.length = 0;
     const joined = Realtime.joinRoom(code, {
       name: getSocialPlayerName(),
@@ -6416,6 +6572,7 @@ function initSocialAndMultiplayerUI() {
       roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
       matchId: payload.matchId || String(payload.seed),
       functionKey,
+      isQuickMatch: Boolean(payload.isQuickMatch),
       round: 0,
       totalRounds: items.length,
       completedRounds: 0,
@@ -6531,6 +6688,10 @@ function initSocialAndMultiplayerUI() {
 
   window.__cleanupMultiplayerDuel = () => {
     stopTimedQuestionClock();
+    stopQuickMatchTimers();
+    quickMatchState.active = false;
+    quickMatchState.paired = false;
+    quickMatchState.offerSentForTab = null;
     const wasInRoom = Boolean(mpRun || (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()));
     mpRun = null;
     latestRoomPlayers = [];
@@ -6569,7 +6730,9 @@ function initSocialAndMultiplayerUI() {
 
   function openMultiplayerModal() {
     playSound("playClick");
-    if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
+    if (quickMatchState.active) {
+      showMpOverlayView("quickmatch");
+    } else if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
       showMpOverlayView("room");
     } else {
       showMpOverlayView("setup");
@@ -6583,7 +6746,17 @@ function initSocialAndMultiplayerUI() {
   if (mpCloseBtn) {
     mpCloseBtn.addEventListener("click", () => {
       playSound("playClick");
+      if (quickMatchState.active) {
+        cancelQuickMatchmaking(false);
+        return;
+      }
       if (mpOverlay) mpOverlay.hidden = true;
+    });
+  }
+  if (mpQmCancelBtn) {
+    mpQmCancelBtn.addEventListener("click", () => {
+      playSound("playClick");
+      cancelQuickMatchmaking(true);
     });
   }
   if (mpResultsCloseBtn) {
@@ -6595,6 +6768,15 @@ function initSocialAndMultiplayerUI() {
   if (mpBackLobbyBtn) {
     mpBackLobbyBtn.addEventListener("click", () => {
       playSound("playClick");
+      if (mpRun && mpRun.isQuickMatch) {
+        if (Realtime) Realtime.leaveRoom();
+        mpRun = null;
+        latestRoomPlayers = [];
+        setChatScope("global");
+        showMpOverlayView("setup");
+        syncRealtimeUser();
+        return;
+      }
       showMpOverlayView("room");
     });
   }
@@ -6631,14 +6813,17 @@ function initSocialAndMultiplayerUI() {
         showMpOverlayView("setup");
         return;
       }
-      Realtime.sendRoomBroadcast("match_start", buildMatchStartPayload());
+      Realtime.sendRoomBroadcast("match_start", {
+        ...buildMatchStartPayload(),
+        isQuickMatch: Boolean(mpRun && mpRun.isQuickMatch),
+      });
     });
   }
 
   if (mpQuickBtn) {
     mpQuickBtn.addEventListener("click", () => {
       playSound("playClick");
-      joinMultiplayerRoom("ARENA");
+      startQuickMatchmaking();
     });
   }
   if (mpCreateBtn) {
@@ -6737,6 +6922,10 @@ function initSocialAndMultiplayerUI() {
     }
     Realtime.onRoomPresence((snapshot) => {
       latestRoomPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
+      if (quickMatchState.active && !quickMatchState.paired && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
+        attemptQuickMatchPairing(latestRoomPlayers);
+        return;
+      }
       renderRoomRoster();
       if (currentMode === "multiplayer" && mpRun) {
         renderMultiplayerLiveStandings();
@@ -6746,7 +6935,37 @@ function initSocialAndMultiplayerUI() {
       }
     });
     Realtime.onRoomEvent((evName, payload) => {
-      if (evName === "match_start") {
+      if (evName === "quick_match_found" && payload && Array.isArray(payload.targetTabs)) {
+        const myTabId = Realtime.getTabId();
+        if (!quickMatchState.active || quickMatchState.paired || !payload.targetTabs.includes(myTabId)) {
+          return;
+        }
+        quickMatchState.paired = true;
+        quickMatchState.active = false;
+        stopQuickMatchTimers();
+        const otherTabId = payload.targetTabs.find((id) => id !== myTabId);
+        const oppName =
+          (payload.players && otherTabId && payload.players[otherTabId]) || "Opponent";
+        if (mpQmTitle) mpQmTitle.textContent = "🎯 Opponent Found!";
+        if (mpQmSubtitle) mpQmSubtitle.textContent = `Matched with ${oppName}. Starting your duel now...`;
+        if (mpQmStatus) mpQmStatus.textContent = "Match confirmed!";
+
+        quickMatchState.launchId = window.setTimeout(() => {
+          quickMatchState.launchId = null;
+          roomChatLog.length = 0;
+          latestRoomPlayers = [];
+          Realtime.joinRoom(payload.roomCode, {
+            name: getSocialPlayerName(),
+            isLoggedIn: isPlayerLoggedIn(),
+            score: 0,
+            roundIndex: 0,
+            lastSolveText: "Playing",
+            finished: false,
+          });
+          setChatScope("room");
+          beginMultiplayerMatch(payload.matchPayload);
+        }, 350);
+      } else if (evName === "match_start") {
         beginMultiplayerMatch(payload);
       } else if (evName === "room_settings" && payload) {
         if (mpFnSelect && payload.functionKey) {
