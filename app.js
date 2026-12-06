@@ -8899,6 +8899,9 @@ function initSocialAndMultiplayerUI() {
 
       if (friendsScreen && opts.openMobileDetail !== false) {
         friendsScreen.classList.add("friends-screen--detail-open");
+        const scrollVp = document.getElementById("ff-scroll-viewport");
+        if (scrollVp) scrollVp.scrollTop = 0;
+        if (typeof window.scrollTo === "function") window.scrollTo({ top: 0, behavior: "auto" });
       }
       if (inlinePpEmpty) inlinePpEmpty.hidden = true;
       inlinePpCard.hidden = false;

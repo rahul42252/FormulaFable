@@ -659,6 +659,8 @@ body.ff-app-shell > .screen,
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   padding: 4px 2px 12px;
@@ -3798,6 +3800,8 @@ body.ff-app-shell > .screen,
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   padding: 2px 2px 6px;
@@ -3929,6 +3933,9 @@ body.ff-app-shell > .screen,
 
 .friends-directory-col,
 .friends-profile-col {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
@@ -4040,15 +4047,37 @@ body.ff-app-shell > .screen,
 .friends-inline-profile-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.pp-stat-grid > *,
+.pp-mode-pills > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 960px) {
   .friends-page-container {
-    padding: 16px 14px 80px;
+    padding: 14px 12px 84px;
+    max-width: 100%;
   }
 
   .friends-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .friends-directory-col,
+  .friends-profile-col {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .friends-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   #friends-screen:not(.friends-screen--detail-open) .friends-profile-col {
@@ -4062,5 +4091,24 @@ body.ff-app-shell > .screen,
   #friends-screen.friends-screen--detail-open .friends-inline-back-bar {
     display: flex;
     align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 640px) {
+  .pp-stat-grid,
+  .pp-mode-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pp-worlds-head-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .pp-world-mini {
+    flex: 0 0 148px;
+    min-width: 140px;
   }
 }
