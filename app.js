@@ -6012,6 +6012,9 @@ function initSocialAndMultiplayerUI() {
   const mpLiveRoomPill = document.getElementById("mp-live-room-pill");
   const mpLiveRoundPill = document.getElementById("mp-live-round-pill");
   const mpQuitDuelBtn = document.getElementById("mp-quit-duel-btn");
+  const mpQuitConfirmOverlay = document.getElementById("mp-quit-confirm-overlay");
+  const mpQuitCancelBtn = document.getElementById("mp-quit-cancel-btn");
+  const mpQuitConfirmBtn = document.getElementById("mp-quit-confirm-btn");
   const mpLiveStandings = document.getElementById("mp-live-standings");
 
   const chatFab = document.getElementById("chat-fab");
@@ -7443,8 +7446,13 @@ function initSocialAndMultiplayerUI() {
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
+    if (mpQuitConfirmOverlay) mpQuitConfirmOverlay.hidden = true;
+    if (mpOverlay) mpOverlay.hidden = true;
     const wasInRoom = Boolean(mpRun || (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()));
     mpRun = null;
+    if (currentMode === "multiplayer") {
+      currentMode = "campaign";
+    }
     latestRoomPlayers = [];
     if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
       Realtime.leaveRoom();
@@ -7458,11 +7466,37 @@ function initSocialAndMultiplayerUI() {
   if (mpQuitDuelBtn) {
     mpQuitDuelBtn.addEventListener("click", () => {
       playSound("playClick");
-      if (window.confirm && !window.confirm("Quit the current multiplayer duel and leave the room?")) {
+      if (mpQuitConfirmOverlay) {
+        mpQuitConfirmOverlay.hidden = false;
+        if (mpQuitCancelBtn && typeof mpQuitCancelBtn.focus === "function") {
+          mpQuitCancelBtn.focus();
+        }
         return;
       }
       window.__cleanupMultiplayerDuel();
       openWorldMap();
+    });
+  }
+  if (mpQuitCancelBtn) {
+    mpQuitCancelBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (mpQuitConfirmOverlay) mpQuitConfirmOverlay.hidden = true;
+    });
+  }
+  if (mpQuitConfirmBtn) {
+    mpQuitConfirmBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (mpQuitConfirmOverlay) mpQuitConfirmOverlay.hidden = true;
+      window.__cleanupMultiplayerDuel();
+      openWorldMap();
+    });
+  }
+  if (mpQuitConfirmOverlay) {
+    mpQuitConfirmOverlay.addEventListener("click", (e) => {
+      if (e.target === mpQuitConfirmOverlay) {
+        playSound("playClick");
+        mpQuitConfirmOverlay.hidden = true;
+      }
     });
   }
 

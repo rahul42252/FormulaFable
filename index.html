@@ -1365,6 +1365,19 @@
     </div>
   </div>
 
+  <!-- Quit Duel In-Game Confirmation Popup (avoids native window.confirm exiting itch.io fullscreen) -->
+  <div id="mp-quit-confirm-overlay" class="celebration-overlay friends-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="mp-quit-confirm-title" hidden>
+    <div class="celebration-card friends-confirm-card">
+      <div class="celebration-card__emoji" aria-hidden="true">⚔️</div>
+      <h2 id="mp-quit-confirm-title" class="celebration-card__title">Quit Multiplayer Duel?</h2>
+      <p id="mp-quit-confirm-text" class="celebration-card__text">Leave the current duel room and return to the World Map?</p>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="mp-quit-cancel-btn" class="btn btn--ghost" type="button">Stay in Duel</button>
+        <button id="mp-quit-confirm-btn" class="btn btn--danger" type="button">Quit Duel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Live Chat Floating Button & Drawer -->
   <button
     id="chat-fab"
@@ -1576,6 +1589,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=18"></script>
   <script src="./realtime.js?v=5"></script>
-  <script src="./app.js?v=54"></script>
+  <script src="./app.js?v=55"></script>
 </body>
 </html>
