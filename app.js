@@ -657,6 +657,8 @@ function createEmptyState() {
     bestStreak: 0,
     highestUnlockedWorldIndex: 0,
     lastPlayed: null,
+    weekendBonusPoints: 0,
+    weekendCreditedKeys: [],
   };
 }
 
@@ -710,6 +712,12 @@ function loadState() {
         ) {
           state.lastPlayed = parsed.lastPlayed;
         }
+        if (typeof parsed.weekendBonusPoints === "number" && Number.isFinite(parsed.weekendBonusPoints)) {
+          state.weekendBonusPoints = Math.max(0, parsed.weekendBonusPoints);
+        }
+        if (Array.isArray(parsed.weekendCreditedKeys)) {
+          state.weekendCreditedKeys = parsed.weekendCreditedKeys.map(String);
+        }
       }
       return state;
     }
@@ -742,6 +750,8 @@ function saveState() {
       bestStreak: gameState.bestStreak,
       highestUnlockedWorldIndex: gameState.highestUnlockedWorldIndex,
       lastPlayed: gameState.lastPlayed,
+      weekendBonusPoints: Number(gameState.weekendBonusPoints) || 0,
+      weekendCreditedKeys: Array.isArray(gameState.weekendCreditedKeys) ? gameState.weekendCreditedKeys : [],
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     if (user) {
@@ -870,7 +880,7 @@ function getTotalScore() {
   for (const pts of gameState.levelScores.values()) {
     sum += pts;
   }
-  return sum;
+  return sum + (Number(gameState.weekendBonusPoints) || 0);
 }
 
 function isAllCampaignCompleted() {
@@ -1502,7 +1512,14 @@ function updateHud() {
   topbarStreak.textContent = String(gameState.currentStreak);
   hudStreak.classList.toggle("hud-streak--hot", gameState.currentStreak >= 3);
   totalScoreEl.textContent = String(getTotalScore());
-  levelPointsEl.textContent = `${getPotentialPoints()} pts`;
+  const ev = getWeekendEventState();
+  const isWorldBoosted = ev.isLive && ev.bonusOnFeaturedWorld && ev.featuredWorldNumber === world.worldNumber;
+  const claimTag = `${ev.eventKey}:world-${levelKey(world.worldNumber, level.levelNumber)}`;
+  const canPreviewWeekend = isWorldBoosted && !gameState.weekendCreditedKeys.includes(claimTag);
+  const basePot = getPotentialPoints();
+  levelPointsEl.textContent = canPreviewWeekend
+    ? `${Math.round(basePot * ev.multiplier)} pts (⚡${ev.multiplier}x)`
+    : `${basePot} pts`;
 }
 
 function updateAssistControls() {
@@ -3599,11 +3616,26 @@ function finishDailyQuestion(isSolution, displayResult) {
   const weekendMult = !isSolution && ev.isLive && ev.bonusOnDailyChallenge ? ev.multiplier : 1;
   const earned = Math.round(baseEarned * weekendMult);
   const outcome = Extras.recordDailyCompletion(dailyState, todayKey, earned);
+  const dailyBonusForAccount = Math.max(0, earned - baseEarned);
+  const dailyClaimTag = `${ev.eventKey}:daily-${todayKey}`;
   if (!outcome.alreadySolvedToday && weekendMult > 1) {
+    if (dailyBonusForAccount > 0 && !gameState.weekendCreditedKeys.includes(dailyClaimTag)) {
+      gameState.weekendBonusPoints = (Number(gameState.weekendBonusPoints) || 0) + dailyBonusForAccount;
+      gameState.weekendCreditedKeys.push(dailyClaimTag);
+    }
     submitWeekendLeaderboardDelta(earned, outcome.streak, `daily-${todayKey}`);
   }
   updateStartExtrasUI();
   saveState();
+  if (isPlayerLoggedIn() && CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+    CloudLB.submitScore({
+      name: playerProfile.playerName,
+      mode: "Campaign",
+      score: getTotalScore(),
+      timeSec: null,
+      streak: gameState.bestStreak,
+    });
+  }
   renderLevelDots();
   updateAssistControls();
 
@@ -3657,7 +3689,21 @@ function finishTimedQuestion(isSolution, displayResult) {
   const isSprintOver = timedRun.round + 1 >= timedRun.totalRounds;
   const loggedInForLeaderboard = isPlayerLoggedIn();
   if (isSprintOver && weekendMult > 1 && timedRun.totalScore > 0) {
+    const promoBonus = Math.round(timedRun.totalScore * ((weekendMult - 1) / weekendMult));
+    if (promoBonus > 0) {
+      gameState.weekendBonusPoints = (Number(gameState.weekendBonusPoints) || 0) + promoBonus;
+      saveState();
+    }
     submitWeekendLeaderboardDelta(timedRun.totalScore, timedRun.streak);
+    if (loggedInForLeaderboard && CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
+      CloudLB.submitScore({
+        name: playerProfile.playerName,
+        mode: "Campaign",
+        score: getTotalScore(),
+        timeSec: null,
+        streak: gameState.bestStreak,
+      });
+    }
   }
   if (isSprintOver && loggedInForLeaderboard && Extras) {
     const entry = {
@@ -4220,9 +4266,12 @@ resetProgressBtn.addEventListener("click", () => {
   gameState.bestStreak = 0;
   gameState.highestUnlockedWorldIndex = 0;
   gameState.lastPlayed = null;
+  gameState.weekendBonusPoints = 0;
+  gameState.weekendCreditedKeys = [];
   try {
     window.localStorage.removeItem(STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    window.localStorage.removeItem("formula_quest_weekend_v1");
   } catch {
     // Ignore storage errors
   }
@@ -4738,7 +4787,6 @@ function completeCampaignLevel(level, detailPrefix) {
   const ev = getWeekendEventState();
   const isWeekendBoosted =
     ev.isLive && ev.bonusOnFeaturedWorld && ev.featuredWorldNumber === world.worldNumber;
-  const earnedPoints = isWeekendBoosted ? Math.round(baseEarnedPoints * ev.multiplier) : baseEarnedPoints;
   const key = levelKey(world.worldNumber, level.levelNumber);
   const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
@@ -4747,7 +4795,22 @@ function completeCampaignLevel(level, detailPrefix) {
   gameState.currentStreak += 1;
   gameState.bestStreak = Math.max(gameState.bestStreak, gameState.currentStreak);
   const prevScore = gameState.levelScores.get(key) || 0;
-  gameState.levelScores.set(key, Math.max(prevScore, earnedPoints));
+  const baseDelta = Math.max(0, baseEarnedPoints - prevScore);
+  const claimTag = `${ev.eventKey}:world-${key}`;
+  const alreadyClaimedWeekend =
+    Array.isArray(gameState.weekendCreditedKeys) && gameState.weekendCreditedKeys.includes(claimTag);
+  const canClaimWeekendPromo = isWeekendBoosted && baseEarnedPoints > 0 && !alreadyClaimedWeekend;
+
+  let earnedPoints = baseDelta;
+  if (canClaimWeekendPromo) {
+    const promoTarget = Math.round(baseEarnedPoints * ev.multiplier);
+    const promoBonusForMain = Math.max(0, promoTarget - baseDelta);
+    gameState.weekendBonusPoints = (Number(gameState.weekendBonusPoints) || 0) + promoBonusForMain;
+    if (!Array.isArray(gameState.weekendCreditedKeys)) gameState.weekendCreditedKeys = [];
+    gameState.weekendCreditedKeys.push(claimTag);
+    earnedPoints = promoTarget;
+  }
+  gameState.levelScores.set(key, Math.max(prevScore, baseEarnedPoints));
 
   if (hintsUsedCount === 0 && !solutionShown) {
     gameState.noAssistLevels.add(key);
@@ -4756,7 +4819,7 @@ function completeCampaignLevel(level, detailPrefix) {
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
-  if (isWeekendBoosted && earnedPoints > 0) {
+  if (canClaimWeekendPromo && earnedPoints > 0) {
     submitWeekendLeaderboardDelta(earnedPoints, gameState.currentStreak, `world-${key}`);
   }
   if (isPlayerLoggedIn() && CloudLB && CloudLB.isConfigured()) {
@@ -4777,7 +4840,11 @@ function completeCampaignLevel(level, detailPrefix) {
     (w) => getWorldCompletedCount(w) >= w.levels.length
   );
 
-  const weekendTag = isWeekendBoosted ? ` · ⚡ ${ev.multiplier}x Weekend Sprint!` : "";
+  const weekendTag = canClaimWeekendPromo
+    ? ` · ⚡ ${ev.multiplier}x Weekend Sprint!`
+    : isWeekendBoosted && alreadyClaimedWeekend
+      ? " · Replay (Weekend bonus already claimed)"
+      : "";
   let detail = `${detailPrefix} (+${earnedPoints} pts${weekendTag}).`;
   if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     detail = hasNextWorld
@@ -5266,6 +5333,16 @@ function initPlayerAuthUI() {
       if (typeof cloud.highestUnlockedWorldIndex === "number" && cloud.highestUnlockedWorldIndex > gameState.highestUnlockedWorldIndex) {
         gameState.highestUnlockedWorldIndex = cloud.highestUnlockedWorldIndex;
       }
+      if (typeof cloud.weekendBonusPoints === "number" && cloud.weekendBonusPoints > (gameState.weekendBonusPoints || 0)) {
+        gameState.weekendBonusPoints = cloud.weekendBonusPoints;
+      }
+      if (Array.isArray(cloud.weekendCreditedKeys)) {
+        const mergedCredited = new Set([
+          ...(Array.isArray(gameState.weekendCreditedKeys) ? gameState.weekendCreditedKeys : []),
+          ...cloud.weekendCreditedKeys.map(String),
+        ]);
+        gameState.weekendCreditedKeys = Array.from(mergedCredited);
+      }
       if (cloud.dailyState && typeof cloud.dailyState === "object") {
         const mergedDates = new Set([
           ...(dailyState.completedDates || []),
@@ -5335,6 +5412,8 @@ function initPlayerAuthUI() {
     gameState.bestStreak = 0;
     gameState.highestUnlockedWorldIndex = 0;
     gameState.lastPlayed = null;
+    gameState.weekendBonusPoints = 0;
+    gameState.weekendCreditedKeys = [];
     dailyState = {
       dailyStreak: 0,
       bestDailyStreak: 0,
@@ -5350,6 +5429,7 @@ function initPlayerAuthUI() {
       window.localStorage.removeItem("formula_quest_daily_v1");
       window.localStorage.removeItem("formula_quest_profile_v1");
       window.localStorage.removeItem("formula_quest_leaderboard_v1");
+      window.localStorage.removeItem("formula_quest_weekend_v1");
     } catch {
       // Ignore storage errors
     }
