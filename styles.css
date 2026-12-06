@@ -2657,7 +2657,7 @@ body.ff-app-shell > .screen,
 
 .mp-settings-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 10px;
 }
 

@@ -5989,6 +5989,8 @@ function initSocialAndMultiplayerUI() {
   const mpRoomView = document.getElementById("mp-room-view");
   const mpRoomCodeDisplay = document.getElementById("mp-room-code-display");
   const mpCopyCodeBtn = document.getElementById("mp-copy-code-btn");
+  const mpQuickModeSelect = document.getElementById("mp-quick-mode-select");
+  const mpModeSelect = document.getElementById("mp-mode-select");
   const mpFnSelect = document.getElementById("mp-fn-select");
   const mpRoundsSelect = document.getElementById("mp-rounds-select");
   const mpRoomPlayersEl = document.getElementById("mp-room-players");
@@ -6567,13 +6569,18 @@ function initSocialAndMultiplayerUI() {
             tabId: myTabId,
             name: getSocialPlayerName(),
             score: mpRun.totalScore,
+            roundWins: mpRun.roundWins || 0,
             roundIndex: mpRun.completedRounds,
             lastSolveText: "",
             finished: false,
           },
         ];
 
-    roster.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    roster.sort(
+      (a, b) =>
+        (Number(b.roundWins) || 0) - (Number(a.roundWins) || 0) ||
+        (Number(b.score) || 0) - (Number(a.score) || 0)
+    );
     mpLiveStandings.innerHTML = "";
     roster.forEach((p, idx) => {
       const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
@@ -6589,14 +6596,18 @@ function initSocialAndMultiplayerUI() {
         ? "🏁 Done"
         : `R${Math.min((Number(p.roundIndex) || 0) + 1, mpRun.totalRounds)}/${mpRun.totalRounds}`;
       const solveBadge = p.lastSolveText ? ` · ${p.lastSolveText}` : "";
-      right.textContent = `${Number(p.score) || 0} pts (${status}${solveBadge})`;
+      const winsText = `🏆 ${Number(p.roundWins) || 0}W · `;
+      right.textContent = `${winsText}${Number(p.score) || 0} pts (${status}${solveBadge})`;
       right.className = "mp-standing-status";
 
       row.append(left, right);
       mpLiveStandings.appendChild(row);
     });
 
-    if (mpLiveRoomPill) mpLiveRoomPill.textContent = mpRun.isQuickMatch ? "⚡ Quick Match" : `Room: ${mpRun.roomCode}`;
+    const modeBadge = mpRun.duelMode === "bonus_race" ? "🏁 Bonus Race" : "⚡ First-Answer";
+    if (mpLiveRoomPill) {
+      mpLiveRoomPill.textContent = mpRun.isQuickMatch ? `${modeBadge} · Quick Match` : `${modeBadge} · ${mpRun.roomCode}`;
+    }
     if (mpLiveRoundPill) {
       mpLiveRoundPill.textContent = `Round ${Math.min(mpRun.round + 1, mpRun.totalRounds)} / ${mpRun.totalRounds}`;
     }
@@ -6777,8 +6788,12 @@ function initSocialAndMultiplayerUI() {
       for (let i = 0; i < 6; i += 1) {
         qmCode += chars[Math.floor(Math.random() * chars.length)];
       }
+      const chosenMode =
+        (mpQuickModeSelect && mpQuickModeSelect.value) ||
+        (mpModeSelect && mpModeSelect.value) ||
+        "first_wins";
       const matchPayload = {
-        ...buildMatchStartPayload(),
+        ...buildMatchStartPayload({ duelMode: chosenMode, isQuickMatch: true }),
         functionKey: "__RANDOM__",
         isQuickMatch: true,
       };
@@ -6843,19 +6858,39 @@ function initSocialAndMultiplayerUI() {
     mpRun.intervalId = window.setInterval(updateMpClockDisplay, 100);
   }
 
+  function clearMpRoundTimers() {
+    if (!mpRun) return;
+    if (mpRun.advanceTimerId) {
+      window.clearTimeout(mpRun.advanceTimerId);
+      mpRun.advanceTimerId = null;
+    }
+    if (mpRun.countdownIntervalId) {
+      window.clearInterval(mpRun.countdownIntervalId);
+      mpRun.countdownIntervalId = null;
+    }
+  }
+
   function loadCurrentMultiplayerRound() {
     if (!mpRun || mpRun.round >= mpRun.items.length) return;
+    clearMpRoundTimers();
+    mpRun.roundClaimed = false;
+    mpRun.roundWinner = null;
+    mpRun.mySolvedRound = false;
+    mpRun.iSkippedRound = false;
+    mpRun.skippedTabs = new Set();
+    mpRun.finishedTabs = new Set();
+    mpRun.pendingRoundEarned = 0;
     const sc = mpRun.items[mpRun.round];
     if (sc.expectedAnswer === undefined) {
       sc.expectedAnswer = evaluateScenarioWithHyperFormula(sc);
     }
-    const badge = `⚔️ Duel · ${mpRun.round + 1}/${mpRun.totalRounds} · ${sc.fnName || "Formula"}`;
-    loadChallengeIntoWorkspace(
-      "multiplayer",
-      sc,
-      badge,
-      `Race your opponents! Enter the formula in ${sc.targetCell} as fast as you can.`
-    );
+    const modeTag = mpRun.duelMode === "bonus_race" ? "🏁 Bonus Race" : "⚡ First-Answer";
+    const badge = `${modeTag} · ${mpRun.round + 1}/${mpRun.totalRounds} · ${sc.fnName || "Formula"}`;
+    const promptNote =
+      mpRun.duelMode === "bonus_race"
+        ? `Bonus Race! First to solve ${sc.targetCell} wins the round (+50 bonus) & starts a 5s catch-up timer.`
+        : `First to solve ${sc.targetCell} wins Round ${mpRun.round + 1} immediately!`;
+    loadChallengeIntoWorkspace("multiplayer", sc, badge, promptNote);
     renderMultiplayerLiveStandings();
     startMpQuestionClock();
   }
@@ -6864,23 +6899,36 @@ function initSocialAndMultiplayerUI() {
     if (!payload || !payload.seed) return;
     const totalRounds = Number(payload.totalRounds) || 5;
     const functionKey = payload.functionKey || "__RANDOM__";
+    const duelMode = payload.duelMode === "bonus_race" ? "bonus_race" : "first_wins";
     const items = buildSeededMultiplayerItems(payload.seed, totalRounds, functionKey);
     if (!items.length) return;
 
+    if (mpRun) clearMpRoundTimers();
     mpRun = {
       roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
       matchId: payload.matchId || String(payload.seed),
       functionKey,
+      duelMode,
       isQuickMatch: Boolean(payload.isQuickMatch),
       round: 0,
       totalRounds: items.length,
       completedRounds: 0,
       items,
+      roundWins: 0,
       totalScore: 0,
       totalTimeSec: 0,
       streak: 0,
       questionStartMs: Date.now(),
       intervalId: null,
+      roundClaimed: false,
+      roundWinner: null,
+      mySolvedRound: false,
+      iSkippedRound: false,
+      skippedTabs: new Set(),
+      finishedTabs: new Set(),
+      pendingRoundEarned: 0,
+      advanceTimerId: null,
+      countdownIntervalId: null,
     };
 
     if (mpOverlay) mpOverlay.hidden = true;
@@ -6890,6 +6938,8 @@ function initSocialAndMultiplayerUI() {
         isLoggedIn: isPlayerLoggedIn(),
         userId: getSocialUserId(),
         score: 0,
+        roundWins: 0,
+        duelMode,
         roundIndex: 0,
         lastSolveText: "Playing",
         finished: false,
@@ -6926,7 +6976,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function showMultiplayerResults() {
-    maybeRecordCompletedDuelResult();
+    clearMpRoundTimers();
     const myTabId = Realtime ? Realtime.getTabId() : "";
     const roster = latestRoomPlayers.length
       ? [...latestRoomPlayers]
@@ -6936,10 +6986,15 @@ function initSocialAndMultiplayerUI() {
             userId: getSocialUserId(),
             name: getSocialPlayerName(),
             score: mpRun ? mpRun.totalScore : 0,
+            roundWins: mpRun ? mpRun.roundWins : 0,
             finished: true,
           },
         ];
-    roster.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    roster.sort(
+      (a, b) =>
+        (Number(b.roundWins) || 0) - (Number(a.roundWins) || 0) ||
+        (Number(b.score) || 0) - (Number(a.score) || 0)
+    );
 
     if (mpPodiumList) {
       mpPodiumList.innerHTML = "";
@@ -6953,76 +7008,356 @@ function initSocialAndMultiplayerUI() {
           p.userId || (isMe ? getSocialUserId() : null)
         );
         const right = document.createElement("strong");
-        right.textContent = `${Number(p.score) || 0} pts`;
+        right.textContent = `${Number(p.roundWins) || 0}W · ${Number(p.score) || 0} pts`;
         row.append(left, right);
         mpPodiumList.appendChild(row);
       });
     }
     showMpOverlayView("results");
+    maybeRecordCompletedDuelResult();
+  }
+
+  function pickEarlierClaim(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    const tA = Number(a.elapsedSec) || 0;
+    const tB = Number(b.elapsedSec) || 0;
+    if (tA !== tB) return tA < tB ? a : b;
+    return String(a.winnerTabId || "").localeCompare(String(b.winnerTabId || "")) <= 0 ? a : b;
+  }
+
+  function hasAnyoneClinched1v1() {
+    if (!mpRun || mpRun.duelMode !== "first_wins") return false;
+    if (latestRoomPlayers.length !== 2) return false;
+    const neededWins = Math.floor(mpRun.totalRounds / 2) + 1;
+    if (mpRun.roundWins >= neededWins) return true;
+    return latestRoomPlayers.some((p) => (Number(p && p.roundWins) || 0) >= neededWins);
+  }
+
+  function completeOrAdvanceMultiplayerRound(nextRound, endMatch = false) {
+    if (!mpRun) return;
+    if (!endMatch && mpRun.round >= nextRound) return;
+    clearMpRoundTimers();
+    if (endMatch || nextRound >= mpRun.totalRounds) {
+      if (Realtime) {
+        Realtime.updateRoomPresence({
+          name: getSocialPlayerName(),
+          isLoggedIn: isPlayerLoggedIn(),
+          userId: getSocialUserId(),
+          score: mpRun.totalScore,
+          roundWins: mpRun.roundWins,
+          duelMode: mpRun.duelMode,
+          roundIndex: mpRun.totalRounds,
+          lastSolveText: "Done",
+          finished: true,
+          totalTimeSec: mpRun.totalTimeSec,
+        });
+      }
+      showMultiplayerResults();
+      return;
+    }
+    mpRun.round = nextRound;
+    loadCurrentMultiplayerRound();
+  }
+
+  function scheduleRoundTransition(delayMs, endMatch = false, countdownBannerPrefix = "") {
+    if (!mpRun) return;
+    clearMpRoundTimers();
+    const targetNextRound = mpRun.round + 1;
+    const currentMatchId = mpRun.matchId;
+    const startedAt = Date.now();
+
+    const detailTarget = feedbackBox && typeof feedbackBox.querySelector === "function"
+      ? feedbackBox.querySelector(".feedback-detail")
+      : null;
+    if (countdownBannerPrefix && detailTarget) {
+      const updateTick = () => {
+        if (!mpRun || mpRun.matchId !== currentMatchId) return;
+        const leftSec = Math.max(1, Math.ceil((delayMs - (Date.now() - startedAt)) / 1000));
+        detailTarget.textContent = `${countdownBannerPrefix} (${leftSec}s)`;
+      };
+      updateTick();
+      mpRun.countdownIntervalId = window.setInterval(updateTick, 500);
+    }
+
+    mpRun.advanceTimerId = window.setTimeout(() => {
+      if (!mpRun || mpRun.matchId !== currentMatchId) return;
+      if (Realtime && Realtime.getRoomCode()) {
+        Realtime.sendRoomBroadcast("duel_advance_round", {
+          matchId: currentMatchId,
+          nextRound: targetNextRound,
+          endMatch: Boolean(endMatch),
+        });
+      }
+      completeOrAdvanceMultiplayerRound(targetNextRound, Boolean(endMatch));
+    }, Math.max(400, delayMs));
+  }
+
+  function everyoneFinishedOrSkippedCurrentRound() {
+    if (!mpRun || !latestRoomPlayers.length) return true;
+    return latestRoomPlayers.every(
+      (p) => !p || !p.tabId || mpRun.finishedTabs.has(p.tabId) || mpRun.skippedTabs.has(p.tabId)
+    );
+  }
+
+  function applyRoundWinnerClaim(claim) {
+    if (!mpRun || !claim || claim.matchId !== mpRun.matchId || claim.roundIndex !== mpRun.round) return;
+    const myTabId = Realtime ? Realtime.getTabId() : "";
+    const level = getCurrentLevel();
+
+    if (mpRun.roundWinner) {
+      const best = pickEarlierClaim(claim, mpRun.roundWinner);
+      if (best !== claim) return;
+      if (mpRun.roundWinner.winnerTabId === myTabId && claim.winnerTabId !== myTabId) {
+        mpRun.roundWins = Math.max(0, mpRun.roundWins - 1);
+        mpRun.totalScore = Math.max(0, mpRun.totalScore - (mpRun.pendingRoundEarned || 0));
+        mpRun.pendingRoundEarned = 0;
+        mpRun.streak = 0;
+      }
+    }
+
+    mpRun.roundClaimed = true;
+    mpRun.roundWinner = claim;
+    mpRun.finishedTabs.add(claim.winnerTabId);
+    const iAmWinner = claim.winnerTabId === myTabId;
+
+    if (mpRun.duelMode === "first_wins") {
+      stopTimedQuestionClock();
+      levelFinished = true;
+      solutionShown = true;
+      hideMistakeTutor();
+
+      if (!iAmWinner) {
+        mpRun.streak = 0;
+        mpRun.completedRounds = Math.max(mpRun.completedRounds, mpRun.round + 1);
+        if (level && !level.interaction && level.solution && hfInstance) {
+          try {
+            const target = parseCellId(level.targetCell);
+            setCellEngineValue(target.colIndex, target.rowIndex, level.solution);
+            selectCell(target.colIndex, target.rowIndex, false);
+          } catch {
+            // Ignore preview errors
+          }
+        }
+        playSound("playError");
+        setFeedback(
+          `⚡ ${claim.winnerName || "Opponent"} answered first!`,
+          "info",
+          `Round ${mpRun.round + 1} won in ${(Number(claim.elapsedSec) || 0).toFixed(1)}s · Formula: ${claim.formula || (level && level.solution) || "Solved"}.`
+        );
+      }
+
+      if (level && level.explanation) showExplanation(level.explanation);
+      const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
+      if (Realtime) {
+        Realtime.updateRoomPresence({
+          name: getSocialPlayerName(),
+          isLoggedIn: isPlayerLoggedIn(),
+          userId: getSocialUserId(),
+          score: mpRun.totalScore,
+          roundWins: mpRun.roundWins,
+          duelMode: mpRun.duelMode,
+          roundIndex: mpRun.completedRounds,
+          lastSolveText: iAmWinner
+            ? `🏆 +${mpRun.pendingRoundEarned} (${(Number(claim.elapsedSec) || 0).toFixed(1)}s)`
+            : `Beat by ${claim.winnerName || "Opp"}`,
+          finished: matchEnded,
+          totalTimeSec: mpRun.totalTimeSec,
+        });
+      }
+      if (matchEnded) maybeRecordCompletedDuelResult();
+      updateAssistControls();
+      renderMultiplayerLiveStandings();
+      showAdvanceButtons();
+      scheduleRoundTransition(2200, matchEnded);
+      return;
+    }
+
+    // bonus_race mode: first solver gets crown + 50 bonus; opponent gets 5s catch-up window
+    if (!iAmWinner && !mpRun.mySolvedRound && !mpRun.iSkippedRound) {
+      setFeedback(
+        `⚡ ${claim.winnerName || "Opponent"} solved first!`,
+        "info",
+        `Finish within 5s for catch-up points!`
+      );
+      if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds);
+      } else {
+        scheduleRoundTransition(
+          5000,
+          mpRun.round + 1 >= mpRun.totalRounds,
+          `⚡ ${claim.winnerName || "Opponent"} finished first! Catch-up window closes`
+        );
+      }
+      renderMultiplayerLiveStandings();
+    } else if (iAmWinner) {
+      if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1400, mpRun.round + 1 >= mpRun.totalRounds);
+      } else {
+        scheduleRoundTransition(5000, mpRun.round + 1 >= mpRun.totalRounds);
+      }
+    }
   }
 
   window.__finishMultiplayerRound = (isSolution, displayResult) => {
     if (!mpRun) return;
-    stopTimedQuestionClock();
+    if (mpRun.mySolvedRound || (mpRun.duelMode === "first_wins" && mpRun.roundClaimed && !isSolution)) {
+      return;
+    }
+    const myTabId = Realtime ? Realtime.getTabId() : "";
     const level = getCurrentLevel();
     const elapsedSec = Math.max(0.1, Number(((Date.now() - mpRun.questionStartMs) / 1000).toFixed(1)));
     if (timedClockEl) timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
 
-    let earned = 0;
-    let speedBonus = 0;
-    if (!isSolution) {
-      speedBonus = computeTimedSpeedBonus(elapsedSec);
-      earned = getPotentialPoints() + speedBonus;
+    if (isSolution) {
+      stopTimedQuestionClock();
+      mpRun.iSkippedRound = true;
+      mpRun.mySolvedRound = true;
+      mpRun.streak = 0;
+      mpRun.completedRounds += 1;
+      mpRun.skippedTabs.add(myTabId);
+      if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = "+0";
+      if (Realtime) {
+        Realtime.updateRoomPresence({
+          name: getSocialPlayerName(),
+          isLoggedIn: isPlayerLoggedIn(),
+          userId: getSocialUserId(),
+          score: mpRun.totalScore,
+          roundWins: mpRun.roundWins,
+          duelMode: mpRun.duelMode,
+          roundIndex: mpRun.completedRounds,
+          lastSolveText: "Skipped",
+          finished: mpRun.round + 1 >= mpRun.totalRounds,
+          totalTimeSec: mpRun.totalTimeSec,
+        });
+        if (Realtime.getRoomCode()) {
+          Realtime.sendRoomBroadcast("duel_round_skip", {
+            matchId: mpRun.matchId,
+            roundIndex: mpRun.round,
+            tabId: myTabId,
+            name: getSocialPlayerName(),
+          });
+        }
+      }
+      updateAssistControls();
+      renderMultiplayerLiveStandings();
+      setFeedback(`Solution: ${level.solution}`, "info", `0 pts awarded (${elapsedSec.toFixed(1)}s).`);
+      if (level && level.explanation) showExplanation(level.explanation);
+      showAdvanceButtons();
+      if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1500, mpRun.round + 1 >= mpRun.totalRounds);
+      }
+      syncBackgroundMusic();
+      return;
+    }
+
+    stopTimedQuestionClock();
+    mpRun.mySolvedRound = true;
+    mpRun.finishedTabs.add(myTabId);
+    mpRun.totalTimeSec = Number((mpRun.totalTimeSec + elapsedSec).toFixed(1));
+    mpRun.completedRounds += 1;
+
+    const speedBonus = computeTimedSpeedBonus(elapsedSec);
+    const isCatchup = mpRun.duelMode === "bonus_race" && mpRun.roundClaimed;
+    const firstSolveBonus = mpRun.duelMode === "bonus_race" && !isCatchup ? 50 : 0;
+    const basePts = isCatchup ? Math.round(getPotentialPoints() * 0.5) : getPotentialPoints();
+    const earned = basePts + (isCatchup ? 0 : speedBonus) + firstSolveBonus;
+
+    mpRun.pendingRoundEarned = earned;
+    mpRun.totalScore += earned;
+    if (!isCatchup) {
+      mpRun.roundWins += 1;
       mpRun.streak += 1;
     } else {
       mpRun.streak = 0;
     }
+    if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = isCatchup ? "+0" : `+${speedBonus + firstSolveBonus}`;
 
-    mpRun.totalScore += earned;
-    mpRun.totalTimeSec = Number((mpRun.totalTimeSec + elapsedSec).toFixed(1));
-    mpRun.completedRounds += 1;
-    if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = isSolution ? "+0" : `+${speedBonus}`;
-
-    const isMatchOver = mpRun.round + 1 >= mpRun.totalRounds;
-    const lastSolveText = isSolution ? "Skipped" : `+${earned} in ${elapsedSec.toFixed(1)}s`;
-
-    if (Realtime) {
-      Realtime.updateRoomPresence({
-        name: getSocialPlayerName(),
-        isLoggedIn: isPlayerLoggedIn(),
-        userId: getSocialUserId(),
-        score: mpRun.totalScore,
-        roundIndex: mpRun.completedRounds,
-        lastSolveText,
-        finished: isMatchOver,
-        totalTimeSec: mpRun.totalTimeSec,
-      });
-    }
-    if (isMatchOver) {
-      maybeRecordCompletedDuelResult();
-    }
-
-    updateAssistControls();
-    renderMultiplayerLiveStandings();
-
-    const detail = isSolution
-      ? `0 pts awarded (${elapsedSec.toFixed(1)}s).`
-      : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} + ${speedBonus} speed = +${earned} pts).`;
-
-    if (isSolution) {
-      setFeedback(`Solution: ${level.solution}`, "info", detail);
+    if (mpRun.duelMode === "first_wins" || !mpRun.roundClaimed) {
+      const claim = {
+        matchId: mpRun.matchId,
+        roundIndex: mpRun.round,
+        winnerTabId: myTabId,
+        winnerUserId: getSocialUserId(),
+        winnerName: getSocialPlayerName(),
+        elapsedSec,
+        formula: (level && level.solution) || "",
+      };
+      if (Realtime && Realtime.getRoomCode()) {
+        Realtime.sendRoomBroadcast("duel_round_claim", claim);
+      }
+      const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
+      playSound(matchEnded ? "playWorldComplete" : "playSuccess");
+      setFeedback(
+        mpRun.duelMode === "bonus_race" ? `🏁 First Solved! (+${earned} pts)` : `🏆 Won Round ${mpRun.round + 1} First!`,
+        "success",
+        `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${basePts}${speedBonus ? ` + ${speedBonus} speed` : ""}${firstSolveBonus ? ` + ${firstSolveBonus} first bonus` : ""} = +${earned} pts).`
+      );
+      if (level && level.explanation) showExplanation(level.explanation);
+      if (Realtime && mpRun.duelMode === "bonus_race") {
+        Realtime.updateRoomPresence({
+          name: getSocialPlayerName(),
+          isLoggedIn: isPlayerLoggedIn(),
+          userId: getSocialUserId(),
+          score: mpRun.totalScore,
+          roundWins: mpRun.roundWins,
+          duelMode: mpRun.duelMode,
+          roundIndex: mpRun.completedRounds,
+          lastSolveText: `🏁 +${earned} (${elapsedSec.toFixed(1)}s)`,
+          finished: matchEnded,
+          totalTimeSec: mpRun.totalTimeSec,
+        });
+      }
+      updateAssistControls();
+      renderMultiplayerLiveStandings();
+      showAdvanceButtons();
+      applyRoundWinnerClaim(claim);
     } else {
-      playSound(isMatchOver ? "playWorldComplete" : "playSuccess");
-      setFeedback(isMatchOver ? "Duel Complete!" : "Round Solved!", "success", detail);
+      // Bonus race catch-up finisher
+      if (Realtime) {
+        Realtime.updateRoomPresence({
+          name: getSocialPlayerName(),
+          isLoggedIn: isPlayerLoggedIn(),
+          userId: getSocialUserId(),
+          score: mpRun.totalScore,
+          roundWins: mpRun.roundWins,
+          duelMode: mpRun.duelMode,
+          roundIndex: mpRun.completedRounds,
+          lastSolveText: `+${earned} catch-up`,
+          finished: mpRun.round + 1 >= mpRun.totalRounds,
+          totalTimeSec: mpRun.totalTimeSec,
+        });
+        if (Realtime.getRoomCode()) {
+          Realtime.sendRoomBroadcast("duel_round_catchup", {
+            matchId: mpRun.matchId,
+            roundIndex: mpRun.round,
+            tabId: myTabId,
+            name: getSocialPlayerName(),
+            elapsedSec,
+          });
+        }
+      }
+      playSound("playSuccess");
+      setFeedback(
+        "Catch-up Solve!",
+        "success",
+        `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${earned} catch-up pts).`
+      );
+      if (level && level.explanation) showExplanation(level.explanation);
+      updateAssistControls();
+      renderMultiplayerLiveStandings();
+      showAdvanceButtons();
+      if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds);
+      }
     }
-    if (level && level.explanation) showExplanation(level.explanation);
     syncBackgroundMusic();
-    showAdvanceButtons();
   };
 
   window.__cleanupMultiplayerDuel = () => {
     stopTimedQuestionClock();
     stopQuickMatchTimers();
+    clearMpRoundTimers();
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
@@ -7053,12 +7388,8 @@ function initSocialAndMultiplayerUI() {
     nextMpBtn.addEventListener("click", () => {
       if (!levelFinished || !mpRun) return;
       playSound("playClick");
-      if (mpRun.round + 1 < mpRun.totalRounds) {
-        mpRun.round += 1;
-        loadCurrentMultiplayerRound();
-      } else {
-        showMultiplayerResults();
-      }
+      const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
+      completeOrAdvanceMultiplayerRound(mpRun.round + 1, matchEnded);
     });
   }
 
@@ -7114,16 +7445,23 @@ function initSocialAndMultiplayerUI() {
       showMpOverlayView("room");
     });
   }
-  function buildMatchStartPayload() {
+  function buildMatchStartPayload(overrides = {}) {
     const totalRounds = mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5;
     const functionKey =
       (mpFnSelect && mpFnSelect.value) ||
       (mpRun && mpRun.functionKey) ||
       "__RANDOM__";
+    const duelMode =
+      overrides.duelMode ||
+      (mpModeSelect && mpModeSelect.value) ||
+      (mpQuickModeSelect && mpQuickModeSelect.value) ||
+      (mpRun && mpRun.duelMode) ||
+      "first_wins";
     return {
       seed: Math.floor(Math.random() * 100000000),
       totalRounds,
       functionKey,
+      duelMode,
       matchId: `${Date.now()}`,
     };
   }
@@ -7132,11 +7470,23 @@ function initSocialAndMultiplayerUI() {
     if (!Realtime || !Realtime.getRoomCode()) return;
     Realtime.sendRoomBroadcast("room_settings", {
       senderTabId: Realtime.getTabId(),
+      duelMode: mpModeSelect ? mpModeSelect.value : "first_wins",
       functionKey: mpFnSelect ? mpFnSelect.value : "__RANDOM__",
       totalRounds: mpRoundsSelect ? Number(mpRoundsSelect.value) || 5 : 5,
     });
   }
 
+  if (mpQuickModeSelect) {
+    mpQuickModeSelect.addEventListener("change", () => {
+      if (mpModeSelect) mpModeSelect.value = mpQuickModeSelect.value;
+    });
+  }
+  if (mpModeSelect) {
+    mpModeSelect.addEventListener("change", () => {
+      if (mpQuickModeSelect) mpQuickModeSelect.value = mpModeSelect.value;
+      broadcastRoomSettings();
+    });
+  }
   if (mpFnSelect) mpFnSelect.addEventListener("change", broadcastRoomSettings);
   if (mpRoundsSelect) mpRoundsSelect.addEventListener("change", broadcastRoomSettings);
 
@@ -7301,7 +7651,31 @@ function initSocialAndMultiplayerUI() {
         }, 350);
       } else if (evName === "match_start") {
         beginMultiplayerMatch(payload);
+      } else if (evName === "duel_round_claim" && payload) {
+        applyRoundWinnerClaim(payload);
+      } else if (evName === "duel_round_catchup" && payload) {
+        if (mpRun && payload.matchId === mpRun.matchId && payload.roundIndex === mpRun.round && payload.tabId) {
+          mpRun.finishedTabs.add(payload.tabId);
+          if (mpRun.roundClaimed && everyoneFinishedOrSkippedCurrentRound()) {
+            scheduleRoundTransition(1000, mpRun.round + 1 >= mpRun.totalRounds);
+          }
+        }
+      } else if (evName === "duel_round_skip" && payload) {
+        if (mpRun && payload.matchId === mpRun.matchId && payload.roundIndex === mpRun.round && payload.tabId) {
+          mpRun.skippedTabs.add(payload.tabId);
+          if (everyoneFinishedOrSkippedCurrentRound()) {
+            scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds);
+          }
+        }
+      } else if (evName === "duel_advance_round" && payload) {
+        if (mpRun && payload.matchId === mpRun.matchId) {
+          completeOrAdvanceMultiplayerRound(Number(payload.nextRound) || mpRun.round + 1, Boolean(payload.endMatch));
+        }
       } else if (evName === "room_settings" && payload) {
+        if (mpModeSelect && payload.duelMode) {
+          mpModeSelect.value = payload.duelMode;
+          if (mpQuickModeSelect) mpQuickModeSelect.value = payload.duelMode;
+        }
         if (mpFnSelect && payload.functionKey) {
           mpFnSelect.value = payload.functionKey;
         }
@@ -7309,8 +7683,9 @@ function initSocialAndMultiplayerUI() {
           mpRoundsSelect.value = String(payload.totalRounds);
         }
         if (mpRoomStatusEl) {
+          const modeLabel = payload.duelMode === "bonus_race" ? "Bonus Race" : "First-Answer Wins";
           const fnLabel = payload.functionKey === "__RANDOM__" ? "Random Mix" : payload.functionKey;
-          mpRoomStatusEl.textContent = `Duel settings: ${fnLabel} · ${payload.totalRounds || 5} Rounds`;
+          mpRoomStatusEl.textContent = `Duel settings: ${modeLabel} · ${fnLabel} · ${payload.totalRounds || 5} Rounds`;
         }
       }
     });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=38" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -1195,6 +1195,14 @@
           <div id="mp-online-list" class="mp-player-chips"></div>
         </div>
 
+        <label class="card-name-field" style="margin:0 0 10px;">
+          <span class="practice-label">Quick Match Duel Mode</span>
+          <select id="mp-quick-mode-select" class="practice-select">
+            <option value="first_wins">⚡ First-Answer Wins Round (Best of N)</option>
+            <option value="bonus_race">🏁 First-Bonus Race (5s Catch-up)</option>
+          </select>
+        </label>
+
         <div class="mp-room-controls">
           <button id="mp-quick-btn" type="button" class="btn btn--primary">
             ⚡ Quick Match (Public Arena)
@@ -1251,6 +1259,14 @@
         </div>
 
         <div class="mp-settings-grid">
+          <label class="card-name-field" style="margin:0;">
+            <span class="practice-label">Duel Mode</span>
+            <select id="mp-mode-select" class="practice-select">
+              <option value="first_wins">⚡ First-Answer Wins Round</option>
+              <option value="bonus_race">🏁 First-Bonus Race (5s Catch-up)</option>
+            </select>
+          </label>
+
           <label class="card-name-field" style="margin:0;">
             <span class="practice-label">Duel Scenario</span>
             <select id="mp-fn-select" class="practice-select">
@@ -1553,6 +1569,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=18"></script>
   <script src="./realtime.js?v=5"></script>
-  <script src="./app.js?v=52"></script>
+  <script src="./app.js?v=53"></script>
 </body>
 </html>
