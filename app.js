@@ -1226,7 +1226,7 @@ function renderWorldMap() {
       : "▶ Replay World 1";
     mapContinueBtn.onclick = () => {
       playSound("playClick");
-      loadLevel(nextWIdx, nextLIdx, true, false);
+      openWorldLevel(nextWIdx, nextLIdx);
     };
   }
 
