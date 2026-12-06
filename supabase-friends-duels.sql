@@ -272,3 +272,46 @@ begin
     alter publication supabase_realtime add table public.duel_invites;
   end if;
 end $$;
+
+-- 5. Safe RPC helper to cancel pending friend request, decline, or unfriend
+create or replace function public.delete_friendship(
+  p_friendship_id uuid default null,
+  p_other_user_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_viewer uuid := auth.uid();
+  v_deleted_count integer := 0;
+begin
+  if v_viewer is null then
+    return jsonb_build_object('ok', false, 'message', 'Authentication required.');
+  end if;
+
+  delete from public.friendships f
+  where (f.requester_id = v_viewer or f.addressee_id = v_viewer)
+    and (
+      (p_friendship_id is not null and f.id = p_friendship_id)
+      or (
+        p_other_user_id is not null
+        and (
+          (f.requester_id = v_viewer and f.addressee_id = p_other_user_id)
+          or (f.requester_id = p_other_user_id and f.addressee_id = v_viewer)
+        )
+      )
+    );
+
+  get diagnostics v_deleted_count = row_count;
+  return jsonb_build_object(
+    'ok', true,
+    'deleted_count', v_deleted_count,
+    'already_gone', v_deleted_count = 0
+  );
+end;
+$$;
+
+revoke all on function public.delete_friendship(uuid, uuid) from public;
+grant execute on function public.delete_friendship(uuid, uuid) to authenticated;

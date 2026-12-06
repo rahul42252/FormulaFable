@@ -1052,24 +1052,91 @@
     }
   }
 
-  async function deleteFriendship(friendshipId) {
+  async function deleteFriendship(friendshipId, otherUserId) {
     const user = getCurrentUser();
-    if (!isConfigured() || !user || !session || !session.access_token) {
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
       return { ok: false, message: "Log in first." };
     }
+    const cleanId = friendshipId ? String(friendshipId).trim() : "";
+    const cleanOtherId = otherUserId ? String(otherUserId).trim() : "";
+    if (!cleanId && !cleanOtherId) {
+      return { ok: false, message: "Missing friend request reference. Please refresh and try again." };
+    }
+
+    const extractDeletedRows = async (res) => {
+      if (res.status === 204) return [];
+      const parsed = await res.json().catch(() => null);
+      return parsed;
+    };
+
     try {
-      const res = await authedFetch(
-        `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}`,
-        {
-          method: "DELETE",
-          extraHeaders: { Prefer: "return=representation" },
+      if (cleanId) {
+        const res = await authedFetch(
+          `${baseUrl()}/rest/v1/friendships?id=eq.${encodeURIComponent(cleanId)}`,
+          {
+            method: "DELETE",
+            extraHeaders: { Prefer: "return=representation" },
+          }
+        );
+        const data = await extractDeletedRows(res);
+        if (!res.ok) {
+          return { ok: false, message: friendlyApiError(res, data, "Could not remove friendship.") };
         }
-      );
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        return { ok: false, message: friendlyApiError(res, data, "Could not remove friendship.") };
+        if (Array.isArray(data) && data.length > 0) {
+          return { ok: true, deleted: data[0] };
+        }
       }
-      return { ok: true };
+
+      if (cleanOtherId) {
+        const uid = encodeURIComponent(user.id);
+        const oid = encodeURIComponent(cleanOtherId);
+        const pairRes = await authedFetch(
+          `${baseUrl()}/rest/v1/friendships?or=(and(requester_id.eq.${uid},addressee_id.eq.${oid}),and(requester_id.eq.${oid},addressee_id.eq.${uid}))`,
+          {
+            method: "DELETE",
+            extraHeaders: { Prefer: "return=representation" },
+          }
+        );
+        const pairData = await extractDeletedRows(pairRes);
+        if (pairRes.ok && Array.isArray(pairData) && pairData.length > 0) {
+          return { ok: true, deleted: pairData[0] };
+        }
+      }
+
+      // Optional RPC fallback if DELETE RLS policy hasn't been applied on friendships table
+      try {
+        const rpcRes = await authedFetch(`${baseUrl()}/rest/v1/rpc/delete_friendship`, {
+          method: "POST",
+          body: JSON.stringify({
+            p_friendship_id: cleanId || null,
+            p_other_user_id: cleanOtherId || null,
+          }),
+        });
+        const rpcData = await rpcRes.json().catch(() => null);
+        if (rpcRes.ok && rpcData && rpcData.ok) {
+          return { ok: true, alreadyGone: Boolean(rpcData.already_gone) };
+        }
+      } catch {
+        // Ignore if RPC is not installed
+      }
+
+      // Verify whether the row is genuinely gone or still blocked by database RLS
+      const uid = encodeURIComponent(user.id);
+      const checkUrl = cleanId
+        ? `${baseUrl()}/rest/v1/friendships?select=id&id=eq.${encodeURIComponent(cleanId)}`
+        : `${baseUrl()}/rest/v1/friendships?select=id&or=(and(requester_id.eq.${uid},addressee_id.eq.${encodeURIComponent(cleanOtherId)}),and(requester_id.eq.${encodeURIComponent(cleanOtherId)},addressee_id.eq.${uid}))`;
+      const checkRes = await authedFetch(checkUrl);
+      if (checkRes.ok) {
+        const remaining = await checkRes.json().catch(() => []);
+        if (Array.isArray(remaining) && remaining.length === 0) {
+          return { ok: true, alreadyGone: true };
+        }
+        return {
+          ok: false,
+          message: "Could not cancel request due to missing database DELETE permission on friendships. Run supabase-friends-duels.sql in Supabase.",
+        };
+      }
+      return { ok: false, message: "Could not remove friend request. Please try again." };
     } catch {
       return { ok: false, message: "Network error removing friendship." };
     }

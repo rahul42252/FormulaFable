@@ -7989,6 +7989,7 @@ function initSocialAndMultiplayerUI() {
 
     const friendsState = {
       friendships: [],
+      friendshipsLoadedOnce: false,
       activeTab: "discover",
       previousScreen: startScreen,
       directoryPlayers: [],
@@ -8082,26 +8083,58 @@ function initSocialAndMultiplayerUI() {
       );
     }
 
+    function removeLocalRelationship(friendshipId, otherUserId) {
+      friendsState.friendships = friendsState.friendships.filter((f) => {
+        if (friendshipId && f.id === friendshipId) return false;
+        if (otherUserId && f.otherId === otherUserId) return false;
+        return true;
+      });
+      if (Array.isArray(friendsState.directoryPlayers) && otherUserId) {
+        friendsState.directoryPlayers.forEach((p) => {
+          if (!p) return;
+          const pid = p.user_id || p.id;
+          if (pid === otherUserId || (friendshipId && p.friendship_id === friendshipId)) {
+            p.relationship_status = "none";
+            p.relationship_direction = null;
+            p.friendship_id = null;
+          }
+        });
+      }
+      renderAllFriendsUI();
+    }
+
     function createCancelPendingRequestButton(rel, targetName, onCancelled) {
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn btn--ghost btn--sm";
       cancelBtn.textContent = "Cancel Request";
-      cancelBtn.addEventListener("click", async () => {
+      cancelBtn.addEventListener("click", async (e) => {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        if (e && typeof e.stopPropagation === "function") e.stopPropagation();
         playSound("playClick");
+        if (!CloudLB || !CloudLB.deleteFriendship) return;
+        const relId = rel && rel.id ? rel.id : null;
+        const targetId = rel && rel.otherId ? rel.otherId : null;
+        if (!relId && !targetId) {
+          const errMsg = "Could not identify friend request to cancel.";
+          showFriendsStatus(errMsg, true);
+          if (typeof onCancelled === "function") onCancelled(false, errMsg);
+          return;
+        }
         cancelBtn.disabled = true;
         cancelBtn.textContent = "Cancelling...";
-        const res = await CloudLB.deleteFriendship(rel.id);
+        const res = await CloudLB.deleteFriendship(relId, targetId);
         if (!res || !res.ok) {
           cancelBtn.disabled = false;
           cancelBtn.textContent = "Cancel Request";
+          const errMsg = (res && res.message) || "Could not cancel friend request.";
+          showFriendsStatus(errMsg, true);
           if (typeof onCancelled === "function") {
-            onCancelled(false, (res && res.message) || "Could not cancel friend request.");
-          } else {
-            showFriendsStatus((res && res.message) || "Could not cancel friend request.", true);
+            onCancelled(false, errMsg);
           }
           return;
         }
+        removeLocalRelationship(relId, targetId);
         const okMsg = `Cancelled friend request to ${targetName || "player"}.`;
         showFriendsStatus(okMsg, false);
         await refreshFriendships();
@@ -8272,9 +8305,28 @@ function initSocialAndMultiplayerUI() {
           info.appendChild(createInlineProfileButton(player.username || "Player", targetId));
 
           const rel = getRelationshipForUser(targetId);
+          const effectiveRel =
+            rel ||
+            (!friendsState.friendshipsLoadedOnce && player.friendship_id
+              ? {
+                  id: player.friendship_id,
+                  status: player.relationship_status,
+                  direction: player.relationship_direction,
+                  otherId: targetId,
+                  otherUsername: player.username,
+                }
+              : null);
           const isSelf = Boolean(myId && targetId === myId);
-          const relStatus = rel ? rel.status : player.relationship_status;
-          const relDir = rel ? rel.direction : player.relationship_direction;
+          const relStatus = effectiveRel
+            ? effectiveRel.status
+            : friendsState.friendshipsLoadedOnce
+              ? "none"
+              : player.relationship_status;
+          const relDir = effectiveRel
+            ? effectiveRel.direction
+            : friendsState.friendshipsLoadedOnce
+              ? null
+              : player.relationship_direction;
 
           if (isSelf) {
             const tag = document.createElement("span");
@@ -8317,7 +8369,7 @@ function initSocialAndMultiplayerUI() {
 
           const actions = document.createElement("div");
           actions.className = "friends-row__actions";
-          if (!isSelf && !rel) {
+          if (!isSelf && !effectiveRel) {
             const addBtn = document.createElement("button");
             addBtn.type = "button";
             addBtn.className = "btn btn--primary btn--sm";
@@ -8331,22 +8383,21 @@ function initSocialAndMultiplayerUI() {
               });
             });
             actions.appendChild(addBtn);
-          } else if (!isSelf && rel && rel.status === "pending" && rel.direction === "outgoing") {
-            const cancelBtn = createCancelPendingRequestButton(rel, player.username, (ok) => {
+          } else if (!isSelf && effectiveRel && effectiveRel.status === "pending" && effectiveRel.direction === "outgoing") {
+            const cancelBtn = createCancelPendingRequestButton(effectiveRel, player.username, (ok) => {
               if (ok && friendsState.selectedProfileUserId === targetId) {
                 openInlinePlayerProfile(targetId, { silentLoading: true, openMobileDetail: false });
               }
             });
-            cancelBtn.addEventListener("click", (e) => e.stopPropagation(), true);
             actions.appendChild(cancelBtn);
-          } else if (!isSelf && rel && rel.status === "accepted") {
+          } else if (!isSelf && effectiveRel && effectiveRel.status === "accepted") {
             const duelBtn = document.createElement("button");
             duelBtn.type = "button";
             duelBtn.className = "btn btn--primary btn--sm";
             duelBtn.textContent = "⚔️ Duel";
             duelBtn.addEventListener("click", (e) => {
               e.stopPropagation();
-              handleChallengeFriend(rel, duelBtn);
+              handleChallengeFriend(effectiveRel, duelBtn);
             });
             actions.appendChild(duelBtn);
           }
@@ -8489,12 +8540,13 @@ function initSocialAndMultiplayerUI() {
           e.stopPropagation();
           playSound("playClick");
           declineBtn.disabled = true;
-          const res = await CloudLB.deleteFriendship(req.id);
+          const res = await CloudLB.deleteFriendship(req.id, req.otherId);
           if (!res || !res.ok) {
             declineBtn.disabled = false;
             showFriendsStatus((res && res.message) || "Could not decline friend request.", true);
             return;
           }
+          removeLocalRelationship(req.id, req.otherId);
           showFriendsStatus(`Declined request from ${req.otherUsername}.`, false);
           await refreshFriendships();
           if (friendsState.selectedProfileUserId === req.otherId) {
@@ -8534,7 +8586,6 @@ function initSocialAndMultiplayerUI() {
               openInlinePlayerProfile(req.otherId, { silentLoading: true, openMobileDetail: false });
             }
           });
-          cancelBtn.addEventListener("click", (e) => e.stopPropagation(), true);
           actions.appendChild(cancelBtn);
 
           row.append(info, actions);
@@ -8553,6 +8604,7 @@ function initSocialAndMultiplayerUI() {
     async function refreshFriendships() {
       if (!CloudLB || !CloudLB.fetchFriendships || !isPlayerLoggedIn()) {
         friendsState.friendships = [];
+        friendsState.friendshipsLoadedOnce = false;
         renderAllFriendsUI();
         return;
       }
@@ -8564,6 +8616,7 @@ function initSocialAndMultiplayerUI() {
         return;
       }
       friendsState.friendships = Array.isArray(res.friendships) ? res.friendships : [];
+      friendsState.friendshipsLoadedOnce = true;
       renderAllFriendsUI();
     }
 
@@ -8983,7 +9036,7 @@ function initSocialAndMultiplayerUI() {
         if (!target || !CloudLB || !CloudLB.deleteFriendship) return;
         playSound("playClick");
         unfriendConfirmBtn.disabled = true;
-        const res = await CloudLB.deleteFriendship(target.id);
+        const res = await CloudLB.deleteFriendship(target.id, target.otherId);
         unfriendConfirmBtn.disabled = false;
         friendsState.pendingUnfriend = null;
         if (unfriendOverlay) unfriendOverlay.hidden = true;
@@ -8991,6 +9044,7 @@ function initSocialAndMultiplayerUI() {
           showFriendsStatus((res && res.message) || "Could not remove friend.", true);
           return;
         }
+        removeLocalRelationship(target.id, target.otherId);
         showFriendsStatus(`Removed ${target.otherUsername} from friends.`, false);
         await refreshFriendships();
         if (friendsState.selectedProfileUserId === target.otherId) {
@@ -9338,12 +9392,13 @@ function initSocialAndMultiplayerUI() {
           declineBtn.addEventListener("click", async () => {
             playSound("playClick");
             declineBtn.disabled = true;
-            const res = await CloudLB.deleteFriendship(relObj.id);
+            const res = await CloudLB.deleteFriendship(relObj.id, targetId);
             if (!res || !res.ok) {
               declineBtn.disabled = false;
               showViewProfileStatus(view, (res && res.message) || "Could not decline request.", true);
               return;
             }
+            removeLocalRelationship(relObj.id, targetId);
             showViewProfileStatus(view, `Declined request from ${profile.username}.`, false);
             await refreshFriendships();
             reloadSelfView();
@@ -9703,6 +9758,7 @@ function initSocialAndMultiplayerUI() {
 
     window.__onUserSignedOut = function () {
       friendsState.friendships = [];
+      friendsState.friendshipsLoadedOnce = false;
       friendsState.directoryPlayers = [];
       friendsState.directoryHasMore = false;
       friendsState.directoryTotal = 0;
