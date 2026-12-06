@@ -1143,6 +1143,8 @@ function switchScreen(activeEl) {
   }
   syncBackgroundMusic();
   syncRealtimePresence();
+  const scrollViewport = document.getElementById("ff-scroll-viewport");
+  if (scrollViewport) scrollViewport.scrollTop = 0;
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 

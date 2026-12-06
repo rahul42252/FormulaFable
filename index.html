@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=26" />
+  <link rel="stylesheet" href="./styles.css?v=27" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
-<body class="ff-app-shell">
+<body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
   <div id="remote-announcement-bar" class="remote-announcement-bar" role="status" hidden></div>
 
@@ -24,6 +24,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Scrollable Viewport Container (ensures wheel/touch scroll works even inside scrolling="no" iframes like itch.io) -->
+  <div id="ff-scroll-viewport" class="ff-scroll-viewport" tabindex="-1">
 
   <!-- Start Screen -->
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
@@ -719,6 +722,8 @@
     </nav>
   </footer>
 
+  </div>
+
   <!-- World Completion Celebration Overlay -->
   <div
     id="celebration-overlay"
@@ -1235,6 +1240,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=15"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=40"></script>
+  <script src="./app.js?v=41"></script>
 </body>
 </html>

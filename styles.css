@@ -64,13 +64,39 @@ body.ff-app-shell {
   flex-direction: column;
 }
 
+body.ff-viewport-lock {
+  height: 100vh;
+  height: var(--ff-vh, 100dvh);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.ff-scroll-viewport {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.ff-scroll-viewport:focus {
+  outline: none;
+}
+
 .screen {
   display: none;
   width: 100%;
   min-height: 0;
 }
 
-body.ff-app-shell > .screen {
+body.ff-app-shell > .screen,
+.ff-scroll-viewport > .screen {
   flex: 1 0 auto;
 }
 
