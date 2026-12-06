@@ -3318,3 +3318,22 @@ body.ff-app-shell > .screen {
 .mp-qm-timer {
   font-family: "SF Mono", Menlo, Consolas, monospace;
 }
+
+.profile-notify-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.profile-notify-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--excel-green);
+  cursor: pointer;
+}

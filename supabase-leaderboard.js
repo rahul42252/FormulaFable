@@ -418,6 +418,44 @@
     return created.ok ? created.profile : null;
   }
 
+  async function updateFriendEmailPreference(enabled) {
+    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
+    const user = getCurrentUser();
+    if (!user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Log in first to update notification preferences." };
+    }
+    const allowEmails = Boolean(enabled);
+    // Best-effort sync to public.profiles if the email_friend_requests column migration has been applied
+    try {
+      await authedFetch(`${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ email_friend_requests: allowEmails, updated_at: new Date().toISOString() }),
+      });
+    } catch {
+      // Ignore if column does not exist yet
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/auth/v1/user`, {
+        method: "PUT",
+        body: JSON.stringify({ data: { email_friend_requests: allowEmails } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Could not update email preference.") };
+      }
+      if (data && data.id) {
+        saveSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token || null,
+          user: data,
+        });
+      }
+      return { ok: true, enabled: allowEmails };
+    } catch {
+      return { ok: false, message: "Network error saving email preference." };
+    }
+  }
+
   async function updateDisplayName(displayName) {
     if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
     if (!session || !session.access_token) {
@@ -1010,6 +1048,7 @@
     resetPassword,
     updatePassword,
     updateDisplayName,
+    updateFriendEmailPreference,
     consumeAuthCallbackFromUrl,
     signOut,
     saveCloudProgress,

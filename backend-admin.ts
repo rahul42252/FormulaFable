@@ -709,4 +709,108 @@ export function registerAdminBackend(app: Express) {
     }
     res.json({ ok: true });
   });
+
+  // Optional Express-side email trigger for friend requests (used alongside Supabase Edge Function)
+  app.post('/api/friends/notify-request', async (req: Request, res: Response) => {
+    const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+    if (!resendApiKey || !SUPABASE_SERVICE_ROLE_KEY) {
+      res.json({ ok: true, skipped: 'Express email provider not configured (handled by Supabase webhook if enabled).' });
+      return;
+    }
+
+    const authHeader = String(req.headers.authorization || '');
+    const userToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const friendshipId = String(req.body?.friendshipId || '').trim();
+    if (!userToken || !friendshipId) {
+      res.status(400).json({ error: 'Bearer token and friendshipId required.' });
+      return;
+    }
+
+    const callerRes = await sbFetch('/auth/v1/user', { token: userToken });
+    if (!callerRes.ok || !callerRes.data?.id) {
+      res.status(401).json({ error: 'Invalid user session.' });
+      return;
+    }
+    const callerId = String(callerRes.data.id);
+
+    const frRes = await sbFetch(
+      `/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}&requester_id=eq.${encodeURIComponent(callerId)}&status=eq.pending&select=id,requester_id,addressee_id,status`,
+      { token: SUPABASE_SERVICE_ROLE_KEY }
+    );
+    const frRow = Array.isArray(frRes.data) ? frRes.data[0] : null;
+    if (!frRes.ok || !frRow) {
+      res.status(404).json({ error: 'Pending friend request not found.' });
+      return;
+    }
+
+    // Best-effort atomic claim via email_notified_at so webhook & Express never double-send
+    const claimRes = await sbFetch(
+      `/rest/v1/friendships?id=eq.${encodeURIComponent(friendshipId)}&email_notified_at=is.null`,
+      {
+        method: 'PATCH',
+        token: SUPABASE_SERVICE_ROLE_KEY,
+        prefer: 'return=representation',
+        body: { email_notified_at: new Date().toISOString() },
+      }
+    );
+    if (claimRes.ok && Array.isArray(claimRes.data) && claimRes.data.length === 0) {
+      res.json({ ok: true, skipped: 'Already notified' });
+      return;
+    }
+
+    const [recipientAuth, profilesRes] = await Promise.all([
+      sbFetch(`/auth/v1/admin/users/${encodeURIComponent(frRow.addressee_id)}`, { token: SUPABASE_SERVICE_ROLE_KEY }),
+      sbFetch(
+        `/rest/v1/profiles?id=in.(${encodeURIComponent(callerId)},${encodeURIComponent(frRow.addressee_id)})&select=*`,
+        { token: SUPABASE_SERVICE_ROLE_KEY }
+      ),
+    ]);
+
+    const recipientUser = recipientAuth.data;
+    if (!recipientAuth.ok || !recipientUser?.email) {
+      res.json({ ok: true, skipped: 'Recipient has no email address' });
+      return;
+    }
+
+    const profileMap = new Map<string, any>();
+    if (Array.isArray(profilesRes.data)) {
+      for (const p of profilesRes.data) profileMap.set(p.id, p);
+    }
+    const recipientProfile = profileMap.get(frRow.addressee_id);
+    const senderProfile = profileMap.get(callerId);
+    if (recipientUser.user_metadata?.email_friend_requests === false || recipientProfile?.email_friend_requests === false) {
+      res.json({ ok: true, skipped: 'Recipient opted out' });
+      return;
+    }
+
+    const senderName = String(senderProfile?.username || callerRes.data.user_metadata?.full_name || 'A Formula Fable player').slice(0, 28);
+    const recipientName = String(recipientProfile?.username || recipientUser.user_metadata?.full_name || 'Excel Explorer').slice(0, 28);
+    const gameUrl = (process.env.GAME_URL || 'https://rahul42252.github.io/FormulaFable/').trim();
+    const emailFrom = (process.env.EMAIL_FROM || 'Formula Fable <onboarding@resend.dev>').trim();
+
+    const esc = (s: string) =>
+      String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const mailRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: emailFrom,
+        to: [recipientUser.email],
+        subject: `${senderName} sent you a Friend Request on Formula Fable!`,
+        html: `<p>Hi <strong>${esc(recipientName)}</strong>,</p><p><strong>${esc(senderName)}</strong> sent you a friend request on Formula Fable!</p><p><a href="${esc(gameUrl)}">Open Formula Fable</a> to accept and play live spreadsheet duels.</p>`,
+        text: `Hi ${recipientName}, ${senderName} sent you a friend request on Formula Fable! Open ${gameUrl} to accept.`,
+      }),
+    });
+
+    if (!mailRes.ok) {
+      const errBody = await mailRes.json().catch(() => ({}));
+      res.status(502).json({ error: 'Resend API failed', detail: errBody });
+      return;
+    }
+    res.json({ ok: true });
+  });
 }

@@ -5736,6 +5736,7 @@ function initSocialAndMultiplayerUI() {
   const profileStatDaily = document.getElementById("profile-stat-daily");
   const profileStatBadges = document.getElementById("profile-stat-badges");
   const profileNameInput = document.getElementById("profile-name-input");
+  const profileEmailNotify = document.getElementById("profile-email-notify");
   const profileStatus = document.getElementById("profile-status");
   const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
   const profileChangePwBtn = document.getElementById("profile-change-pw-btn");
@@ -5932,6 +5933,9 @@ function initSocialAndMultiplayerUI() {
     if (profileNameInput) {
       profileNameInput.value = getSocialPlayerName();
     }
+    if (profileEmailNotify) {
+      profileEmailNotify.checked = !user.user_metadata || user.user_metadata.email_friend_requests !== false;
+    }
     if (profileStatus) profileStatus.textContent = "";
     if (profileCertificateBtn) {
       profileCertificateBtn.hidden = !isAllCampaignCompleted();
@@ -6000,6 +6004,13 @@ function initSocialAndMultiplayerUI() {
         const res = await CloudLB.updateDisplayName(cleanName);
         statusText = res && res.message ? res.message : "Display name saved!";
         if (res && !res.ok) statusColor = "var(--error-red)";
+        if (profileEmailNotify && CloudLB.updateFriendEmailPreference) {
+          const prefRes = await CloudLB.updateFriendEmailPreference(profileEmailNotify.checked);
+          if (prefRes && !prefRes.ok) {
+            statusText = prefRes.message || statusText;
+            statusColor = "var(--error-red)";
+          }
+        }
       }
 
       if (profileSaveNameBtn) profileSaveNameBtn.disabled = false;
@@ -7196,6 +7207,19 @@ function initSocialAndMultiplayerUI() {
               addBtn.textContent = "Add Friend";
               showFriendsStatus((res && res.message) || "Could not send friend request.", true);
               return;
+            }
+            if (hasBackendApiHost() && res.friendship && res.friendship.id && CloudLB.getAccessToken) {
+              const token = CloudLB.getAccessToken();
+              if (token) {
+                fetch("/api/friends/notify-request", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({ friendshipId: res.friendship.id }),
+                }).catch(() => {});
+              }
             }
             showFriendsStatus(`Friend request sent to ${player.username}!`, false);
             await refreshFriendships();
