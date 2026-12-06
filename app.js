@@ -1202,6 +1202,34 @@ function renderWorldMap() {
   mapStreakText.textContent = String(gameState.currentStreak);
   mapBestStreak.textContent = `Best: ${gameState.bestStreak}`;
 
+  const mapContinueBtn = document.getElementById("map-continue-btn");
+  if (mapContinueBtn) {
+    let nextWIdx = 0;
+    let nextLIdx = 0;
+    let foundOpen = false;
+    for (let wi = 0; wi < WORLDS.length; wi += 1) {
+      if (!isWorldUnlocked(wi)) continue;
+      const w = WORLDS[wi];
+      const openIdx = w.levels.findIndex((lvl) => !gameState.levelScores.has(levelKey(w.worldNumber, lvl.levelNumber)));
+      if (openIdx !== -1) {
+        nextWIdx = wi;
+        nextLIdx = openIdx;
+        foundOpen = true;
+        break;
+      }
+    }
+    const targetWorld = WORLDS[nextWIdx] || WORLDS[0];
+    mapContinueBtn.textContent = foundOpen
+      ? totalCompleted === 0
+        ? `▶ Start World ${targetWorld.worldNumber}`
+        : `▶ Continue World ${targetWorld.worldNumber}`
+      : "▶ Replay World 1";
+    mapContinueBtn.onclick = () => {
+      playSound("playClick");
+      loadLevel(nextWIdx, nextLIdx, true, false);
+    };
+  }
+
   worldMapGrid.innerHTML = "";
   updateStartExtrasUI();
 

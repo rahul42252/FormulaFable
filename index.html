@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=33" />
+  <link rel="stylesheet" href="./styles.css?v=34" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -232,32 +232,6 @@
       </div>
 
       <div class="topbar__hud">
-        <div class="hud-level">
-          <span id="map-progress-text" class="hud-level__text">0 / 20 Levels</span>
-          <div
-            id="map-progress-bar"
-            class="progress-bar"
-            role="progressbar"
-            aria-label="Campaign progress"
-            aria-valuemin="0"
-            aria-valuemax="20"
-            aria-valuenow="0"
-          >
-            <div id="map-progress-fill" class="progress-bar__fill"></div>
-          </div>
-        </div>
-
-        <div class="hud-streak" title="Current and best consecutive streak">
-          <span class="hud-streak__icon" aria-hidden="true">🔥</span>
-          <span id="map-streak-text" class="hud-streak__value">0</span>
-          <span id="map-best-streak" class="hud-streak__best">Best: 0</span>
-        </div>
-
-        <div class="hud-score">
-          <span class="hud-score__label">Total Score</span>
-          <span id="map-total-score" class="hud-score__value">0</span>
-        </div>
-
         <button id="map-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
           ?
         </button>
@@ -289,11 +263,49 @@
     </header>
 
     <main class="map-container">
+      <section class="map-hero-card" aria-label="Campaign Overview">
+        <div class="map-hero-card__left">
+          <h1 class="map-title map-hero-card__title">🗺️ Campaign World Map</h1>
+          <p class="map-subtitle map-hero-card__subtitle">
+            Complete all 5 core levels in each world to unlock the next, or tackle Fix-the-Error bonus levels.
+          </p>
+          <div class="map-hero-stats">
+            <div class="hud-level">
+              <span id="map-progress-text" class="hud-level__text">0 / 48 Levels</span>
+              <div
+                id="map-progress-bar"
+                class="progress-bar"
+                role="progressbar"
+                aria-label="Campaign progress"
+                aria-valuemin="0"
+                aria-valuemax="48"
+                aria-valuenow="0"
+              >
+                <div id="map-progress-fill" class="progress-bar__fill"></div>
+              </div>
+            </div>
+
+            <div class="hud-streak" title="Current and best consecutive streak">
+              <span class="hud-streak__icon" aria-hidden="true">🔥</span>
+              <span id="map-streak-text" class="hud-streak__value">0</span>
+              <span id="map-best-streak" class="hud-streak__best">Best: 0</span>
+            </div>
+
+            <div class="hud-score">
+              <span class="hud-score__label">Total Score</span>
+              <span id="map-total-score" class="hud-score__value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-hero-card__right">
+          <button id="map-continue-btn" class="btn btn--primary map-hero-continue-btn" type="button">
+            ▶ Continue Campaign
+          </button>
+        </div>
+      </section>
+
       <div class="map-header">
-        <h1 class="map-title">Select a World</h1>
-        <p class="map-subtitle">
-          Complete all 5 core levels in a world to unlock the next world, tackle Fix-the-Error bonus levels, or jump into Practice Mode.
-        </p>
         <div class="map-quick-actions" aria-label="Game Modes">
           <button id="map-multiplayer-btn" class="btn btn--primary" type="button">
             ⚔️ Multiplayer
@@ -1541,6 +1553,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=17"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=47"></script>
+  <script src="./app.js?v=48"></script>
 </body>
 </html>
