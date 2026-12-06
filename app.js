@@ -8215,6 +8215,27 @@ function initSocialAndMultiplayerUI() {
     const ppModalView = bindProfileView("pp");
     const ppInlineView = inlinePpCard ? bindProfileView("inline-pp") : null;
 
+    function wireWorldsSliderNav(prefix) {
+      const track = document.getElementById(`${prefix}-worlds-bars`);
+      const prev = document.getElementById(`${prefix}-worlds-prev`);
+      const next = document.getElementById(`${prefix}-worlds-next`);
+      if (!track) return;
+      if (prev) {
+        prev.addEventListener("click", () => {
+          playSound("playClick");
+          if (typeof track.scrollBy === "function") track.scrollBy({ left: -240, behavior: "smooth" });
+        });
+      }
+      if (next) {
+        next.addEventListener("click", () => {
+          playSound("playClick");
+          if (typeof track.scrollBy === "function") track.scrollBy({ left: 240, behavior: "smooth" });
+        });
+      }
+    }
+    wireWorldsSliderNav("pp");
+    wireWorldsSliderNav("inline-pp");
+
     const ppState = {
       currentUserId: null,
       requestSeq: 0,
@@ -8562,17 +8583,20 @@ function initSocialAndMultiplayerUI() {
           const top = document.createElement("div");
           top.className = "pp-world-mini__top";
           const wLabel = document.createElement("span");
-          wLabel.textContent = `W${w.worldNumber}`;
+          wLabel.textContent = `World ${w.worldNumber}`;
           const wCount = document.createElement("span");
-          wCount.textContent = `${doneInWorld}/${w.levels.length}`;
+          wCount.textContent = doneInWorld >= w.levels.length ? `✓ ${doneInWorld}/${w.levels.length}` : `${doneInWorld}/${w.levels.length}`;
           top.append(wLabel, wCount);
+          const wTitle = document.createElement("div");
+          wTitle.className = "pp-world-mini__title";
+          wTitle.textContent = w.title;
           const bar = document.createElement("div");
           bar.className = "pp-world-mini__bar";
           const fill = document.createElement("div");
           fill.className = "pp-world-mini__fill";
           fill.style.width = `${pct}%`;
           bar.appendChild(fill);
-          card.append(top, bar);
+          card.append(top, wTitle, bar);
           card.title = `World ${w.worldNumber}: ${w.title} (${doneInWorld}/${w.levels.length})`;
           view.worldsBars.appendChild(card);
         });

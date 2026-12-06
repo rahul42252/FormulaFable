@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=30" />
+  <link rel="stylesheet" href="./styles.css?v=31" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -885,7 +885,13 @@
               <div class="pp-section">
                 <div class="friends-section-head">
                   <span class="friends-section-title">Worlds Mastery</span>
-                  <span id="inline-pp-highest-world" class="pp-section-sub"></span>
+                  <div class="pp-worlds-head-right">
+                    <span id="inline-pp-highest-world" class="pp-section-sub"></span>
+                    <div class="pp-worlds-nav" aria-label="Worlds Slider Controls">
+                      <button id="inline-pp-worlds-prev" class="pp-worlds-nav-btn" type="button" aria-label="Previous worlds">‹</button>
+                      <button id="inline-pp-worlds-next" class="pp-worlds-nav-btn" type="button" aria-label="Next worlds">›</button>
+                    </div>
+                  </div>
                 </div>
                 <div id="inline-pp-worlds-bars" class="pp-worlds-grid"></div>
               </div>
@@ -1464,7 +1470,13 @@
         <div class="pp-section">
           <div class="friends-section-head">
             <span class="friends-section-title">Worlds Mastery</span>
-            <span id="pp-highest-world" class="pp-section-sub"></span>
+            <div class="pp-worlds-head-right">
+              <span id="pp-highest-world" class="pp-section-sub"></span>
+              <div class="pp-worlds-nav" aria-label="Worlds Slider Controls">
+                <button id="pp-worlds-prev" class="pp-worlds-nav-btn" type="button" aria-label="Previous worlds">‹</button>
+                <button id="pp-worlds-next" class="pp-worlds-nav-btn" type="button" aria-label="Next worlds">›</button>
+              </div>
+            </div>
           </div>
           <div id="pp-worlds-bars" class="pp-worlds-grid"></div>
         </div>
@@ -1525,6 +1537,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=17"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=45"></script>
+  <script src="./app.js?v=46"></script>
 </body>
 </html>

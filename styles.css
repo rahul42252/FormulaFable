@@ -3561,18 +3561,64 @@ body.ff-app-shell > .screen,
   color: var(--text-main);
 }
 
-.pp-worlds-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.pp-worlds-head-right {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+}
+
+.pp-worlds-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pp-worlds-nav-btn {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pp-worlds-nav-btn:hover {
+  border-color: var(--excel-green);
+  background: #ecfdf5;
+  color: var(--excel-green-dark);
+}
+
+.pp-worlds-grid {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 2px 2px 6px;
   margin-top: 6px;
+  scrollbar-width: thin;
 }
 
 .pp-world-mini {
-  padding: 8px 9px;
-  border-radius: 10px;
+  flex: 0 0 calc((100% - 20px) / 3);
+  min-width: 150px;
+  scroll-snap-align: start;
+  padding: 10px 12px;
+  border-radius: 12px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .pp-world-mini--done {
@@ -3584,10 +3630,18 @@ body.ff-app-shell > .screen,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 800;
+  color: var(--excel-green-dark);
+}
+
+.pp-world-mini__title {
+  font-size: 0.82rem;
+  font-weight: 700;
   color: var(--text-main);
-  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pp-world-mini__bar {
