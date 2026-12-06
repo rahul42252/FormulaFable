@@ -7375,6 +7375,13 @@ function initSocialAndMultiplayerUI() {
       }
     }
 
+    function isUserOnlineNow(userId) {
+      if (!userId) return false;
+      const myId = getSocialUserId();
+      if (myId && userId === myId) return true;
+      return Array.isArray(latestLobbyPlayers) && latestLobbyPlayers.some((p) => p && p.userId === userId);
+    }
+
     function bindRowProfileClick(row, targetUserId) {
       if (!row || !targetUserId) return;
       row.classList.add("friends-row--clickable");
@@ -7460,7 +7467,10 @@ function initSocialAndMultiplayerUI() {
 
           const meta = document.createElement("div");
           meta.className = "friends-row__meta";
-          const metaParts = [player.activity_label || "Recently active"];
+          const metaParts = [];
+          if (isUserOnlineNow(targetId)) {
+            metaParts.push("🟢 Online");
+          }
           if (player.profile_visibility === "friends" && relStatus !== "accepted" && !isSelf) {
             metaParts.push("🔒 Friends Only");
           } else if (!player.partialFallback && typeof player.total_score === "number") {
@@ -7473,6 +7483,7 @@ function initSocialAndMultiplayerUI() {
             metaParts.push(`⚡ ${player.favorite_formula}`);
           }
           meta.textContent = metaParts.join(" · ");
+          meta.hidden = metaParts.length === 0;
 
           stack.append(info, meta);
 
@@ -8332,7 +8343,13 @@ function initSocialAndMultiplayerUI() {
         view.relPill.hidden = !relLabel;
       }
       if (view.activityPill) {
-        view.activityPill.textContent = `🟢 ${profile.activity_label || "Recently active"}`;
+        if (isUserOnlineNow(targetId)) {
+          view.activityPill.textContent = "🟢 Online";
+          view.activityPill.hidden = false;
+        } else {
+          view.activityPill.textContent = "";
+          view.activityPill.hidden = true;
+        }
       }
       if (view.formulaPill) {
         if (profile.favorite_formula) {
