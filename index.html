@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=28" />
+  <link rel="stylesheet" href="./styles.css?v=29" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -709,6 +709,210 @@
     </main>
   </div>
 
+  <!-- Dedicated Full-Page Friends & All Players Screen -->
+  <div id="friends-screen" class="screen" aria-label="Friends and Players" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <span class="topbar__logo" aria-hidden="true">fx</span>
+        <span class="topbar__title">Formula Fable</span>
+        <span class="topbar__world">Friends &amp; Players</span>
+      </div>
+      <div class="topbar__hud">
+        <button id="friends-back-btn" class="btn btn--ghost" type="button">← Back</button>
+        <button id="friends-map-btn" class="btn btn--ghost" type="button">World Map</button>
+        <button id="friends-lb-btn" class="btn btn--ghost" type="button">🏆 Leaderboard</button>
+        <button id="friends-home-btn" class="btn btn--ghost" type="button">Home</button>
+      </div>
+    </header>
+
+    <main class="friends-page-container">
+      <div class="map-header">
+        <h1 class="map-title">👥 Players &amp; Friends</h1>
+        <p class="map-subtitle">
+          Browse all players, click any username to inspect their profile right on this page, send friend requests, and challenge friends to a duel.
+        </p>
+      </div>
+
+      <div class="friends-workspace">
+        <section class="friends-directory-col" aria-label="Players Directory">
+          <div class="friends-tabs" role="tablist">
+            <button id="friends-tab-discover" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">
+              🌐 All Players
+            </button>
+            <button id="friends-tab-list" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">
+              My Friends
+            </button>
+            <button id="friends-tab-requests" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">
+              <span>Requests</span>
+              <span id="friends-tab-requests-badge" class="friends-badge" hidden>0</span>
+            </button>
+          </div>
+
+          <div id="friends-status" class="friends-status" hidden></div>
+
+          <div id="friends-discover-panel" class="friends-panel">
+            <form id="friends-search-form" class="friends-search-row" autocomplete="off">
+              <input
+                id="friends-search-input"
+                class="practice-input"
+                type="text"
+                maxlength="28"
+                placeholder="Search all players by username..."
+                aria-label="Search players by username"
+              />
+              <button id="friends-search-btn" class="btn btn--primary btn--sm" type="submit">Search</button>
+              <button id="friends-search-clear-btn" class="btn btn--ghost btn--sm" type="button" hidden>Clear</button>
+            </form>
+
+            <div class="friends-filter-bar">
+              <label class="friends-filter-select-wrap">
+                <span class="practice-label">Sort</span>
+                <select id="friends-sort-select" class="practice-select friends-sort-select">
+                  <option value="recent">Recently Active</option>
+                  <option value="score">Top Score</option>
+                  <option value="name">Username (A–Z)</option>
+                </select>
+              </label>
+              <label class="friends-active-toggle">
+                <input id="friends-active-only" type="checkbox" />
+                <span>Active this week</span>
+              </label>
+            </div>
+
+            <div id="friends-directory-loading" class="friends-empty" hidden>Loading players...</div>
+            <div id="friends-search-results" class="friends-list"></div>
+
+            <div id="friends-discover-footer" class="friends-discover-footer" hidden>
+              <span id="friends-directory-count" class="pp-section-sub"></span>
+              <button id="friends-load-more-btn" class="btn btn--ghost btn--sm" type="button" hidden>Load More Players</button>
+            </div>
+          </div>
+
+          <div id="friends-list-panel" class="friends-list" hidden></div>
+          <div id="friends-requests-panel" class="friends-list" hidden></div>
+        </section>
+
+        <aside id="friends-inline-profile-col" class="friends-profile-col" aria-label="Player Profile Detail">
+          <div id="friends-inline-back-bar" class="friends-inline-back-bar">
+            <button id="friends-inline-back-btn" class="btn btn--ghost btn--sm" type="button">← Back to Players</button>
+          </div>
+
+          <div id="inline-pp-empty" class="friends-empty friends-inline-empty">
+            <div class="friends-inline-empty__icon" aria-hidden="true">👤</div>
+            <strong>Select a player to view their profile</strong>
+            <p>Click any username on the left to inspect their campaign progress, streaks, earned badges, and 1v1 duel record without leaving this page.</p>
+          </div>
+
+          <div id="inline-pp-card" class="friends-inline-profile-card" hidden>
+            <div class="friends-modal-head">
+              <div class="pp-header-identity">
+                <div class="pp-name-row">
+                  <h2 id="inline-pp-username" class="celebration-card__title">Player Profile</h2>
+                  <span id="inline-pp-title-pill" class="pp-pill pp-pill--title" hidden></span>
+                  <span id="inline-pp-rel-pill" class="friends-row__tag" hidden></span>
+                </div>
+                <div class="pp-meta-row">
+                  <span id="inline-pp-activity-pill" class="pp-meta-chip">Recently active</span>
+                  <span id="inline-pp-formula-pill" class="pp-meta-chip" hidden></span>
+                  <span id="inline-pp-privacy-pill" class="pp-meta-chip" hidden></span>
+                </div>
+                <p id="inline-pp-bio" class="pp-bio" hidden></p>
+              </div>
+            </div>
+
+            <div id="inline-pp-actions" class="pp-actions-bar"></div>
+            <div id="inline-pp-status" class="friends-status" hidden></div>
+            <div id="inline-pp-loading" class="friends-empty" hidden>Loading player profile...</div>
+
+            <div id="inline-pp-private-notice" class="pp-private-box" hidden>
+              <div class="pp-private-box__icon" aria-hidden="true">🔒</div>
+              <div>
+                <strong>Stats are Friends Only</strong>
+                <p>Add this player as a friend to view their campaign progress, streaks, badges, and duel record.</p>
+              </div>
+              <div id="inline-pp-private-badges" class="pp-private-badges"></div>
+            </div>
+
+            <div id="inline-pp-stats-wrap" hidden>
+              <div class="pp-section">
+                <div class="friends-section-title">Skill &amp; Progress Snapshot</div>
+                <div class="pp-stat-grid">
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Total Score</span>
+                    <strong id="inline-pp-total-score" class="celebration-stat__value">0</strong>
+                  </div>
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Campaign Rank</span>
+                    <strong id="inline-pp-global-rank" class="celebration-stat__value">—</strong>
+                  </div>
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Levels Solved</span>
+                    <strong id="inline-pp-levels-done" class="celebration-stat__value">0 / 48</strong>
+                  </div>
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Best Streak</span>
+                    <strong id="inline-pp-best-streak" class="celebration-stat__value">🔥 0</strong>
+                  </div>
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Daily Streak</span>
+                    <strong id="inline-pp-daily-streak" class="celebration-stat__value">0d</strong>
+                  </div>
+                  <div class="celebration-stat">
+                    <span class="celebration-stat__label">Clean Solves</span>
+                    <strong id="inline-pp-purist-count" class="celebration-stat__value">0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pp-section">
+                <div class="friends-section-title">Mode Bests</div>
+                <div class="pp-mode-pills">
+                  <div class="pp-mode-pill">
+                    <span>Campaign</span>
+                    <strong id="inline-pp-best-campaign">0 pts</strong>
+                  </div>
+                  <div class="pp-mode-pill">
+                    <span>Timed Mode</span>
+                    <strong id="inline-pp-best-timed">—</strong>
+                  </div>
+                  <div class="pp-mode-pill">
+                    <span>Weekend Sprint</span>
+                    <strong id="inline-pp-best-weekend">0 pts</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pp-section">
+                <div class="friends-section-head">
+                  <span class="friends-section-title">Worlds Mastery</span>
+                  <span id="inline-pp-highest-world" class="pp-section-sub"></span>
+                </div>
+                <div id="inline-pp-worlds-bars" class="pp-worlds-grid"></div>
+              </div>
+
+              <div class="pp-section">
+                <div class="friends-section-head">
+                  <span class="friends-section-title">Badges Showcase</span>
+                  <span id="inline-pp-badges-count" class="pp-section-sub">0 / 15 Earned</span>
+                </div>
+                <div id="inline-pp-badges-grid" class="pp-badges-grid"></div>
+              </div>
+
+              <div class="pp-section">
+                <div class="friends-section-head">
+                  <span class="friends-section-title">1v1 Duels &amp; Head-to-Head</span>
+                  <span id="inline-pp-duel-rate" class="pp-section-sub"></span>
+                </div>
+                <div id="inline-pp-duel-stats" class="pp-mode-pills"></div>
+                <div id="inline-pp-h2h-banner" class="pp-h2h-banner" hidden></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
   <!-- Persistent Legal & Support Footer (visible across all screens) -->
   <footer id="site-footer" class="site-footer site-footer--game" aria-label="Legal and Support Links">
     <nav class="site-footer__nav">
@@ -1161,54 +1365,6 @@
     </form>
   </section>
 
-  <!-- Friends Overlay (Search, My Friends, Incoming Requests, Unfriend Confirm) -->
-  <div id="friends-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="friends-modal-title" hidden>
-    <div class="celebration-card friends-card">
-      <div class="friends-modal-head">
-        <div>
-          <h2 id="friends-modal-title" class="celebration-card__title">👥 Friends</h2>
-          <p class="celebration-card__text">Find players by username, manage requests, and challenge friends to a duel.</p>
-        </div>
-        <button id="friends-close-btn" class="btn btn--ghost btn--sm" type="button" aria-label="Close Friends">✕ Close</button>
-      </div>
-
-      <form id="friends-search-form" class="friends-search-row" autocomplete="off">
-        <input
-          id="friends-search-input"
-          class="practice-input"
-          type="text"
-          maxlength="28"
-          placeholder="Search players by username..."
-          aria-label="Search players by username"
-        />
-        <button id="friends-search-btn" class="btn btn--primary btn--sm" type="submit">Search</button>
-      </form>
-
-      <div id="friends-status" class="friends-status" hidden></div>
-
-      <div id="friends-search-section" class="friends-search-section" hidden>
-        <div class="friends-section-head">
-          <span class="friends-section-title">Search Results</span>
-          <button id="friends-search-clear-btn" class="btn btn--ghost btn--sm" type="button">Clear</button>
-        </div>
-        <div id="friends-search-results" class="friends-list"></div>
-      </div>
-
-      <div class="friends-tabs" role="tablist">
-        <button id="friends-tab-list" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">
-          My Friends
-        </button>
-        <button id="friends-tab-requests" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">
-          <span>Requests</span>
-          <span id="friends-tab-requests-badge" class="friends-badge" hidden>0</span>
-        </button>
-      </div>
-
-      <div id="friends-list-panel" class="friends-list"></div>
-      <div id="friends-requests-panel" class="friends-list" hidden></div>
-    </div>
-  </div>
-
   <!-- Unfriend Confirmation Popup -->
   <div id="unfriend-confirm-overlay" class="celebration-overlay friends-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="unfriend-confirm-title" hidden>
     <div class="celebration-card friends-confirm-card">
@@ -1367,8 +1523,8 @@
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=10"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=16"></script>
+  <script src="./supabase-leaderboard.js?v=17"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=43"></script>
+  <script src="./app.js?v=44"></script>
 </body>
 </html>

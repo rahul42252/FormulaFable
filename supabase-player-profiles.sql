@@ -466,3 +466,168 @@ $$;
 
 revoke all on function public.get_player_public_profile(uuid) from public;
 grant execute on function public.get_player_public_profile(uuid) to anon, authenticated;
+
+
+-- 5. Secure Paginated Directory RPC for the full-page Friends & Players screen (never exposes emails)
+create or replace function public.list_players_directory(
+  p_query text default '',
+  p_sort text default 'recent',
+  p_active_only boolean default false,
+  p_limit integer default 24,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_viewer uuid := auth.uid();
+  v_query text := trim(coalesce(p_query, ''));
+  v_like text;
+  v_sort text := case when p_sort in ('recent', 'score', 'name') then p_sort else 'recent' end;
+  v_limit integer := greatest(1, least(50, coalesce(p_limit, 24)));
+  v_offset integer := greatest(0, coalesce(p_offset, 0));
+  v_players jsonb := '[]'::jsonb;
+  v_total integer := 0;
+begin
+  if v_viewer is null then
+    return jsonb_build_object('ok', false, 'message', 'Authentication required.');
+  end if;
+
+  if v_query <> '' then
+    v_like := '%' || replace(replace(replace(v_query, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  else
+    v_like := null;
+  end if;
+
+  with base as (
+    select
+      p.id as user_id,
+      p.username,
+      coalesce(p.bio, '') as bio,
+      coalesce(p.favorite_formula, '') as favorite_formula,
+      coalesce(p.profile_visibility, 'everyone') as profile_visibility,
+      greatest(
+        coalesce(p.last_active_at, '-infinity'::timestamptz),
+        coalesce(p.updated_at, '-infinity'::timestamptz),
+        coalesce(pp.updated_at, '-infinity'::timestamptz)
+      ) as last_seen_at,
+      coalesce(pp.progress, '{}'::jsonb) as prog,
+      coalesce((
+        select max(lb.score)::integer
+        from public.leaderboard lb
+        where lb.player_id = p.id::text and lb.mode = 'Campaign'
+      ), 0) as best_campaign,
+      f.id as friendship_id,
+      f.status as rel_status,
+      case
+        when f.status = 'accepted' then 'accepted'
+        when f.status = 'pending' and f.requester_id = v_viewer then 'outgoing'
+        when f.status = 'pending' and f.addressee_id = v_viewer then 'incoming'
+        else null
+      end as rel_dir
+    from public.profiles p
+    left join public.player_progress pp on pp.user_id = p.id
+    left join public.friendships f
+      on (
+        (f.requester_id = v_viewer and f.addressee_id = p.id)
+        or (f.requester_id = p.id and f.addressee_id = v_viewer)
+      )
+    where p.id <> v_viewer
+      and (v_like is null or p.username ilike v_like escape '\')
+  ),
+  computed as (
+    select
+      b.user_id,
+      b.username,
+      b.bio,
+      b.favorite_formula,
+      b.profile_visibility,
+      b.last_seen_at,
+      case
+        when b.last_seen_at > now() - interval '24 hours' then 'Active today'
+        when b.last_seen_at > now() - interval '7 days' then 'Active this week'
+        when b.last_seen_at > now() - interval '30 days' then 'Active this month'
+        else 'Away for a bit'
+      end as activity_label,
+      (b.profile_visibility = 'everyone' or b.rel_status = 'accepted') as can_view_stats,
+      coalesce(b.rel_status, 'none') as relationship_status,
+      b.rel_dir as relationship_direction,
+      b.friendship_id,
+      case
+        when jsonb_typeof(b.prog->'unlockedBadges') = 'array' then jsonb_array_length(b.prog->'unlockedBadges')
+        else 0
+      end as badges_count,
+      coalesce(b.prog->'unlockedBadges', '[]'::jsonb) as unlocked_badges,
+      coalesce((b.prog->>'highestUnlockedWorldIndex')::integer, 0) as highest_unlocked_world_index,
+      coalesce((b.prog->>'bestStreak')::integer, 0) as best_streak,
+      case
+        when jsonb_typeof(b.prog->'levelScores') = 'object' then
+          (select count(*)::integer from jsonb_object_keys(b.prog->'levelScores'))
+        else 0
+      end as completed_levels_count,
+      greatest(
+        b.best_campaign,
+        greatest(
+          0,
+          coalesce((b.prog->>'weekendBonusPoints')::integer, 0) + coalesce((
+            select sum(floor(coalesce(nullif(e.value #>> '{}', '')::numeric, 0)))::integer
+            from jsonb_each(case when jsonb_typeof(b.prog->'levelScores') = 'object' then b.prog->'levelScores' else '{}'::jsonb end) as e
+          ), 0)
+        )
+      ) as effective_score
+    from base b
+    where (not p_active_only or b.last_seen_at > now() - interval '7 days')
+  ),
+  ordered as (
+    select
+      c.*,
+      count(*) over()::integer as total_rows
+    from computed c
+    order by
+      case when v_sort = 'score' then case when c.can_view_stats then c.effective_score else -1 end else 0 end desc,
+      case when v_sort = 'recent' then c.last_seen_at end desc nulls last,
+      lower(c.username) asc,
+      c.user_id asc
+    limit v_limit offset v_offset
+  )
+  select
+    coalesce(max(total_rows), 0),
+    coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'user_id', o.user_id,
+          'username', o.username,
+          'bio', o.bio,
+          'favorite_formula', o.favorite_formula,
+          'profile_visibility', o.profile_visibility,
+          'activity_label', o.activity_label,
+          'can_view_stats', o.can_view_stats,
+          'relationship_status', o.relationship_status,
+          'relationship_direction', o.relationship_direction,
+          'friendship_id', o.friendship_id,
+          'badges_count', o.badges_count,
+          'unlocked_badges', case when o.can_view_stats then o.unlocked_badges else '[]'::jsonb end,
+          'highest_unlocked_world_index', case when o.can_view_stats then o.highest_unlocked_world_index else 0 end,
+          'best_streak', case when o.can_view_stats then o.best_streak else null end,
+          'completed_levels_count', case when o.can_view_stats then o.completed_levels_count else null end,
+          'total_score', case when o.can_view_stats then o.effective_score else null end
+        )
+      ),
+      '[]'::jsonb
+    )
+  into v_total, v_players
+  from ordered o;
+
+  return jsonb_build_object(
+    'ok', true,
+    'players', v_players,
+    'total_count', v_total,
+    'has_more', (v_offset + jsonb_array_length(v_players)) < v_total
+  );
+end;
+$$;
+
+revoke all on function public.list_players_directory(text, text, boolean, integer, integer) from public;
+grant execute on function public.list_players_directory(text, text, boolean, integer, integer) to authenticated;

@@ -1287,6 +1287,115 @@
     }
   }
 
+  async function listPlayersDirectory(options = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, players: [], has_more: false, total_count: 0, message: "Log in to browse players." };
+    }
+    const cleanQuery = String(options.query || "").trim().slice(0, 28);
+    const sort = options.sort === "score" || options.sort === "name" ? options.sort : "recent";
+    const activeOnly = Boolean(options.activeOnly);
+    const limit = Math.max(1, Math.min(50, Number(options.limit) || 24));
+    const offset = Math.max(0, Number(options.offset) || 0);
+
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/list_players_directory`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_query: cleanQuery,
+          p_sort: sort,
+          p_active_only: activeOnly,
+          p_limit: limit,
+          p_offset: offset,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && data.ok) {
+        return {
+          ok: true,
+          players: Array.isArray(data.players) ? data.players : [],
+          has_more: Boolean(data.has_more),
+          total_count: Number(data.total_count) || 0,
+        };
+      }
+
+      const isMissingRpc =
+        res.status === 404 ||
+        (data && (data.code === "PGRST202" || String(data.message || "").includes("list_players_directory")));
+      if (!isMissingRpc && !res.ok) {
+        return {
+          ok: false,
+          players: [],
+          has_more: false,
+          total_count: 0,
+          message: friendlyApiError(res, data, "Could not load players directory."),
+        };
+      }
+    } catch {
+      // Fall back to direct public.profiles listing below
+    }
+
+    try {
+      const escaped = escapeLikePrefix(cleanQuery);
+      const buildProfilesUrl = (selectCols) => {
+        let url = `${baseUrl()}/rest/v1/profiles?select=${selectCols}&id=neq.${encodeURIComponent(user.id)}`;
+        if (escaped) {
+          url += `&username=ilike.${encodeURIComponent(`*${escaped}*`)}`;
+        }
+        if (sort === "name") {
+          url += "&order=username.asc";
+        } else {
+          url += "&order=updated_at.desc";
+        }
+        url += `&limit=${limit + 1}&offset=${offset}`;
+        return url;
+      };
+
+      let res = await authedFetch(
+        buildProfilesUrl("id,username,bio,favorite_formula,profile_visibility,last_active_at,updated_at")
+      );
+      if (!res.ok) {
+        res = await authedFetch(buildProfilesUrl("id,username,updated_at"));
+      }
+      const rows = await res.json().catch(() => []);
+      if (!res.ok) {
+        return {
+          ok: false,
+          players: [],
+          has_more: false,
+          total_count: 0,
+          message: friendlyApiError(res, rows, "Could not load players directory."),
+        };
+      }
+      const list = Array.isArray(rows) ? rows : [];
+      const hasMore = list.length > limit;
+      const sliced = list.slice(0, limit).map((r) => ({
+        user_id: r.id,
+        username: r.username || "Player",
+        bio: r.bio || "",
+        favorite_formula: r.favorite_formula || "",
+        profile_visibility: r.profile_visibility || "everyone",
+        activity_label: formatCoarseActivityLabel(r.last_active_at || r.updated_at),
+        can_view_stats: r.profile_visibility !== "friends",
+        badges_count: 0,
+        unlocked_badges: [],
+        highest_unlocked_world_index: 0,
+        completed_levels_count: null,
+        total_score: null,
+        partialFallback: true,
+      }));
+      return {
+        ok: true,
+        partialFallback: true,
+        players: sliced,
+        has_more: hasMore,
+        total_count: offset + sliced.length + (hasMore ? 1 : 0),
+      };
+    } catch {
+      return { ok: false, players: [], has_more: false, total_count: 0, message: "Network error loading players." };
+    }
+  }
+
   async function fetchAppConfig() {
     if (!isConfigured()) return null;
     try {
@@ -1333,6 +1442,7 @@
     fetchActiveIncomingDuelInvites,
     respondToDuelInvite,
     fetchPlayerPublicProfile,
+    listPlayersDirectory,
     recordDuelMatch,
   };
 })(window);

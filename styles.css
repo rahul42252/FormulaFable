@@ -3656,3 +3656,156 @@ body.ff-app-shell > .screen,
     padding: 18px 16px;
   }
 }
+
+/* ---- Dedicated Full-Page Friends & Players Screen ---- */
+.friends-page-container {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+}
+
+.friends-workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.friends-directory-col,
+.friends-profile-col {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.friends-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.friends-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.friends-filter-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.friends-sort-select {
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
+
+.friends-active-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.friends-active-toggle input[type="checkbox"] {
+  accent-color: var(--excel-green);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.friends-row--clickable {
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.friends-row--clickable:hover {
+  border-color: #86efac;
+  background: #f8fafc;
+}
+
+.friends-row--selected {
+  border-color: var(--excel-green);
+  background: #f0fdf4;
+  box-shadow: 0 0 0 2px rgba(16, 124, 65, 0.12);
+}
+
+.friends-row__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.friends-row__meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friends-discover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.friends-inline-back-bar {
+  display: none;
+  margin-bottom: 12px;
+}
+
+.friends-inline-empty {
+  padding: 48px 20px;
+}
+
+.friends-inline-empty__icon {
+  font-size: 2.1rem;
+  margin-bottom: 8px;
+}
+
+.friends-inline-empty p {
+  margin: 6px auto 0;
+  max-width: 340px;
+}
+
+.friends-inline-profile-card {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 960px) {
+  .friends-page-container {
+    padding: 16px 14px 80px;
+  }
+
+  .friends-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  #friends-screen:not(.friends-screen--detail-open) .friends-profile-col {
+    display: none;
+  }
+
+  #friends-screen.friends-screen--detail-open .friends-directory-col {
+    display: none;
+  }
+
+  #friends-screen.friends-screen--detail-open .friends-inline-back-bar {
+    display: flex;
+    align-items: center;
+  }
+}

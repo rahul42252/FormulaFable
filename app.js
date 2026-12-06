@@ -152,6 +152,10 @@ function applyRemoteConfig(raw) {
   document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
     btn.hidden = !user || f.friends === false;
   });
+  const fsEl = document.getElementById("friends-screen");
+  if (fsEl && currentScreenEl === fsEl && (!user || f.friends === false)) {
+    switchScreen(startScreen);
+  }
 
   if (typeof renderWorldMap === "function") renderWorldMap();
   if (typeof updateAssistControls === "function") updateAssistControls();
@@ -577,6 +581,7 @@ const viewLeaderboardBtn = document.getElementById("view-leaderboard-btn");
 const dailyHomeBtn = document.getElementById("daily-home-btn");
 
 const leaderboardScreen = document.getElementById("leaderboard-screen");
+const friendsScreen = document.getElementById("friends-screen");
 const leaderboardBody = document.getElementById("leaderboard-body");
 const playerNameInput = document.getElementById("player-name-input");
 const playerNameWrap = playerNameInput ? playerNameInput.closest(".leaderboard-name-wrap") : null;
@@ -1132,7 +1137,7 @@ function switchScreen(activeEl) {
     stopTimedQuestionClock();
   }
   currentScreenEl = activeEl;
-  [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen].forEach((screen) => {
+  [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen, friendsScreen].forEach((screen) => {
     if (!screen) return;
     const isTarget = screen === activeEl;
     screen.hidden = !isTarget;
@@ -7113,19 +7118,34 @@ function initSocialAndMultiplayerUI() {
     syncRealtimeUser();
   }
 
-  // ---- Friends & Real-time Duel Invites ----
+  // ---- Friends Page, All Players Directory & Real-time Duel Invites ----
   (function initFriendsAndDuelInvites() {
-    const friendsOverlay = document.getElementById("friends-overlay");
-    const friendsCloseBtn = document.getElementById("friends-close-btn");
+    const friendsBackBtn = document.getElementById("friends-back-btn");
+    const friendsMapBtn = document.getElementById("friends-map-btn");
+    const friendsLbBtn = document.getElementById("friends-lb-btn");
+    const friendsHomeBtn = document.getElementById("friends-home-btn");
+    const friendsInlineBackBar = document.getElementById("friends-inline-back-bar");
+    const friendsInlineBackBtn = document.getElementById("friends-inline-back-btn");
+    const inlinePpEmpty = document.getElementById("inline-pp-empty");
+    const inlinePpCard = document.getElementById("inline-pp-card");
+
     const friendsSearchForm = document.getElementById("friends-search-form");
     const friendsSearchInput = document.getElementById("friends-search-input");
     const friendsSearchBtn = document.getElementById("friends-search-btn");
-    const friendsSearchSection = document.getElementById("friends-search-section");
     const friendsSearchResultsEl = document.getElementById("friends-search-results");
     const friendsSearchClearBtn = document.getElementById("friends-search-clear-btn");
+    const friendsSortSelect = document.getElementById("friends-sort-select");
+    const friendsActiveOnlyCheckbox = document.getElementById("friends-active-only");
+    const friendsDirectoryLoading = document.getElementById("friends-directory-loading");
+    const friendsDiscoverFooter = document.getElementById("friends-discover-footer");
+    const friendsDirectoryCountEl = document.getElementById("friends-directory-count");
+    const friendsLoadMoreBtn = document.getElementById("friends-load-more-btn");
+
     const friendsStatusEl = document.getElementById("friends-status");
+    const friendsTabDiscoverBtn = document.getElementById("friends-tab-discover");
     const friendsTabListBtn = document.getElementById("friends-tab-list");
     const friendsTabRequestsBtn = document.getElementById("friends-tab-requests");
+    const friendsDiscoverPanel = document.getElementById("friends-discover-panel");
     const friendsListPanel = document.getElementById("friends-list-panel");
     const friendsRequestsPanel = document.getElementById("friends-requests-panel");
     const friendsOpenBtns = document.querySelectorAll(".js-friends-open-btn");
@@ -7146,9 +7166,18 @@ function initSocialAndMultiplayerUI() {
 
     const friendsState = {
       friendships: [],
-      activeTab: "friends",
-      searchResults: null,
+      activeTab: "discover",
+      previousScreen: startScreen,
+      directoryPlayers: [],
+      directoryHasMore: false,
+      directoryTotal: 0,
+      directoryLoading: false,
+      directoryLoadedOnce: false,
+      directoryRequestSeq: 0,
       searchQuery: "",
+      sort: "recent",
+      activeOnly: false,
+      selectedProfileUserId: null,
       pendingUnfriend: null,
       searchDebounceId: null,
     };
@@ -7186,7 +7215,7 @@ function initSocialAndMultiplayerUI() {
         mpRoomStatusEl.textContent = message;
         return;
       }
-      if (friendsOverlay && !friendsOverlay.hidden) {
+      if (friendsScreen && currentScreenEl === friendsScreen) {
         showFriendsStatus(message, Boolean(isWarning));
         return;
       }
@@ -7315,86 +7344,193 @@ function initSocialAndMultiplayerUI() {
     }
 
     function setFriendsTab(tabName) {
-      friendsState.activeTab = tabName === "requests" ? "requests" : "friends";
-      const isReq = friendsState.activeTab === "requests";
+      const normalized =
+        tabName === "requests" ? "requests" : tabName === "friends" ? "friends" : "discover";
+      friendsState.activeTab = normalized;
+      const isDiscover = normalized === "discover";
+      const isFriends = normalized === "friends";
+      const isReq = normalized === "requests";
+
+      if (friendsTabDiscoverBtn) {
+        friendsTabDiscoverBtn.classList.toggle("btn--primary", isDiscover);
+        friendsTabDiscoverBtn.classList.toggle("btn--ghost", !isDiscover);
+        friendsTabDiscoverBtn.setAttribute("aria-selected", isDiscover ? "true" : "false");
+      }
       if (friendsTabListBtn) {
-        friendsTabListBtn.classList.toggle("btn--primary", !isReq);
-        friendsTabListBtn.classList.toggle("btn--ghost", isReq);
-        friendsTabListBtn.setAttribute("aria-selected", !isReq ? "true" : "false");
+        friendsTabListBtn.classList.toggle("btn--primary", isFriends);
+        friendsTabListBtn.classList.toggle("btn--ghost", !isFriends);
+        friendsTabListBtn.setAttribute("aria-selected", isFriends ? "true" : "false");
       }
       if (friendsTabRequestsBtn) {
         friendsTabRequestsBtn.classList.toggle("btn--primary", isReq);
         friendsTabRequestsBtn.classList.toggle("btn--ghost", !isReq);
         friendsTabRequestsBtn.setAttribute("aria-selected", isReq ? "true" : "false");
       }
-      if (friendsListPanel) friendsListPanel.hidden = isReq;
+      if (friendsDiscoverPanel) friendsDiscoverPanel.hidden = !isDiscover;
+      if (friendsListPanel) friendsListPanel.hidden = !isFriends;
       if (friendsRequestsPanel) friendsRequestsPanel.hidden = !isReq;
+
+      if (isDiscover && !friendsState.directoryLoadedOnce && isPlayerLoggedIn()) {
+        loadPlayersDirectory({ reset: true });
+      }
     }
 
-    function renderSearchResults() {
-      if (!friendsSearchSection || !friendsSearchResultsEl) return;
-      if (!Array.isArray(friendsState.searchResults)) {
-        friendsSearchSection.hidden = true;
-        friendsSearchResultsEl.innerHTML = "";
-        return;
+    function bindRowProfileClick(row, targetUserId) {
+      if (!row || !targetUserId) return;
+      row.classList.add("friends-row--clickable");
+      if (friendsState.selectedProfileUserId === targetUserId) {
+        row.classList.add("friends-row--selected");
       }
-      friendsSearchSection.hidden = false;
+      row.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest(".friends-row__actions")) return;
+        playSound("playClick");
+        openInlinePlayerProfile(targetUserId);
+      });
+    }
+
+    function createInlineProfileButton(label, targetUserId) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "player-link-btn friends-row__name";
+      btn.textContent = label || "Player";
+      btn.title = `View ${label || "player"}'s profile`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playSound("playClick");
+        openInlinePlayerProfile(targetUserId);
+      });
+      return btn;
+    }
+
+    function renderDirectoryPlayers() {
+      if (!friendsSearchResultsEl) return;
       friendsSearchResultsEl.innerHTML = "";
 
-      if (friendsState.searchResults.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "friends-empty";
-        empty.textContent = "No players found matching that username.";
-        friendsSearchResultsEl.appendChild(empty);
-        return;
+      if (friendsDirectoryLoading) {
+        friendsDirectoryLoading.hidden = !(friendsState.directoryLoading && friendsState.directoryPlayers.length === 0);
       }
 
-      const currentUser = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
-      const myId = currentUser ? currentUser.id : null;
+      if (!friendsState.directoryLoading && friendsState.directoryPlayers.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "friends-empty";
+        empty.textContent = friendsState.searchQuery
+          ? "No players found matching that username."
+          : friendsState.activeOnly
+            ? "No recently active players found."
+            : "No other registered players yet.";
+        friendsSearchResultsEl.appendChild(empty);
+      } else {
+        const currentUser = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+        const myId = currentUser ? currentUser.id : null;
 
-      friendsState.searchResults.forEach((player) => {
-        const row = document.createElement("div");
-        row.className = "friends-row";
+        friendsState.directoryPlayers.forEach((player) => {
+          const targetId = player.user_id || player.id;
+          const row = document.createElement("div");
+          row.className = "friends-row";
+          bindRowProfileClick(row, targetId);
 
-        const info = document.createElement("div");
-        info.className = "friends-row__info";
-        info.appendChild(createPlayerNameEl(player.username || "Player", player.id, "friends-row__name"));
+          const stack = document.createElement("div");
+          stack.className = "friends-row__stack";
 
-        const rel = getRelationshipForUser(player.id);
-        const isSelf = Boolean(myId && player.id === myId);
-        if (isSelf) {
-          const tag = document.createElement("span");
-          tag.className = "friends-row__tag";
-          tag.textContent = "You";
-          info.appendChild(tag);
-        } else if (rel && rel.status === "accepted") {
-          const tag = document.createElement("span");
-          tag.className = "friends-row__tag";
-          tag.textContent = "Friends";
-          info.appendChild(tag);
-        } else if (rel && rel.status === "pending") {
-          const tag = document.createElement("span");
-          tag.className = "friends-row__tag";
-          tag.textContent = "Pending";
-          info.appendChild(tag);
-        }
+          const info = document.createElement("div");
+          info.className = "friends-row__info";
+          info.appendChild(createInlineProfileButton(player.username || "Player", targetId));
 
-        const actions = document.createElement("div");
-        actions.className = "friends-row__actions";
-        if (!isSelf && !rel) {
-          const addBtn = document.createElement("button");
-          addBtn.type = "button";
-          addBtn.className = "btn btn--primary btn--sm";
-          addBtn.textContent = "Add Friend";
-          addBtn.addEventListener("click", () => triggerAddFriendRequest(player.id, player.username, addBtn));
-          actions.appendChild(addBtn);
-        } else if (!isSelf && rel && rel.status === "pending" && rel.direction === "outgoing") {
-          actions.appendChild(createCancelPendingRequestButton(rel, player.username));
-        }
+          const rel = getRelationshipForUser(targetId);
+          const isSelf = Boolean(myId && targetId === myId);
+          const relStatus = rel ? rel.status : player.relationship_status;
+          const relDir = rel ? rel.direction : player.relationship_direction;
 
-        row.append(info, actions);
-        friendsSearchResultsEl.appendChild(row);
-      });
+          if (isSelf) {
+            const tag = document.createElement("span");
+            tag.className = "friends-row__tag";
+            tag.textContent = "You";
+            info.appendChild(tag);
+          } else if (relStatus === "accepted") {
+            const tag = document.createElement("span");
+            tag.className = "friends-row__tag";
+            tag.textContent = "Friends";
+            info.appendChild(tag);
+          } else if (relStatus === "pending") {
+            const tag = document.createElement("span");
+            tag.className = "friends-row__tag";
+            tag.textContent = relDir === "incoming" ? "Requested You" : "Pending";
+            info.appendChild(tag);
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "friends-row__meta";
+          const metaParts = [player.activity_label || "Recently active"];
+          if (player.profile_visibility === "friends" && relStatus !== "accepted" && !isSelf) {
+            metaParts.push("🔒 Friends Only");
+          } else if (!player.partialFallback && typeof player.total_score === "number") {
+            metaParts.push(`${player.total_score} pts`);
+            if (typeof player.completed_levels_count === "number") {
+              metaParts.push(`${player.completed_levels_count} solved`);
+            }
+          }
+          if (player.favorite_formula) {
+            metaParts.push(`⚡ ${player.favorite_formula}`);
+          }
+          meta.textContent = metaParts.join(" · ");
+
+          stack.append(info, meta);
+
+          const actions = document.createElement("div");
+          actions.className = "friends-row__actions";
+          if (!isSelf && !rel) {
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "btn btn--primary btn--sm";
+            addBtn.textContent = "Add Friend";
+            addBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              triggerAddFriendRequest(targetId, player.username, addBtn, (ok) => {
+                if (ok && friendsState.selectedProfileUserId === targetId) {
+                  openInlinePlayerProfile(targetId, { silentLoading: true, openMobileDetail: false });
+                }
+              });
+            });
+            actions.appendChild(addBtn);
+          } else if (!isSelf && rel && rel.status === "pending" && rel.direction === "outgoing") {
+            const cancelBtn = createCancelPendingRequestButton(rel, player.username, (ok) => {
+              if (ok && friendsState.selectedProfileUserId === targetId) {
+                openInlinePlayerProfile(targetId, { silentLoading: true, openMobileDetail: false });
+              }
+            });
+            cancelBtn.addEventListener("click", (e) => e.stopPropagation(), true);
+            actions.appendChild(cancelBtn);
+          } else if (!isSelf && rel && rel.status === "accepted") {
+            const duelBtn = document.createElement("button");
+            duelBtn.type = "button";
+            duelBtn.className = "btn btn--primary btn--sm";
+            duelBtn.textContent = "⚔️ Duel";
+            duelBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              handleChallengeFriend(rel, duelBtn);
+            });
+            actions.appendChild(duelBtn);
+          }
+
+          row.append(stack, actions);
+          friendsSearchResultsEl.appendChild(row);
+        });
+      }
+
+      if (friendsDiscoverFooter) {
+        friendsDiscoverFooter.hidden = friendsState.directoryPlayers.length === 0;
+      }
+      if (friendsDirectoryCountEl) {
+        const shown = friendsState.directoryPlayers.length;
+        const total = friendsState.directoryTotal || shown;
+        friendsDirectoryCountEl.textContent =
+          total > shown ? `Showing ${shown} of ${total} players` : `Showing ${shown} player${shown === 1 ? "" : "s"}`;
+      }
+      if (friendsLoadMoreBtn) {
+        friendsLoadMoreBtn.hidden = !friendsState.directoryHasMore;
+        friendsLoadMoreBtn.disabled = friendsState.directoryLoading;
+        friendsLoadMoreBtn.textContent = friendsState.directoryLoading ? "Loading..." : "Load More Players";
+      }
     }
 
     function renderFriendsList() {
@@ -7405,7 +7541,7 @@ function initSocialAndMultiplayerUI() {
       if (list.length === 0) {
         const empty = document.createElement("div");
         empty.className = "friends-empty";
-        empty.textContent = "No friends yet. Search for a username!";
+        empty.textContent = "No friends yet. Browse All Players to add someone!";
         friendsListPanel.appendChild(empty);
         return;
       }
@@ -7413,10 +7549,11 @@ function initSocialAndMultiplayerUI() {
       list.forEach((friend) => {
         const row = document.createElement("div");
         row.className = "friends-row";
+        bindRowProfileClick(row, friend.otherId);
 
         const info = document.createElement("div");
         info.className = "friends-row__info";
-        info.appendChild(createPlayerNameEl(friend.otherUsername || "Player", friend.otherId, "friends-row__name"));
+        info.appendChild(createInlineProfileButton(friend.otherUsername || "Player", friend.otherId));
 
         const actions = document.createElement("div");
         actions.className = "friends-row__actions";
@@ -7425,13 +7562,17 @@ function initSocialAndMultiplayerUI() {
         challengeBtn.type = "button";
         challengeBtn.className = "btn btn--primary btn--sm";
         challengeBtn.textContent = "⚔️ Challenge to Duel";
-        challengeBtn.addEventListener("click", () => handleChallengeFriend(friend, challengeBtn));
+        challengeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handleChallengeFriend(friend, challengeBtn);
+        });
 
         const unfriendBtn = document.createElement("button");
         unfriendBtn.type = "button";
         unfriendBtn.className = "btn btn--ghost btn--sm";
         unfriendBtn.textContent = "Unfriend";
-        unfriendBtn.addEventListener("click", () => {
+        unfriendBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
           playSound("playClick");
           friendsState.pendingUnfriend = friend;
           if (unfriendTextEl) {
@@ -7471,10 +7612,11 @@ function initSocialAndMultiplayerUI() {
       incoming.forEach((req) => {
         const row = document.createElement("div");
         row.className = "friends-row";
+        bindRowProfileClick(row, req.otherId);
 
         const info = document.createElement("div");
         info.className = "friends-row__info";
-        info.appendChild(createPlayerNameEl(req.otherUsername || "Player", req.otherId, "friends-row__name"));
+        info.appendChild(createInlineProfileButton(req.otherUsername || "Player", req.otherId));
 
         const actions = document.createElement("div");
         actions.className = "friends-row__actions";
@@ -7483,7 +7625,8 @@ function initSocialAndMultiplayerUI() {
         acceptBtn.type = "button";
         acceptBtn.className = "btn btn--primary btn--sm";
         acceptBtn.textContent = "Accept";
-        acceptBtn.addEventListener("click", async () => {
+        acceptBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
           playSound("playClick");
           acceptBtn.disabled = true;
           const res = await CloudLB.acceptFriendRequest(req.id);
@@ -7494,13 +7637,17 @@ function initSocialAndMultiplayerUI() {
           }
           showFriendsStatus(`${req.otherUsername} added to your friends list!`, false);
           await refreshFriendships();
+          if (friendsState.selectedProfileUserId === req.otherId) {
+            openInlinePlayerProfile(req.otherId, { silentLoading: true, openMobileDetail: false });
+          }
         });
 
         const declineBtn = document.createElement("button");
         declineBtn.type = "button";
         declineBtn.className = "btn btn--ghost btn--sm";
         declineBtn.textContent = "Decline";
-        declineBtn.addEventListener("click", async () => {
+        declineBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
           playSound("playClick");
           declineBtn.disabled = true;
           const res = await CloudLB.deleteFriendship(req.id);
@@ -7511,6 +7658,9 @@ function initSocialAndMultiplayerUI() {
           }
           showFriendsStatus(`Declined request from ${req.otherUsername}.`, false);
           await refreshFriendships();
+          if (friendsState.selectedProfileUserId === req.otherId) {
+            openInlinePlayerProfile(req.otherId, { silentLoading: true, openMobileDetail: false });
+          }
         });
 
         actions.append(acceptBtn, declineBtn);
@@ -7528,10 +7678,11 @@ function initSocialAndMultiplayerUI() {
         outgoing.forEach((req) => {
           const row = document.createElement("div");
           row.className = "friends-row";
+          bindRowProfileClick(row, req.otherId);
 
           const info = document.createElement("div");
           info.className = "friends-row__info";
-          const nameEl = createPlayerNameEl(req.otherUsername || "Player", req.otherId, "friends-row__name");
+          const nameEl = createInlineProfileButton(req.otherUsername || "Player", req.otherId);
           const tag = document.createElement("span");
           tag.className = "friends-row__tag";
           tag.textContent = "Pending";
@@ -7539,7 +7690,13 @@ function initSocialAndMultiplayerUI() {
 
           const actions = document.createElement("div");
           actions.className = "friends-row__actions";
-          actions.appendChild(createCancelPendingRequestButton(req, req.otherUsername));
+          const cancelBtn = createCancelPendingRequestButton(req, req.otherUsername, (ok) => {
+            if (ok && friendsState.selectedProfileUserId === req.otherId) {
+              openInlinePlayerProfile(req.otherId, { silentLoading: true, openMobileDetail: false });
+            }
+          });
+          cancelBtn.addEventListener("click", (e) => e.stopPropagation(), true);
+          actions.appendChild(cancelBtn);
 
           row.append(info, actions);
           friendsRequestsPanel.appendChild(row);
@@ -7551,7 +7708,7 @@ function initSocialAndMultiplayerUI() {
       updateFriendsBadge();
       renderFriendsList();
       renderFriendRequests();
-      renderSearchResults();
+      renderDirectoryPlayers();
     }
 
     async function refreshFriendships() {
@@ -7562,7 +7719,7 @@ function initSocialAndMultiplayerUI() {
       }
       const res = await CloudLB.fetchFriendships();
       if (!res || !res.ok) {
-        if (friendsOverlay && !friendsOverlay.hidden) {
+        if (friendsScreen && currentScreenEl === friendsScreen) {
           showFriendsStatus((res && res.message) || "Could not load friends.", true);
         }
         return;
@@ -7571,24 +7728,54 @@ function initSocialAndMultiplayerUI() {
       renderAllFriendsUI();
     }
 
-    async function runFriendSearch(queryText) {
-      if (!CloudLB || !CloudLB.searchUsersByPrefix || !isPlayerLoggedIn()) return;
-      const trimmed = String(queryText || "").trim();
-      friendsState.searchQuery = trimmed;
-      if (!trimmed) {
-        friendsState.searchResults = null;
-        renderSearchResults();
-        return;
-      }
+    async function loadPlayersDirectory(opts = {}) {
+      if (!CloudLB || !CloudLB.listPlayersDirectory || !isPlayerLoggedIn()) return;
+      const reset = opts.reset !== false;
+      const offset = reset ? 0 : friendsState.directoryPlayers.length;
+      friendsState.directoryRequestSeq += 1;
+      const reqId = friendsState.directoryRequestSeq;
+      friendsState.directoryLoading = true;
       if (friendsSearchBtn) friendsSearchBtn.disabled = true;
-      const res = await CloudLB.searchUsersByPrefix(trimmed);
+      if (reset) {
+        friendsState.directoryPlayers = [];
+      }
+      renderDirectoryPlayers();
+
+      const res = await CloudLB.listPlayersDirectory({
+        query: friendsState.searchQuery,
+        sort: friendsState.sort,
+        activeOnly: friendsState.activeOnly,
+        limit: 24,
+        offset,
+      });
+
+      if (reqId !== friendsState.directoryRequestSeq) return;
+      friendsState.directoryLoading = false;
+      friendsState.directoryLoadedOnce = true;
       if (friendsSearchBtn) friendsSearchBtn.disabled = false;
+
       if (!res || !res.ok) {
-        showFriendsStatus((res && res.message) || "Search failed.", true);
+        showFriendsStatus((res && res.message) || "Could not load players directory.", true);
+        renderDirectoryPlayers();
         return;
       }
-      friendsState.searchResults = Array.isArray(res.users) ? res.users : [];
-      renderSearchResults();
+
+      const incoming = Array.isArray(res.players) ? res.players : [];
+      if (reset) {
+        friendsState.directoryPlayers = incoming;
+      } else {
+        const seen = new Set(friendsState.directoryPlayers.map((p) => p.user_id || p.id));
+        incoming.forEach((p) => {
+          const pid = p.user_id || p.id;
+          if (pid && !seen.has(pid)) {
+            seen.add(pid);
+            friendsState.directoryPlayers.push(p);
+          }
+        });
+      }
+      friendsState.directoryHasMore = Boolean(res.has_more);
+      friendsState.directoryTotal = Number(res.total_count) || friendsState.directoryPlayers.length;
+      renderDirectoryPlayers();
     }
 
     function clearOutgoingDuelInviteTimer() {
@@ -7703,7 +7890,6 @@ function initSocialAndMultiplayerUI() {
       };
       duelInviteState.outgoing = outgoing;
 
-      if (friendsOverlay) friendsOverlay.hidden = true;
       joinMultiplayerRoom(roomCode);
 
       const expiresMs = new Date(outgoing.expires_at).getTime();
@@ -7779,7 +7965,6 @@ function initSocialAndMultiplayerUI() {
         }
         const roomCode = invite.room_code;
         hideIncomingDuelInvitePopup();
-        if (friendsOverlay) friendsOverlay.hidden = true;
         joinMultiplayerRoom(roomCode);
       });
     }
@@ -7798,33 +7983,77 @@ function initSocialAndMultiplayerUI() {
       });
     }
 
+    function openFriendsScreen(initialTab) {
+      if (!isPlayerLoggedIn()) {
+        const authOverlayEl = document.getElementById("auth-overlay");
+        if (authOverlayEl) authOverlayEl.hidden = false;
+        return;
+      }
+      if (friendsScreen && currentScreenEl && currentScreenEl !== friendsScreen) {
+        friendsState.previousScreen = currentScreenEl;
+      }
+      showFriendsStatus("");
+      setFriendsTab(initialTab || friendsState.activeTab || "discover");
+      if (friendsScreen) {
+        friendsScreen.classList.remove("friends-screen--detail-open");
+        switchScreen(friendsScreen);
+      }
+      refreshFriendships();
+      if (!friendsState.directoryLoadedOnce) {
+        loadPlayersDirectory({ reset: true });
+      } else {
+        renderDirectoryPlayers();
+      }
+    }
+
     friendsOpenBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         playSound("playClick");
-        if (!isPlayerLoggedIn()) {
-          const authOverlayEl = document.getElementById("auth-overlay");
-          if (authOverlayEl) authOverlayEl.hidden = false;
-          return;
-        }
-        showFriendsStatus("");
-        setFriendsTab(friendsState.activeTab);
-        if (friendsOverlay) friendsOverlay.hidden = false;
-        refreshFriendships();
+        openFriendsScreen();
       });
     });
 
-    if (friendsCloseBtn) {
-      friendsCloseBtn.addEventListener("click", () => {
+    if (friendsBackBtn) {
+      friendsBackBtn.addEventListener("click", () => {
         playSound("playClick");
-        if (friendsOverlay) friendsOverlay.hidden = true;
+        const targetScreen =
+          friendsState.previousScreen && friendsState.previousScreen !== friendsScreen
+            ? friendsState.previousScreen
+            : startScreen;
+        switchScreen(targetScreen);
       });
     }
-    if (friendsOverlay) {
-      friendsOverlay.addEventListener("click", (e) => {
-        if (e.target === friendsOverlay) friendsOverlay.hidden = true;
+    if (friendsMapBtn) {
+      friendsMapBtn.addEventListener("click", () => {
+        playSound("playClick");
+        openWorldMap();
+      });
+    }
+    if (friendsLbBtn) {
+      friendsLbBtn.addEventListener("click", () => {
+        playSound("playClick");
+        openLeaderboardScreen();
+      });
+    }
+    if (friendsHomeBtn) {
+      friendsHomeBtn.addEventListener("click", () => {
+        playSound("playClick");
+        switchScreen(startScreen);
+      });
+    }
+    if (friendsInlineBackBtn) {
+      friendsInlineBackBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (friendsScreen) friendsScreen.classList.remove("friends-screen--detail-open");
       });
     }
 
+    if (friendsTabDiscoverBtn) {
+      friendsTabDiscoverBtn.addEventListener("click", () => {
+        playSound("playClick");
+        setFriendsTab("discover");
+      });
+    }
     if (friendsTabListBtn) {
       friendsTabListBtn.addEventListener("click", () => {
         playSound("playClick");
@@ -7838,25 +8067,29 @@ function initSocialAndMultiplayerUI() {
       });
     }
 
+    function syncSearchClearBtn() {
+      if (friendsSearchClearBtn) {
+        friendsSearchClearBtn.hidden = !(friendsSearchInput && friendsSearchInput.value.trim().length > 0);
+      }
+    }
+
     if (friendsSearchForm) {
       friendsSearchForm.addEventListener("submit", (e) => {
         e.preventDefault();
         playSound("playClick");
         window.clearTimeout(friendsState.searchDebounceId);
-        runFriendSearch(friendsSearchInput ? friendsSearchInput.value : "");
+        friendsState.searchQuery = friendsSearchInput ? friendsSearchInput.value.trim() : "";
+        syncSearchClearBtn();
+        loadPlayersDirectory({ reset: true });
       });
     }
     if (friendsSearchInput) {
       friendsSearchInput.addEventListener("input", () => {
+        syncSearchClearBtn();
         window.clearTimeout(friendsState.searchDebounceId);
-        const val = friendsSearchInput.value.trim();
-        if (!val) {
-          friendsState.searchResults = null;
-          renderSearchResults();
-          return;
-        }
+        friendsState.searchQuery = friendsSearchInput.value.trim();
         friendsState.searchDebounceId = window.setTimeout(() => {
-          runFriendSearch(val);
+          loadPlayersDirectory({ reset: true });
         }, 250);
       });
     }
@@ -7864,8 +8097,29 @@ function initSocialAndMultiplayerUI() {
       friendsSearchClearBtn.addEventListener("click", () => {
         playSound("playClick");
         if (friendsSearchInput) friendsSearchInput.value = "";
-        friendsState.searchResults = null;
-        renderSearchResults();
+        friendsState.searchQuery = "";
+        syncSearchClearBtn();
+        loadPlayersDirectory({ reset: true });
+      });
+    }
+    if (friendsSortSelect) {
+      friendsSortSelect.addEventListener("change", () => {
+        playSound("playClick");
+        friendsState.sort = friendsSortSelect.value || "recent";
+        loadPlayersDirectory({ reset: true });
+      });
+    }
+    if (friendsActiveOnlyCheckbox) {
+      friendsActiveOnlyCheckbox.addEventListener("change", () => {
+        playSound("playClick");
+        friendsState.activeOnly = Boolean(friendsActiveOnlyCheckbox.checked);
+        loadPlayersDirectory({ reset: true });
+      });
+    }
+    if (friendsLoadMoreBtn) {
+      friendsLoadMoreBtn.addEventListener("click", () => {
+        playSound("playClick");
+        loadPlayersDirectory({ reset: false });
       });
     }
 
@@ -7900,62 +8154,78 @@ function initSocialAndMultiplayerUI() {
         }
         showFriendsStatus(`Removed ${target.otherUsername} from friends.`, false);
         await refreshFriendships();
+        if (friendsState.selectedProfileUserId === target.otherId) {
+          openInlinePlayerProfile(target.otherId, { silentLoading: true, openMobileDetail: false });
+        }
+        if (ppOverlay && !ppOverlay.hidden && ppState.currentUserId === target.otherId) {
+          openPlayerProfileModal(target.otherId, { silentLoading: true });
+        }
       });
     }
 
     const ppOverlay = document.getElementById("player-profile-overlay");
     const ppCloseBtn = document.getElementById("pp-close-btn");
-    const ppUsername = document.getElementById("pp-username");
-    const ppTitlePill = document.getElementById("pp-title-pill");
-    const ppRelPill = document.getElementById("pp-rel-pill");
-    const ppActivityPill = document.getElementById("pp-activity-pill");
-    const ppFormulaPill = document.getElementById("pp-formula-pill");
-    const ppPrivacyPill = document.getElementById("pp-privacy-pill");
-    const ppBio = document.getElementById("pp-bio");
-    const ppActions = document.getElementById("pp-actions");
-    const ppStatus = document.getElementById("pp-status");
-    const ppLoading = document.getElementById("pp-loading");
-    const ppPrivateNotice = document.getElementById("pp-private-notice");
-    const ppPrivateText = document.getElementById("pp-private-text");
-    const ppPrivateBadges = document.getElementById("pp-private-badges");
-    const ppStatsWrap = document.getElementById("pp-stats-wrap");
-    const ppTotalScore = document.getElementById("pp-total-score");
-    const ppGlobalRank = document.getElementById("pp-global-rank");
-    const ppLevelsDone = document.getElementById("pp-levels-done");
-    const ppBestStreak = document.getElementById("pp-best-streak");
-    const ppDailyStreak = document.getElementById("pp-daily-streak");
-    const ppPuristCount = document.getElementById("pp-purist-count");
-    const ppBestCampaign = document.getElementById("pp-best-campaign");
-    const ppBestTimed = document.getElementById("pp-best-timed");
-    const ppBestWeekend = document.getElementById("pp-best-weekend");
-    const ppHighestWorld = document.getElementById("pp-highest-world");
-    const ppWorldsBars = document.getElementById("pp-worlds-bars");
-    const ppBadgesCount = document.getElementById("pp-badges-count");
-    const ppBadgesGrid = document.getElementById("pp-badges-grid");
-    const ppDuelRate = document.getElementById("pp-duel-rate");
-    const ppDuelStats = document.getElementById("pp-duel-stats");
-    const ppH2hBanner = document.getElementById("pp-h2h-banner");
+
+    function bindProfileView(prefix) {
+      const getEl = (key) => document.getElementById(`${prefix}-${key}`);
+      return {
+        username: getEl("username"),
+        titlePill: getEl("title-pill"),
+        relPill: getEl("rel-pill"),
+        activityPill: getEl("activity-pill"),
+        formulaPill: getEl("formula-pill"),
+        privacyPill: getEl("privacy-pill"),
+        bio: getEl("bio"),
+        actions: getEl("actions"),
+        status: getEl("status"),
+        loading: getEl("loading"),
+        privateNotice: getEl("private-notice"),
+        privateBadges: getEl("private-badges"),
+        statsWrap: getEl("stats-wrap"),
+        totalScore: getEl("total-score"),
+        globalRank: getEl("global-rank"),
+        levelsDone: getEl("levels-done"),
+        bestStreak: getEl("best-streak"),
+        dailyStreak: getEl("daily-streak"),
+        puristCount: getEl("purist-count"),
+        bestCampaign: getEl("best-campaign"),
+        bestTimed: getEl("best-timed"),
+        bestWeekend: getEl("best-weekend"),
+        highestWorld: getEl("highest-world"),
+        worldsBars: getEl("worlds-bars"),
+        badgesCount: getEl("badges-count"),
+        badgesGrid: getEl("badges-grid"),
+        duelRate: getEl("duel-rate"),
+        duelStats: getEl("duel-stats"),
+        h2hBanner: getEl("h2h-banner"),
+      };
+    }
+
+    const ppModalView = bindProfileView("pp");
+    const ppInlineView = inlinePpCard ? bindProfileView("inline-pp") : null;
 
     const ppState = {
       currentUserId: null,
       requestSeq: 0,
+      inlineSeq: 0,
     };
 
-    function showPlayerProfileStatus(message, isError) {
-      if (!ppStatus) return;
+    function showViewProfileStatus(view, message, isError) {
+      const statusEl = view && view.status;
+      if (!statusEl) return;
       if (!message) {
-        ppStatus.hidden = true;
-        ppStatus.textContent = "";
-        ppStatus.classList.remove("friends-status--error");
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+        statusEl.classList.remove("friends-status--error");
         return;
       }
-      ppStatus.textContent = message;
-      ppStatus.classList.toggle("friends-status--error", Boolean(isError));
-      ppStatus.hidden = false;
+      statusEl.textContent = message;
+      statusEl.classList.toggle("friends-status--error", Boolean(isError));
+      statusEl.hidden = false;
     }
 
     function computeProfileTitle(profile) {
-      const prog = (profile && profile.progress_summary) || {};
+      const prog = (profile && profile.progress_summary) || profile || {};
       const badges = Array.isArray(prog.unlocked_badges) ? prog.unlocked_badges : [];
       if (badges.includes("excel-grandmaster")) return "👑 Excel Grandmaster";
       if (badges.includes("error-zero")) return "🛡️ Error Zero";
@@ -7971,11 +8241,11 @@ function initSocialAndMultiplayerUI() {
         "📊 Analysis Rising",
         "👑 Grandmaster Contender",
       ];
-      if (!profile.can_view_stats) {
+      if (profile && profile.can_view_stats === false) {
         const count = Number(profile.badges_count) || 0;
         return count > 0 ? `🏅 ${count} Badge${count === 1 ? "" : "s"}` : "Excel Explorer";
       }
-      if ((Number(prog.completed_levels_count) || 0) === 0 && (Number(profile.badges_count) || 0) === 0) {
+      if ((Number(prog.completed_levels_count) || 0) === 0 && (Number(profile && profile.badges_count) || 0) === 0) {
         return "🌱 Excel Explorer";
       }
       return worldTitles[Math.min(worldTitles.length - 1, Math.max(0, hi))];
@@ -8010,13 +8280,20 @@ function initSocialAndMultiplayerUI() {
       return next;
     }
 
-    function renderPlayerProfileData(rawProfile) {
+    function renderProfileInto(view, rawProfile, mode = "modal") {
+      if (!view || !rawProfile) return;
       const profile = enrichSelfProfileFallback(rawProfile);
       const myUserId = getSocialUserId();
       const targetId = profile.user_id;
       const isSelf = Boolean(myUserId && targetId === myUserId);
+      const reloadSelfView = () => {
+        if (mode === "inline") {
+          openInlinePlayerProfile(targetId, { silentLoading: true, openMobileDetail: false });
+        } else {
+          openPlayerProfileModal(targetId, { silentLoading: true });
+        }
+      };
 
-      // Combine live client friendship cache with RPC metadata
       const localRel = !isSelf && isPlayerLoggedIn() ? getRelationshipForUser(targetId) : null;
       const relStatus = isSelf
         ? "self"
@@ -8024,14 +8301,24 @@ function initSocialAndMultiplayerUI() {
           ? localRel.status
           : profile.relationship_status || "none";
       const relDir = localRel ? localRel.direction : profile.relationship_direction || null;
-      const relObj = localRel || (profile.friendship_id ? { id: profile.friendship_id, otherId: targetId, otherUsername: profile.username, status: relStatus, direction: relDir } : null);
+      const relObj =
+        localRel ||
+        (profile.friendship_id
+          ? {
+              id: profile.friendship_id,
+              otherId: targetId,
+              otherUsername: profile.username,
+              status: relStatus,
+              direction: relDir,
+            }
+          : null);
 
-      if (ppUsername) ppUsername.textContent = profile.username || "Player";
-      if (ppTitlePill) {
-        ppTitlePill.textContent = computeProfileTitle(profile);
-        ppTitlePill.hidden = false;
+      if (view.username) view.username.textContent = profile.username || "Player";
+      if (view.titlePill) {
+        view.titlePill.textContent = computeProfileTitle(profile);
+        view.titlePill.hidden = false;
       }
-      if (ppRelPill) {
+      if (view.relPill) {
         const relLabel = isSelf
           ? "You"
           : relStatus === "accepted"
@@ -8041,40 +8328,39 @@ function initSocialAndMultiplayerUI() {
               : relStatus === "pending" && relDir === "incoming"
                 ? "Wants to be Friends"
                 : "";
-        ppRelPill.textContent = relLabel;
-        ppRelPill.hidden = !relLabel;
+        view.relPill.textContent = relLabel;
+        view.relPill.hidden = !relLabel;
       }
-      if (ppActivityPill) {
-        ppActivityPill.textContent = `🟢 ${profile.activity_label || "Recently active"}`;
+      if (view.activityPill) {
+        view.activityPill.textContent = `🟢 ${profile.activity_label || "Recently active"}`;
       }
-      if (ppFormulaPill) {
+      if (view.formulaPill) {
         if (profile.favorite_formula) {
-          ppFormulaPill.textContent = `⚡ Fav: ${profile.favorite_formula}`;
-          ppFormulaPill.hidden = false;
+          view.formulaPill.textContent = `⚡ Fav: ${profile.favorite_formula}`;
+          view.formulaPill.hidden = false;
         } else {
-          ppFormulaPill.hidden = true;
+          view.formulaPill.hidden = true;
         }
       }
-      if (ppPrivacyPill) {
+      if (view.privacyPill) {
         if (profile.profile_visibility === "friends") {
-          ppPrivacyPill.textContent = "🔒 Friends Only";
-          ppPrivacyPill.hidden = false;
+          view.privacyPill.textContent = "🔒 Friends Only";
+          view.privacyPill.hidden = false;
         } else {
-          ppPrivacyPill.hidden = true;
+          view.privacyPill.hidden = true;
         }
       }
-      if (ppBio) {
+      if (view.bio) {
         if (profile.bio) {
-          ppBio.textContent = `“${profile.bio}”`;
-          ppBio.hidden = false;
+          view.bio.textContent = `“${profile.bio}”`;
+          view.bio.hidden = false;
         } else {
-          ppBio.hidden = true;
+          view.bio.hidden = true;
         }
       }
 
-      // Context-aware relationship & duel actions
-      if (ppActions) {
-        ppActions.innerHTML = "";
+      if (view.actions) {
+        view.actions.innerHTML = "";
         if (isSelf) {
           const editBtn = document.createElement("button");
           editBtn.type = "button";
@@ -8082,11 +8368,13 @@ function initSocialAndMultiplayerUI() {
           editBtn.textContent = "✏️ Edit Profile & Privacy";
           editBtn.addEventListener("click", () => {
             playSound("playClick");
-            if (ppOverlay) ppOverlay.hidden = true;
-            ppState.currentUserId = null;
+            if (mode === "modal" && ppOverlay) {
+              ppOverlay.hidden = true;
+              ppState.currentUserId = null;
+            }
             openProfileModal();
           });
-          ppActions.appendChild(editBtn);
+          view.actions.appendChild(editBtn);
         } else if (!isPlayerLoggedIn()) {
           const loginBtn = document.createElement("button");
           loginBtn.type = "button";
@@ -8094,24 +8382,32 @@ function initSocialAndMultiplayerUI() {
           loginBtn.textContent = "Log in to Add Friend";
           loginBtn.addEventListener("click", () => {
             playSound("playClick");
-            if (ppOverlay) ppOverlay.hidden = true;
-            ppState.currentUserId = null;
+            if (mode === "modal" && ppOverlay) {
+              ppOverlay.hidden = true;
+              ppState.currentUserId = null;
+            }
             const authOverlayEl = document.getElementById("auth-overlay");
             if (authOverlayEl) authOverlayEl.hidden = false;
           });
-          ppActions.appendChild(loginBtn);
+          view.actions.appendChild(loginBtn);
         } else if (relStatus === "accepted") {
-          const friendPayload = { otherId: targetId, otherUsername: profile.username || "Friend", id: relObj && relObj.id };
+          const friendPayload = {
+            otherId: targetId,
+            otherUsername: profile.username || "Friend",
+            id: relObj && relObj.id,
+          };
           const duelBtn = document.createElement("button");
           duelBtn.type = "button";
           duelBtn.className = "btn btn--primary btn--sm";
           duelBtn.textContent = "⚔️ Challenge to Duel";
           duelBtn.addEventListener("click", async () => {
-            if (ppOverlay) ppOverlay.hidden = true;
-            ppState.currentUserId = null;
+            if (mode === "modal" && ppOverlay) {
+              ppOverlay.hidden = true;
+              ppState.currentUserId = null;
+            }
             await handleChallengeFriend(friendPayload, duelBtn);
           });
-          ppActions.appendChild(duelBtn);
+          view.actions.appendChild(duelBtn);
 
           if (relObj && relObj.id) {
             const unfriendBtn = document.createElement("button");
@@ -8126,13 +8422,13 @@ function initSocialAndMultiplayerUI() {
               }
               if (unfriendOverlay) unfriendOverlay.hidden = false;
             });
-            ppActions.appendChild(unfriendBtn);
+            view.actions.appendChild(unfriendBtn);
           }
         } else if (relStatus === "pending" && relDir === "outgoing" && relObj && relObj.id) {
-          ppActions.appendChild(
+          view.actions.appendChild(
             createCancelPendingRequestButton(relObj, profile.username, (ok, msg) => {
-              showPlayerProfileStatus(msg, !ok);
-              if (ok) openPlayerProfileModal(targetId, { silentLoading: true });
+              showViewProfileStatus(view, msg, !ok);
+              if (ok) reloadSelfView();
             })
           );
         } else if (relStatus === "pending" && relDir === "incoming" && relObj && relObj.id) {
@@ -8146,12 +8442,12 @@ function initSocialAndMultiplayerUI() {
             const res = await CloudLB.acceptFriendRequest(relObj.id);
             if (!res || !res.ok) {
               acceptBtn.disabled = false;
-              showPlayerProfileStatus((res && res.message) || "Could not accept request.", true);
+              showViewProfileStatus(view, (res && res.message) || "Could not accept request.", true);
               return;
             }
-            showPlayerProfileStatus(`${profile.username} added to your friends list!`, false);
+            showViewProfileStatus(view, `${profile.username} added to your friends list!`, false);
             await refreshFriendships();
-            openPlayerProfileModal(targetId, { silentLoading: true });
+            reloadSelfView();
           });
 
           const declineBtn = document.createElement("button");
@@ -8164,14 +8460,14 @@ function initSocialAndMultiplayerUI() {
             const res = await CloudLB.deleteFriendship(relObj.id);
             if (!res || !res.ok) {
               declineBtn.disabled = false;
-              showPlayerProfileStatus((res && res.message) || "Could not decline request.", true);
+              showViewProfileStatus(view, (res && res.message) || "Could not decline request.", true);
               return;
             }
-            showPlayerProfileStatus(`Declined request from ${profile.username}.`, false);
+            showViewProfileStatus(view, `Declined request from ${profile.username}.`, false);
             await refreshFriendships();
-            openPlayerProfileModal(targetId, { silentLoading: true });
+            reloadSelfView();
           });
-          ppActions.append(acceptBtn, declineBtn);
+          view.actions.append(acceptBtn, declineBtn);
         } else {
           const addBtn = document.createElement("button");
           addBtn.type = "button";
@@ -8179,26 +8475,26 @@ function initSocialAndMultiplayerUI() {
           addBtn.textContent = "Add Friend";
           addBtn.addEventListener("click", () => {
             triggerAddFriendRequest(targetId, profile.username, addBtn, (ok, msg) => {
-              showPlayerProfileStatus(msg, !ok);
-              if (ok) openPlayerProfileModal(targetId, { silentLoading: true });
+              showViewProfileStatus(view, msg, !ok);
+              if (ok) reloadSelfView();
             });
           });
-          ppActions.appendChild(addBtn);
+          view.actions.appendChild(addBtn);
         }
       }
 
       if (!profile.can_view_stats) {
-        if (ppStatsWrap) ppStatsWrap.hidden = true;
-        if (ppPrivateNotice) ppPrivateNotice.hidden = false;
-        if (ppPrivateBadges) {
+        if (view.statsWrap) view.statsWrap.hidden = true;
+        if (view.privateNotice) view.privateNotice.hidden = false;
+        if (view.privateBadges) {
           const bCount = Number(profile.badges_count) || 0;
-          ppPrivateBadges.textContent = `🏅 ${bCount} / ${BADGES.length} Badges Earned`;
+          view.privateBadges.textContent = `🏅 ${bCount} / ${BADGES.length} Badges Earned`;
         }
         return;
       }
 
-      if (ppPrivateNotice) ppPrivateNotice.hidden = true;
-      if (ppStatsWrap) ppStatsWrap.hidden = false;
+      if (view.privateNotice) view.privateNotice.hidden = true;
+      if (view.statsWrap) view.statsWrap.hidden = false;
 
       const prog = profile.progress_summary || {};
       const lb = profile.leaderboard_summary || {};
@@ -8210,38 +8506,37 @@ function initSocialAndMultiplayerUI() {
       const totalLevels = getTotalLevelCount();
       const levelsSolvedCount = completedSet.size || Number(prog.completed_levels_count) || 0;
 
-      if (ppTotalScore) ppTotalScore.textContent = String(Number(prog.total_score) || 0);
-      if (ppGlobalRank) {
-        ppGlobalRank.textContent = lb.campaign_rank ? `#${lb.campaign_rank}` : "Unranked";
+      if (view.totalScore) view.totalScore.textContent = String(Number(prog.total_score) || 0);
+      if (view.globalRank) {
+        view.globalRank.textContent = lb.campaign_rank ? `#${lb.campaign_rank}` : "Unranked";
       }
-      if (ppLevelsDone) {
-        ppLevelsDone.textContent = profile.partialFallback && !completedSet.size
-          ? "Sync pending"
-          : `${levelsSolvedCount} / ${totalLevels}`;
+      if (view.levelsDone) {
+        view.levelsDone.textContent =
+          profile.partialFallback && !completedSet.size ? "Sync pending" : `${levelsSolvedCount} / ${totalLevels}`;
       }
-      if (ppBestStreak) ppBestStreak.textContent = `🔥 ${Number(prog.best_streak) || 0}`;
-      if (ppDailyStreak) {
+      if (view.bestStreak) view.bestStreak.textContent = `🔥 ${Number(prog.best_streak) || 0}`;
+      if (view.dailyStreak) {
         const dNow = Number(prog.daily_streak) || 0;
         const dBest = Number(prog.best_daily_streak) || dNow;
-        ppDailyStreak.textContent = dBest > dNow ? `${dNow}d (Best ${dBest}d)` : `${dNow}d`;
+        view.dailyStreak.textContent = dBest > dNow ? `${dNow}d (Best ${dBest}d)` : `${dNow}d`;
       }
-      if (ppPuristCount) ppPuristCount.textContent = String(Number(prog.no_assist_count) || 0);
+      if (view.puristCount) view.puristCount.textContent = String(Number(prog.no_assist_count) || 0);
 
-      if (ppBestCampaign) ppBestCampaign.textContent = `${Number(lb.best_campaign) || 0} pts`;
-      if (ppBestTimed) {
+      if (view.bestCampaign) view.bestCampaign.textContent = `${Number(lb.best_campaign) || 0} pts`;
+      if (view.bestTimed) {
         const ts = Number(lb.best_timed_score) || 0;
         const tSec = typeof lb.best_timed_sec === "number" ? ` · ${lb.best_timed_sec.toFixed(1)}s` : "";
-        ppBestTimed.textContent = ts > 0 ? `${ts} pts${tSec}` : "No timed run";
+        view.bestTimed.textContent = ts > 0 ? `${ts} pts${tSec}` : "No timed run";
       }
-      if (ppBestWeekend) ppBestWeekend.textContent = `${Number(lb.best_weekend) || 0} pts`;
+      if (view.bestWeekend) view.bestWeekend.textContent = `${Number(lb.best_weekend) || 0} pts`;
 
       const hiIdx = Math.min(WORLDS.length - 1, Math.max(0, Number(prog.highest_unlocked_world_index) || 0));
       const hiWorld = WORLDS[hiIdx];
-      if (ppHighestWorld) {
-        ppHighestWorld.textContent = hiWorld ? `Highest: W${hiWorld.worldNumber} ${hiWorld.title}` : "";
+      if (view.highestWorld) {
+        view.highestWorld.textContent = hiWorld ? `Highest: W${hiWorld.worldNumber} ${hiWorld.title}` : "";
       }
-      if (ppWorldsBars) {
-        ppWorldsBars.innerHTML = "";
+      if (view.worldsBars) {
+        view.worldsBars.innerHTML = "";
         WORLDS.forEach((w) => {
           const doneInWorld = w.levels.filter((lvl) => completedSet.has(levelKey(w.worldNumber, lvl.levelNumber))).length;
           const pct = w.levels.length ? Math.round((doneInWorld / w.levels.length) * 100) : 0;
@@ -8262,14 +8557,14 @@ function initSocialAndMultiplayerUI() {
           bar.appendChild(fill);
           card.append(top, bar);
           card.title = `World ${w.worldNumber}: ${w.title} (${doneInWorld}/${w.levels.length})`;
-          ppWorldsBars.appendChild(card);
+          view.worldsBars.appendChild(card);
         });
       }
 
       const unlockedIds = new Set(Array.isArray(prog.unlocked_badges) ? prog.unlocked_badges : []);
-      if (ppBadgesCount) ppBadgesCount.textContent = `${unlockedIds.size} / ${BADGES.length} Earned`;
-      if (ppBadgesGrid) {
-        ppBadgesGrid.innerHTML = "";
+      if (view.badgesCount) view.badgesCount.textContent = `${unlockedIds.size} / ${BADGES.length} Earned`;
+      if (view.badgesGrid) {
+        view.badgesGrid.innerHTML = "";
         const sortedBadges = [
           ...BADGES.filter((b) => unlockedIds.has(b.id)),
           ...BADGES.filter((b) => !unlockedIds.has(b.id)),
@@ -8280,17 +8575,20 @@ function initSocialAndMultiplayerUI() {
           chip.className = `pp-badge-chip${earned ? "" : " pp-badge-chip--locked"}`;
           chip.textContent = `${b.icon} ${b.name}`;
           chip.title = b.description;
-          ppBadgesGrid.appendChild(chip);
+          view.badgesGrid.appendChild(chip);
         });
       }
 
       const duel = profile.duel_summary;
-      if (ppDuelStats) {
-        ppDuelStats.innerHTML = "";
+      if (view.duelStats) {
+        view.duelStats.innerHTML = "";
         const statsEntries = duel
           ? [
               { label: "1v1 Duels", val: String(duel.played || 0) },
-              { label: "Wins / Losses", val: `${duel.wins || 0}W – ${duel.losses || 0}L${duel.ties ? ` – ${duel.ties}T` : ""}` },
+              {
+                label: "Wins / Losses",
+                val: `${duel.wins || 0}W – ${duel.losses || 0}L${duel.ties ? ` – ${duel.ties}T` : ""}`,
+              },
               { label: "Win Rate", val: duel.played ? `${duel.win_rate || 0}%` : "—" },
             ]
           : [
@@ -8306,48 +8604,96 @@ function initSocialAndMultiplayerUI() {
           const strong = document.createElement("strong");
           strong.textContent = item.val;
           pill.append(lbl, strong);
-          ppDuelStats.appendChild(pill);
+          view.duelStats.appendChild(pill);
         });
       }
-      if (ppDuelRate) {
-        ppDuelRate.textContent = duel
+      if (view.duelRate) {
+        view.duelRate.textContent = duel
           ? duel.played > 0
             ? `${duel.win_rate || 0}% Win Rate`
             : "No completed duels yet"
           : "Run profile SQL to unlock duel records";
       }
-      if (ppH2hBanner) {
+      if (view.h2hBanner) {
         const h2h = duel && duel.h2h;
         if (!isSelf && h2h && h2h.played > 0) {
-          ppH2hBanner.textContent = `⚔️ Head-to-Head vs. You: ${h2h.viewer_wins || 0}W – ${h2h.target_wins || 0}L${
-            h2h.ties ? ` – ${h2h.ties}T` : ""
-          } (${h2h.played} duel${h2h.played === 1 ? "" : "s"})`;
-          ppH2hBanner.hidden = false;
+          view.h2hBanner.textContent = `⚔️ Head-to-Head vs. You: ${h2h.viewer_wins || 0}W – ${
+            h2h.target_wins || 0
+          }L${h2h.ties ? ` – ${h2h.ties}T` : ""} (${h2h.played} duel${h2h.played === 1 ? "" : "s"})`;
+          view.h2hBanner.hidden = false;
         } else {
-          ppH2hBanner.hidden = true;
+          view.h2hBanner.hidden = true;
         }
       }
     }
 
+    function resetInlineProfilePane() {
+      friendsState.selectedProfileUserId = null;
+      if (friendsScreen) friendsScreen.classList.remove("friends-screen--detail-open");
+      if (inlinePpEmpty) inlinePpEmpty.hidden = false;
+      if (inlinePpCard) inlinePpCard.hidden = true;
+      renderAllFriendsUI();
+    }
+
+    async function openInlinePlayerProfile(targetUserId, opts = {}) {
+      const cleanId = String(targetUserId || "").trim();
+      if (!ppInlineView || !inlinePpCard || !cleanId || !CloudLB || !CloudLB.fetchPlayerPublicProfile) return;
+      friendsState.selectedProfileUserId = cleanId;
+      ppState.inlineSeq += 1;
+      const reqId = ppState.inlineSeq;
+
+      if (friendsScreen && opts.openMobileDetail !== false) {
+        friendsScreen.classList.add("friends-screen--detail-open");
+      }
+      if (inlinePpEmpty) inlinePpEmpty.hidden = true;
+      inlinePpCard.hidden = false;
+      renderAllFriendsUI();
+
+      if (!opts.silentLoading) {
+        showViewProfileStatus(ppInlineView, "");
+        if (ppInlineView.username) ppInlineView.username.textContent = "Loading profile...";
+        if (ppInlineView.titlePill) ppInlineView.titlePill.hidden = true;
+        if (ppInlineView.relPill) ppInlineView.relPill.hidden = true;
+        if (ppInlineView.formulaPill) ppInlineView.formulaPill.hidden = true;
+        if (ppInlineView.privacyPill) ppInlineView.privacyPill.hidden = true;
+        if (ppInlineView.bio) ppInlineView.bio.hidden = true;
+        if (ppInlineView.actions) ppInlineView.actions.innerHTML = "";
+        if (ppInlineView.statsWrap) ppInlineView.statsWrap.hidden = true;
+        if (ppInlineView.privateNotice) ppInlineView.privateNotice.hidden = true;
+        if (ppInlineView.loading) ppInlineView.loading.hidden = false;
+      }
+
+      const res = await CloudLB.fetchPlayerPublicProfile(cleanId);
+      if (reqId !== ppState.inlineSeq) return;
+      if (ppInlineView.loading) ppInlineView.loading.hidden = true;
+
+      if (!res || !res.ok || !res.profile) {
+        if (ppInlineView.username) ppInlineView.username.textContent = "Player Profile";
+        showViewProfileStatus(ppInlineView, (res && res.message) || "Could not load player profile.", true);
+        return;
+      }
+      renderProfileInto(ppInlineView, res.profile, "inline");
+    }
+
     async function openPlayerProfileModal(targetUserId, opts = {}) {
       const cleanId = String(targetUserId || "").trim();
-      if (!ppOverlay || !cleanId || !CloudLB || !CloudLB.fetchPlayerPublicProfile) return;
+      if (!ppOverlay || !ppModalView || !cleanId || !CloudLB || !CloudLB.fetchPlayerPublicProfile) return;
       ppState.currentUserId = cleanId;
       ppState.requestSeq += 1;
       const reqId = ppState.requestSeq;
 
       if (!opts.silentLoading) {
-        showPlayerProfileStatus("");
-        if (ppUsername) ppUsername.textContent = "Loading profile...";
-        if (ppTitlePill) ppTitlePill.hidden = true;
-        if (ppRelPill) ppRelPill.hidden = true;
-        if (ppFormulaPill) ppFormulaPill.hidden = true;
-        if (ppPrivacyPill) ppPrivacyPill.hidden = true;
-        if (ppBio) ppBio.hidden = true;
-        if (ppActions) ppActions.innerHTML = "";
-        if (ppStatsWrap) ppStatsWrap.hidden = true;
-        if (ppPrivateNotice) ppPrivateNotice.hidden = true;
-        if (ppLoading) ppLoading.hidden = false;
+        showViewProfileStatus(ppModalView, "");
+        if (ppModalView.username) ppModalView.username.textContent = "Loading profile...";
+        if (ppModalView.titlePill) ppModalView.titlePill.hidden = true;
+        if (ppModalView.relPill) ppModalView.relPill.hidden = true;
+        if (ppModalView.formulaPill) ppModalView.formulaPill.hidden = true;
+        if (ppModalView.privacyPill) ppModalView.privacyPill.hidden = true;
+        if (ppModalView.bio) ppModalView.bio.hidden = true;
+        if (ppModalView.actions) ppModalView.actions.innerHTML = "";
+        if (ppModalView.statsWrap) ppModalView.statsWrap.hidden = true;
+        if (ppModalView.privateNotice) ppModalView.privateNotice.hidden = true;
+        if (ppModalView.loading) ppModalView.loading.hidden = false;
       }
       ppOverlay.hidden = false;
 
@@ -8357,17 +8703,22 @@ function initSocialAndMultiplayerUI() {
 
       const res = await CloudLB.fetchPlayerPublicProfile(cleanId);
       if (reqId !== ppState.requestSeq || ppOverlay.hidden) return;
-      if (ppLoading) ppLoading.hidden = true;
+      if (ppModalView.loading) ppModalView.loading.hidden = true;
 
       if (!res || !res.ok || !res.profile) {
-        if (ppUsername) ppUsername.textContent = "Player Profile";
-        showPlayerProfileStatus((res && res.message) || "Could not load player profile.", true);
+        if (ppModalView.username) ppModalView.username.textContent = "Player Profile";
+        showViewProfileStatus(ppModalView, (res && res.message) || "Could not load player profile.", true);
         return;
       }
-      renderPlayerProfileData(res.profile);
+      renderProfileInto(ppModalView, res.profile, "modal");
     }
 
-    window.__openPlayerProfile = openPlayerProfileModal;
+    window.__openPlayerProfile = (targetUserId, opts) => {
+      if (friendsScreen && currentScreenEl === friendsScreen) {
+        return openInlinePlayerProfile(targetUserId, opts);
+      }
+      return openPlayerProfileModal(targetUserId, opts);
+    };
 
     if (ppCloseBtn) {
       ppCloseBtn.addEventListener("click", () => {
@@ -8392,6 +8743,12 @@ function initSocialAndMultiplayerUI() {
 
         if (table === "friendships") {
           await refreshFriendships();
+          if (friendsState.selectedProfileUserId && inlinePpCard && !inlinePpCard.hidden) {
+            openInlinePlayerProfile(friendsState.selectedProfileUserId, {
+              silentLoading: true,
+              openMobileDetail: false,
+            });
+          }
           if (ppOverlay && !ppOverlay.hidden && ppState.currentUserId) {
             openPlayerProfileModal(ppState.currentUserId, { silentLoading: true });
           }
@@ -8445,17 +8802,28 @@ function initSocialAndMultiplayerUI() {
     window.__refreshFriendsAndInvites = async function () {
       await refreshFriendships();
       await refreshIncomingDuelInvites();
+      if (friendsScreen && currentScreenEl === friendsScreen) {
+        loadPlayersDirectory({ reset: true });
+      }
     };
 
     window.__onUserSignedOut = function () {
       friendsState.friendships = [];
-      friendsState.searchResults = null;
+      friendsState.directoryPlayers = [];
+      friendsState.directoryHasMore = false;
+      friendsState.directoryTotal = 0;
+      friendsState.directoryLoadedOnce = false;
+      friendsState.searchQuery = "";
       friendsState.pendingUnfriend = null;
       if (friendsSearchInput) friendsSearchInput.value = "";
-      if (friendsOverlay) friendsOverlay.hidden = true;
+      if (friendsSearchClearBtn) friendsSearchClearBtn.hidden = true;
       if (unfriendOverlay) unfriendOverlay.hidden = true;
       ppState.currentUserId = null;
       if (ppOverlay) ppOverlay.hidden = true;
+      resetInlineProfilePane();
+      if (friendsScreen && currentScreenEl === friendsScreen) {
+        switchScreen(startScreen);
+      }
       clearOutgoingDuelInviteTimer();
       duelInviteState.outgoing = null;
       hideIncomingDuelInvitePopup();
