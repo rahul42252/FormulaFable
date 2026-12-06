@@ -5998,6 +5998,10 @@ function initSocialAndMultiplayerUI() {
   const mpStartMatchBtn = document.getElementById("mp-start-match-btn");
   const mpLeaveRoomBtn = document.getElementById("mp-leave-room-btn");
   const mpResultsView = document.getElementById("mp-results-view");
+  const mpWinnerBanner = document.getElementById("mp-winner-banner");
+  const mpWinnerEmoji = document.getElementById("mp-winner-emoji");
+  const mpWinnerTitle = document.getElementById("mp-winner-title");
+  const mpWinnerDetail = document.getElementById("mp-winner-detail");
   const mpPodiumList = document.getElementById("mp-podium-list");
   const mpPlayAgainBtn = document.getElementById("mp-play-again-btn");
   const mpBackLobbyBtn = document.getElementById("mp-back-lobby-btn");
@@ -6927,6 +6931,7 @@ function initSocialAndMultiplayerUI() {
       skippedTabs: new Set(),
       finishedTabs: new Set(),
       pendingRoundEarned: 0,
+      resultsCelebrated: false,
       advanceTimerId: null,
       countdownIntervalId: null,
     };
@@ -6978,8 +6983,8 @@ function initSocialAndMultiplayerUI() {
   function showMultiplayerResults() {
     clearMpRoundTimers();
     const myTabId = Realtime ? Realtime.getTabId() : "";
-    const roster = latestRoomPlayers.length
-      ? [...latestRoomPlayers]
+    const baseRoster = latestRoomPlayers.length
+      ? latestRoomPlayers
       : [
           {
             tabId: myTabId,
@@ -6990,10 +6995,36 @@ function initSocialAndMultiplayerUI() {
             finished: true,
           },
         ];
+    const roster = baseRoster.map((p) => {
+      const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
+      if (isMe && mpRun) {
+        return {
+          ...p,
+          score: Math.max(Number(p.score) || 0, Number(mpRun.totalScore) || 0),
+          roundWins: Math.max(Number(p.roundWins) || 0, Number(mpRun.roundWins) || 0),
+          finished: true,
+        };
+      }
+      return { ...p };
+    });
     roster.sort(
       (a, b) =>
         (Number(b.roundWins) || 0) - (Number(a.roundWins) || 0) ||
         (Number(b.score) || 0) - (Number(a.score) || 0)
+    );
+
+    const winner = roster[0] || null;
+    const runnerUp = roster.length > 1 ? roster[1] : null;
+    const myEntry =
+      roster.find((p) => (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId)) || winner;
+    const isTie = Boolean(
+      winner &&
+        runnerUp &&
+        (Number(winner.roundWins) || 0) === (Number(runnerUp.roundWins) || 0) &&
+        (Number(winner.score) || 0) === (Number(runnerUp.score) || 0)
+    );
+    const winnerIsMe = Boolean(
+      winner && ((winner.tabId && winner.tabId === myTabId) || (winner.key && winner.key === myTabId))
     );
 
     if (mpPodiumList) {
@@ -7002,7 +7033,7 @@ function initSocialAndMultiplayerUI() {
         const isMe = (p.tabId && p.tabId === myTabId) || (p.key && p.key === myTabId);
         const row = document.createElement("div");
         row.className = `mp-roster-row${isMe ? " mp-roster-row--you" : ""}`;
-        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        const medal = isTie && idx <= 1 ? "🤝" : idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
         const left = createPlayerNameEl(
           `${medal} ${p.name || "Player"}${isMe ? " (You)" : ""}`,
           p.userId || (isMe ? getSocialUserId() : null)
@@ -7013,7 +7044,58 @@ function initSocialAndMultiplayerUI() {
         mpPodiumList.appendChild(row);
       });
     }
+
     showMpOverlayView("results");
+
+    let bannerVariant = "win";
+    let emoji = "🏆";
+    let titleText = "You Won the Match!";
+    let modalTitleText = "🏆 You Won the Match!";
+    let modalSubText = "Victory! Challenge your opponent again or return to the lobby.";
+    let detailText = "";
+
+    if (isTie) {
+      bannerVariant = "tie";
+      emoji = "🤝";
+      titleText = "Match Tied!";
+      modalTitleText = "🤝 It's a Tie!";
+      modalSubText = "Dead heat! Play Again to break the tie.";
+      detailText = `${winner.name || "Player"} & ${runnerUp.name || "Opponent"} both finished with ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts.`;
+    } else if (winnerIsMe && winner) {
+      bannerVariant = "win";
+      emoji = "🏆";
+      titleText = "You Won the Match!";
+      modalTitleText = "🏆 You Won the Match!";
+      modalSubText = runnerUp
+        ? "Victory! Challenge your opponent again or return to the lobby."
+        : "Solo duel run complete! Invite a friend to race head-to-head.";
+      detailText = runnerUp
+        ? `${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts — Defeated ${runnerUp.name || "Opponent"} (${Number(runnerUp.roundWins) || 0}W · ${Number(runnerUp.score) || 0} pts).`
+        : `Finished with ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts.`;
+    } else if (winner) {
+      const winnerName = winner.name || "Opponent";
+      bannerVariant = "loss";
+      emoji = "🥇";
+      titleText = `${winnerName} Won the Match!`;
+      modalTitleText = `🏆 ${winnerName} Won the Match!`;
+      modalSubText = `${winnerName} took this duel — hit Play Again for a rematch!`;
+      detailText = `${winnerName}: ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts vs. You: ${Number(myEntry && myEntry.roundWins) || 0}W · ${Number(myEntry && myEntry.score) || 0} pts.`;
+    }
+
+    if (mpModalTitle) mpModalTitle.textContent = modalTitleText;
+    if (mpModalSubtitle) mpModalSubtitle.textContent = modalSubText;
+    if (mpWinnerBanner) {
+      mpWinnerBanner.className = `mp-winner-banner mp-winner-banner--${bannerVariant}`;
+      mpWinnerBanner.hidden = false;
+    }
+    if (mpWinnerEmoji) mpWinnerEmoji.textContent = emoji;
+    if (mpWinnerTitle) mpWinnerTitle.textContent = titleText;
+    if (mpWinnerDetail) mpWinnerDetail.textContent = detailText;
+
+    if (mpRun && !mpRun.resultsCelebrated) {
+      mpRun.resultsCelebrated = true;
+      playSound(!isTie && winnerIsMe ? "playWorldComplete" : "playLevelUp");
+    }
     maybeRecordCompletedDuelResult();
   }
 
