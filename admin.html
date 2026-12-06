@@ -456,6 +456,67 @@
         <input id="cfg-unlock-all-worlds" type="checkbox" />
       </div>
 
+      <h3 style="margin-top:18px;">Weekend Live Leaderboard Event</h3>
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="cfg-we-schedule">Event Schedule</label>
+          <select id="cfg-we-schedule" class="practice-select">
+            <option value="auto_weekend">Auto Every Weekend (Fri 17:00 – Sun 23:59)</option>
+            <option value="always_on">Force Live Now (Rolling Weekend)</option>
+            <option value="custom">Custom Start / End Window</option>
+            <option value="off">Disabled (Off)</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="cfg-we-title">Event Title</label>
+          <input id="cfg-we-title" class="practice-input" type="text" maxlength="48" placeholder="Weekend Sprint" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-we-world">Featured Sprint World</label>
+          <select id="cfg-we-world" class="practice-select">
+            <option value="0">Auto-Rotate by Week (Worlds 1–8)</option>
+            <option value="1">World 1: Fundamentals</option>
+            <option value="2">World 2: Logic &amp; Conditions</option>
+            <option value="3">World 3: Lookups</option>
+            <option value="4">World 4: Conditional Math</option>
+            <option value="5">World 5: Text Cleaning</option>
+            <option value="6">World 6: Dates &amp; Time</option>
+            <option value="7">World 7: Advanced Analysis</option>
+            <option value="8">World 8: Grandmaster</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="cfg-we-multiplier">Score / Streak Bonus Multiplier</label>
+          <select id="cfg-we-multiplier" class="practice-select">
+            <option value="1.5">1.5x Bonus Points</option>
+            <option value="2">2x Bonus Points</option>
+            <option value="3">3x Bonus Points</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="cfg-we-starts">Custom Starts At (local time)</label>
+          <input id="cfg-we-starts" class="practice-input" type="datetime-local" />
+        </div>
+        <div class="admin-field">
+          <label for="cfg-we-ends">Custom Ends At (local time)</label>
+          <input id="cfg-we-ends" class="practice-input" type="datetime-local" />
+        </div>
+      </div>
+      <div class="admin-toggle-grid" style="margin-top:8px;">
+        <label class="admin-toggle">
+          <span>📅 Boost Daily Challenge Points</span>
+          <input id="cfg-we-bonus-daily" type="checkbox" />
+        </label>
+        <label class="admin-toggle">
+          <span>🗺️ Highlight Featured Sprint World</span>
+          <input id="cfg-we-bonus-world" type="checkbox" />
+        </label>
+        <label class="admin-toggle">
+          <span>⚡ Boost Timed Sprint Leaderboard</span>
+          <input id="cfg-we-bonus-timed" type="checkbox" />
+        </label>
+      </div>
+
       <h3 style="margin-top:18px;">World Availability (Uncheck to temporarily close a world)</h3>
       <div id="cfg-worlds-grid" class="admin-toggle-grid"></div>
     </section>
@@ -701,6 +762,6 @@
 
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>
-  <script src="./admin.js?v=2"></script>
+  <script src="./admin.js?v=3"></script>
 </body>
 </html>

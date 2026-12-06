@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=24" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell">
@@ -66,6 +66,23 @@
           <span class="online-dot" aria-hidden="true"></span>
           <span class="js-online-count">1 Online</span>
         </button>
+      </div>
+      <div id="weekend-event-card" class="weekend-event-card" hidden>
+        <div class="weekend-event-top">
+          <span id="weekend-event-badge" class="weekend-event-badge">🔥 LIVE WEEKEND EVENT</span>
+          <span id="weekend-event-mult" class="weekend-event-mult">⚡ 2x PTS</span>
+        </div>
+        <div id="weekend-event-title" class="weekend-event-title">Weekend Sprint</div>
+        <div id="weekend-event-subtitle" class="weekend-event-subtitle">Featured World &amp; Bonus Daily Challenge Streak</div>
+        <div id="weekend-event-timer" class="weekend-event-timer">Ends in --:--:--</div>
+        <div id="weekend-event-actions" class="weekend-event-actions">
+          <button id="weekend-sprint-play-btn" class="btn btn--primary btn--sm" type="button">
+            ⚡ Play Sprint World
+          </button>
+          <button id="weekend-leaderboard-btn" class="btn btn--ghost btn--sm" type="button">
+            🏆 Live Ranks
+          </button>
+        </div>
       </div>
       <div class="start-actions">
         <button id="play-btn" class="btn btn--primary btn--lg" type="button">
@@ -298,6 +315,14 @@
             🎓 Certificate
           </button>
         </div>
+      </div>
+
+      <div id="map-weekend-banner" class="map-weekend-banner" hidden>
+        <div class="map-weekend-banner__text">
+          <strong id="map-weekend-title">🔥 Weekend Sprint Live</strong>
+          <span id="map-weekend-desc">Earn 2x leaderboard points in the highlighted world!</span>
+        </div>
+        <div id="map-weekend-timer" class="weekend-event-timer">Ends in --:--:--</div>
       </div>
 
       <div id="world-map-grid" class="world-map-grid" role="list"></div>
@@ -651,6 +676,7 @@
       <div class="leaderboard-toolbar">
         <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard Filter">
           <button type="button" class="btn btn--primary leaderboard-tab" data-lb-filter="all">All Scores</button>
+          <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="weekend">🔥 Weekend Sprint</button>
           <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="timed">Timed Mode</button>
           <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="campaign">Campaign</button>
           <button type="button" class="btn btn--ghost leaderboard-tab" data-lb-filter="mine">My Scores</button>
@@ -1181,9 +1207,9 @@
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=10"></script>
-  <script src="./extras.js?v=5"></script>
-  <script src="./supabase-leaderboard.js?v=13"></script>
+  <script src="./extras.js?v=6"></script>
+  <script src="./supabase-leaderboard.js?v=14"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=36"></script>
+  <script src="./app.js?v=37"></script>
 </body>
 </html>

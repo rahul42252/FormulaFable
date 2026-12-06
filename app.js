@@ -34,6 +34,17 @@ const remoteConfig = {
   levelOverrides: {},
   customPracticeScenarios: {},
   dailyOverride: null,
+  weekendEvent: {
+    scheduleMode: "auto_weekend",
+    title: "Weekend Sprint",
+    featuredWorldNumber: 0,
+    multiplier: 2,
+    bonusOnDailyChallenge: true,
+    bonusOnFeaturedWorld: true,
+    bonusOnTimedSprint: true,
+    startsAt: "",
+    endsAt: "",
+  },
 };
 let injectedPracticeCountByFn = new Map();
 
@@ -62,6 +73,10 @@ function applyRemoteConfig(raw) {
   remoteConfig.customPracticeScenarios =
     raw.customPracticeScenarios && typeof raw.customPracticeScenarios === "object" ? raw.customPracticeScenarios : {};
   remoteConfig.dailyOverride = raw.dailyOverride && typeof raw.dailyOverride === "object" ? raw.dailyOverride : null;
+  remoteConfig.weekendEvent = {
+    ...remoteConfig.weekendEvent,
+    ...(raw.weekendEvent && typeof raw.weekendEvent === "object" ? raw.weekendEvent : {}),
+  };
 
   // Merge custom practice scenarios into OFFLINE_BANK cleanly without duplicating across updates
   injectedPracticeCountByFn.forEach((count, fn) => {
@@ -141,6 +156,220 @@ function applyRemoteConfig(raw) {
   if (typeof renderWorldMap === "function") renderWorldMap();
   if (typeof updateAssistControls === "function") updateAssistControls();
   if (typeof updateStartResumeButton === "function") updateStartResumeButton();
+  if (typeof renderWeekendEventUI === "function") renderWeekendEventUI();
+}
+
+function getIsoWeekKey(dateObj) {
+  const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return { year: d.getUTCFullYear(), week: weekNo, key: `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}` };
+}
+
+function formatWeekendCountdown(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return days > 0 ? `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s` : `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+}
+
+function getWeekendEventState(nowMs = Date.now()) {
+  const cfg = remoteConfig.weekendEvent || {};
+  const scheduleMode = cfg.scheduleMode || "auto_weekend";
+  const multiplier = Math.max(1, Number(cfg.multiplier) || 2);
+  const title = (typeof cfg.title === "string" && cfg.title.trim()) || "Weekend Sprint";
+  const bonusOnDailyChallenge = cfg.bonusOnDailyChallenge !== false;
+  const bonusOnFeaturedWorld = cfg.bonusOnFeaturedWorld !== false;
+  const bonusOnTimedSprint = cfg.bonusOnTimedSprint !== false;
+
+  const nowDate = new Date(nowMs);
+  const isoInfo = getIsoWeekKey(nowDate);
+  const disabledSet = new Set(remoteConfig.disabledWorlds || []);
+  const enabledWorlds = WORLDS.filter((w) => !disabledSet.has(w.worldNumber));
+  let featuredWorld = null;
+  const explicitNum = Number(cfg.featuredWorldNumber) || 0;
+  if (explicitNum > 0) {
+    featuredWorld = WORLDS.find((w) => w.worldNumber === explicitNum && !disabledSet.has(w.worldNumber)) || null;
+  } else if (enabledWorlds.length > 0) {
+    featuredWorld = enabledWorlds[(isoInfo.week - 1) % enabledWorlds.length];
+  }
+
+  let isLive = false;
+  let isUpcoming = false;
+  let startsAtMs = null;
+  let endsAtMs = null;
+  let eventKey = isoInfo.key;
+
+  if (scheduleMode === "always_on") {
+    isLive = true;
+    const d = new Date(nowMs);
+    const daysToSun = (7 - d.getDay()) % 7;
+    const sunEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate() + daysToSun, 23, 59, 59, 999);
+    endsAtMs = sunEnd.getTime();
+  } else if (scheduleMode === "custom") {
+    const sMs = cfg.startsAt ? Date.parse(cfg.startsAt) : NaN;
+    const eMs = cfg.endsAt ? Date.parse(cfg.endsAt) : NaN;
+    if (Number.isFinite(eMs)) {
+      const effectiveStart = Number.isFinite(sMs) ? sMs : nowMs;
+      startsAtMs = effectiveStart;
+      endsAtMs = eMs;
+      eventKey = `custom-${new Date(effectiveStart).toISOString().slice(0, 10)}`;
+      if (nowMs >= effectiveStart && nowMs <= eMs) {
+        isLive = true;
+      } else if (nowMs < effectiveStart) {
+        isUpcoming = true;
+      }
+    }
+  } else if (scheduleMode === "auto_weekend") {
+    const d = new Date(nowMs);
+    const day = d.getDay(); // 0=Sun..6=Sat
+    let friOffset = 5 - day;
+    if (day === 0) friOffset = -2; // Sunday -> Friday of this weekend
+    if (day === 6) friOffset = -1; // Saturday -> Friday of this weekend
+    const friStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() + friOffset, 17, 0, 0, 0);
+    const sunEnd = new Date(friStart.getFullYear(), friStart.getMonth(), friStart.getDate() + 2, 23, 59, 59, 999);
+    startsAtMs = friStart.getTime();
+    endsAtMs = sunEnd.getTime();
+    if (nowMs >= startsAtMs && nowMs <= endsAtMs) {
+      isLive = true;
+    } else if (nowMs < startsAtMs) {
+      isUpcoming = true;
+    } else {
+      // Next week's Friday
+      const nextFri = new Date(friStart.getFullYear(), friStart.getMonth(), friStart.getDate() + 7, 17, 0, 0, 0);
+      startsAtMs = nextFri.getTime();
+      endsAtMs = new Date(nextFri.getFullYear(), nextFri.getMonth(), nextFri.getDate() + 2, 23, 59, 59, 999).getTime();
+      isUpcoming = true;
+    }
+  }
+
+  const remainingMs = isLive && endsAtMs ? Math.max(0, endsAtMs - nowMs) : isUpcoming && startsAtMs ? Math.max(0, startsAtMs - nowMs) : 0;
+  return {
+    scheduleMode,
+    isVisible: scheduleMode !== "off" && (isLive || isUpcoming),
+    isLive,
+    isUpcoming,
+    title,
+    multiplier,
+    featuredWorldNumber: featuredWorld ? featuredWorld.worldNumber : 0,
+    featuredWorldTitle: featuredWorld ? featuredWorld.title : "",
+    bonusOnDailyChallenge,
+    bonusOnFeaturedWorld,
+    bonusOnTimedSprint,
+    startsAtMs,
+    endsAtMs,
+    remainingMs,
+    eventKey,
+  };
+}
+
+let weekendTickerId = null;
+let lastWeekendLiveFlag = null;
+
+function renderWeekendEventUI() {
+  const ev = getWeekendEventState();
+  const card = document.getElementById("weekend-event-card");
+  const badge = document.getElementById("weekend-event-badge");
+  const multEl = document.getElementById("weekend-event-mult");
+  const titleEl = document.getElementById("weekend-event-title");
+  const subEl = document.getElementById("weekend-event-subtitle");
+  const timerEl = document.getElementById("weekend-event-timer");
+  const actionsEl = document.getElementById("weekend-event-actions");
+  const playSprintBtn = document.getElementById("weekend-sprint-play-btn");
+
+  const mapBanner = document.getElementById("map-weekend-banner");
+  const mapTitleEl = document.getElementById("map-weekend-title");
+  const mapDescEl = document.getElementById("map-weekend-desc");
+  const mapTimerEl = document.getElementById("map-weekend-timer");
+
+  if (lastWeekendLiveFlag !== null && lastWeekendLiveFlag !== ev.isLive) {
+    lastWeekendLiveFlag = ev.isLive;
+    if (typeof renderWorldMap === "function") renderWorldMap();
+  } else {
+    lastWeekendLiveFlag = ev.isLive;
+  }
+
+  const multLabel = `${ev.multiplier}x PTS`;
+  const parts = [];
+  if (ev.bonusOnFeaturedWorld && ev.featuredWorldNumber > 0) {
+    parts.push(`World ${ev.featuredWorldNumber}: ${ev.featuredWorldTitle}`);
+  }
+  if (ev.bonusOnDailyChallenge) parts.push(`${ev.multiplier}x Daily Streak`);
+  if (ev.bonusOnTimedSprint) parts.push(`${ev.multiplier}x Timed Sprint`);
+  const summaryText = parts.join(" · ") || "Bonus Live Leaderboard Event";
+
+  if (card) {
+    card.hidden = !ev.isVisible;
+    card.classList.toggle("weekend-event-card--upcoming", ev.isUpcoming);
+    if (ev.isVisible) {
+      if (badge) badge.textContent = ev.isLive ? "🔥 LIVE WEEKEND EVENT" : "⏳ NEXT WEEKEND EVENT";
+      if (multEl) multEl.textContent = `⚡ ${multLabel}`;
+      if (titleEl) titleEl.textContent = ev.title;
+      if (subEl) subEl.textContent = summaryText;
+      if (timerEl) {
+        timerEl.textContent = `${ev.isLive ? "Ends in" : "Starts in"} ${formatWeekendCountdown(ev.remainingMs)}`;
+      }
+      if (actionsEl) actionsEl.hidden = !ev.isLive;
+      if (playSprintBtn && ev.isLive) {
+        playSprintBtn.textContent =
+          ev.bonusOnFeaturedWorld && ev.featuredWorldNumber > 0
+            ? `⚡ Play World ${ev.featuredWorldNumber} (${ev.multiplier}x)`
+            : `⚡ Play Timed Sprint (${ev.multiplier}x)`;
+      }
+    }
+  }
+
+  if (mapBanner) {
+    mapBanner.hidden = !ev.isLive;
+    if (ev.isLive) {
+      if (mapTitleEl) mapTitleEl.textContent = `🔥 ${ev.title} Live · ${ev.multiplier}x Points`;
+      if (mapDescEl) mapDescEl.textContent = summaryText;
+      if (mapTimerEl) mapTimerEl.textContent = `Ends in ${formatWeekendCountdown(ev.remainingMs)}`;
+    }
+  }
+}
+
+function updateWeekendCountdownOnly() {
+  const ev = getWeekendEventState();
+  if (!ev.isVisible) return;
+  if (lastWeekendLiveFlag !== ev.isLive) {
+    renderWeekendEventUI();
+    updateStartExtrasUI();
+    return;
+  }
+  const timerText = `${ev.isLive ? "Ends in" : "Starts in"} ${formatWeekendCountdown(ev.remainingMs)}`;
+  const timerEl = document.getElementById("weekend-event-timer");
+  const mapTimerEl = document.getElementById("map-weekend-timer");
+  if (timerEl) timerEl.textContent = timerText;
+  if (mapTimerEl) mapTimerEl.textContent = timerText;
+}
+
+function startWeekendEventTicker() {
+  if (weekendTickerId) return;
+  weekendTickerId = window.setInterval(updateWeekendCountdownOnly, 1000);
+}
+
+function submitWeekendLeaderboardDelta(addedPoints, streak, creditKey = "") {
+  const ev = getWeekendEventState();
+  if (!ev.isLive || !Extras || typeof Extras.addWeekendScoreDelta !== "function" || addedPoints <= 0) return;
+  const updated = Extras.addWeekendScoreDelta(ev.eventKey, addedPoints, streak, playerProfile.playerName, creditKey);
+  if (updated && updated.alreadyCredited) return;
+  const CloudLB = window.FormulaQuestCloudLB;
+  if (isPlayerLoggedIn() && CloudLB && CloudLB.isConfigured()) {
+    CloudLB.submitScore({
+      name: playerProfile.playerName,
+      mode: "Weekend Sprint",
+      score: updated.score,
+      timeSec: null,
+      streak: updated.bestStreak,
+      eventKey: ev.eventKey,
+    });
+  }
 }
 const STORAGE_KEY = "formula_quest_state_v2";
 const LEGACY_STORAGE_KEY = "formula_quest_progress_v1";
@@ -829,13 +1058,16 @@ function buildGrid() {
 }
 
 function updateStartExtrasUI() {
+  const ev = getWeekendEventState();
   if (dailyStreakPill && Extras) {
     const streak = Extras.getEffectiveDailyStreak(dailyState);
     const todayDone = (dailyState.completedDates || []).includes(Extras.getTodayDateKey());
-    dailyStreakPill.textContent = todayDone ? `🔥 ${streak} · Done` : `🔥 ${streak}`;
+    const multTag = ev.isLive && ev.bonusOnDailyChallenge ? ` · ⚡${ev.multiplier}x` : "";
+    dailyStreakPill.textContent = todayDone ? `🔥 ${streak} · Done` : `🔥 ${streak}${multTag}`;
   }
   const certUnlocked = isAllCampaignCompleted();
   if (mapCertificateBtn) mapCertificateBtn.hidden = !certUnlocked;
+  renderWeekendEventUI();
 }
 
 function updateStartResumeButton() {
@@ -956,6 +1188,7 @@ function renderWorldMap() {
   worldMapGrid.innerHTML = "";
   updateStartExtrasUI();
 
+  const weekendState = getWeekendEventState();
   WORLDS.forEach((world, worldIndex) => {
     const unlocked = isWorldUnlocked(worldIndex);
     const completedCount = getWorldCompletedCount(world);
@@ -967,12 +1200,17 @@ function renderWorldMap() {
     const bonusDone = isWorldBonusCompleted(world);
     const worldScore = getWorldScore(world);
     const worldPct = Math.round((completedCount / totalInWorld) * 100);
+    const isWeekendFeatured =
+      weekendState.isLive &&
+      weekendState.bonusOnFeaturedWorld &&
+      weekendState.featuredWorldNumber === world.worldNumber;
 
     const card = document.createElement("article");
     card.className = "world-card";
     card.setAttribute("role", "listitem");
     if (!unlocked) card.classList.add("world-card--locked");
     if (isCompleted) card.classList.add("world-card--completed");
+    if (isWeekendFeatured) card.classList.add("world-card--weekend");
 
     const header = document.createElement("div");
     header.className = "world-card__header";
@@ -997,7 +1235,14 @@ function renderWorldMap() {
       statusEl.textContent = "Unlocked";
     }
 
-    header.append(numEl, statusEl);
+    if (isWeekendFeatured) {
+      const sprintBadge = document.createElement("span");
+      sprintBadge.className = "world-weekend-badge";
+      sprintBadge.textContent = `🔥 Sprint · ${weekendState.multiplier}x`;
+      header.append(numEl, sprintBadge, statusEl);
+    } else {
+      header.append(numEl, statusEl);
+    }
 
     const titleEl = document.createElement("h2");
     titleEl.className = "world-card__title";
@@ -3349,8 +3594,14 @@ function finishDailyQuestion(isSolution, displayResult) {
   const level = getCurrentLevel();
   if (!level || !Extras) return;
   const todayKey = Extras.getTodayDateKey();
-  const earned = isSolution ? 0 : getPotentialPoints();
+  const baseEarned = isSolution ? 0 : getPotentialPoints();
+  const ev = getWeekendEventState();
+  const weekendMult = !isSolution && ev.isLive && ev.bonusOnDailyChallenge ? ev.multiplier : 1;
+  const earned = Math.round(baseEarned * weekendMult);
   const outcome = Extras.recordDailyCompletion(dailyState, todayKey, earned);
+  if (!outcome.alreadySolvedToday && weekendMult > 1) {
+    submitWeekendLeaderboardDelta(earned, outcome.streak, `daily-${todayKey}`);
+  }
   updateStartExtrasUI();
   saveState();
   renderLevelDots();
@@ -3359,11 +3610,12 @@ function finishDailyQuestion(isSolution, displayResult) {
   const msgPrefix = isSolution
     ? `Solution: ${level.solution}`
     : `${level.targetCell} evaluated to ${displayResult}.`;
+  const multNote = weekendMult > 1 ? ` (⚡ ${weekendMult}x Weekend Bonus!)` : "";
   const detail = outcome.alreadySolvedToday
     ? `${msgPrefix} Today's challenge is already logged (🔥 Daily Streak: ${outcome.streak}d).`
     : isSolution
       ? `0 pts awarded. Daily Streak set to ${outcome.streak} day(s).`
-      : `+${earned} pts! 🔥 Daily Streak: ${outcome.streak} day(s)!`;
+      : `+${earned} pts${multNote} 🔥 Daily Streak: ${outcome.streak} day(s)!`;
 
   if (isSolution) {
     setFeedback(`Solution: ${level.solution}`, "info", detail);
@@ -3382,11 +3634,14 @@ function finishTimedQuestion(isSolution, displayResult) {
   const elapsedSec = Math.max(0.1, Number(((Date.now() - timedRun.questionStartMs) / 1000).toFixed(1)));
   if (timedClockEl) timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
 
+  const ev = getWeekendEventState();
+  const weekendMult = ev.isLive && ev.bonusOnTimedSprint ? ev.multiplier : 1;
+
   let earned = 0;
   let speedBonus = 0;
   if (!isSolution) {
     speedBonus = computeTimedSpeedBonus(elapsedSec);
-    earned = getPotentialPoints() + speedBonus;
+    earned = Math.round((getPotentialPoints() + speedBonus) * weekendMult);
     timedRun.streak += 1;
   } else {
     timedRun.streak = 0;
@@ -3401,6 +3656,9 @@ function finishTimedQuestion(isSolution, displayResult) {
 
   const isSprintOver = timedRun.round + 1 >= timedRun.totalRounds;
   const loggedInForLeaderboard = isPlayerLoggedIn();
+  if (isSprintOver && weekendMult > 1 && timedRun.totalScore > 0) {
+    submitWeekendLeaderboardDelta(timedRun.totalScore, timedRun.streak);
+  }
   if (isSprintOver && loggedInForLeaderboard && Extras) {
     const entry = {
       name: playerProfile.playerName,
@@ -3414,9 +3672,10 @@ function finishTimedQuestion(isSolution, displayResult) {
     }
   }
 
+  const multNote = weekendMult > 1 ? ` × ${weekendMult}x Weekend` : "";
   const baseNote = isSolution
     ? `0 pts awarded (${elapsedSec.toFixed(1)}s).`
-    : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} base + ${speedBonus} speed = +${earned} pts).`;
+    : `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${getPotentialPoints()} base + ${speedBonus} speed${multNote} = +${earned} pts).`;
   const summaryNote = isSprintOver
     ? loggedInForLeaderboard
       ? `${baseNote} Sprint Complete! Total: ${timedRun.totalScore} pts in ${timedRun.totalTimeSec.toFixed(1)}s — saved to Leaderboard!`
@@ -3632,6 +3891,35 @@ function openWorldLevel(worldIndex, levelIndex) {
     dailyChallengeBtn.addEventListener("click", () => {
       playSound("playClick");
       openDailyChallenge();
+    });
+  }
+  const weekendSprintPlayBtn = document.getElementById("weekend-sprint-play-btn");
+  if (weekendSprintPlayBtn) {
+    weekendSprintPlayBtn.addEventListener("click", () => {
+      playSound("playClick");
+      const ev = getWeekendEventState();
+      if (!ev.isLive) return;
+      if (ev.bonusOnFeaturedWorld && ev.featuredWorldNumber > 0) {
+        const wIdx = WORLDS.findIndex((w) => w.worldNumber === ev.featuredWorldNumber);
+        if (wIdx >= 0 && isWorldUnlocked(wIdx)) {
+          const w = WORLDS[wIdx];
+          const firstOpen = w.levels.findIndex((lvl) => !gameState.levelScores.has(levelKey(w.worldNumber, lvl.levelNumber)));
+          loadLevel(wIdx, firstOpen === -1 ? 0 : firstOpen, true, false);
+          switchScreen(gameScreen);
+          return;
+        }
+        renderWorldMap();
+        switchScreen(worldMapScreen);
+        return;
+      }
+      startTimedMode();
+    });
+  }
+  const weekendLbBtn = document.getElementById("weekend-leaderboard-btn");
+  if (weekendLbBtn) {
+    weekendLbBtn.addEventListener("click", () => {
+      playSound("playClick");
+      openLeaderboardScreen("weekend");
     });
   }
   if (mapCertificateBtn) {
@@ -4446,7 +4734,11 @@ function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") 
 
 function completeCampaignLevel(level, detailPrefix) {
   const world = getCurrentWorld();
-  const earnedPoints = getPotentialPoints();
+  const baseEarnedPoints = getPotentialPoints();
+  const ev = getWeekendEventState();
+  const isWeekendBoosted =
+    ev.isLive && ev.bonusOnFeaturedWorld && ev.featuredWorldNumber === world.worldNumber;
+  const earnedPoints = isWeekendBoosted ? Math.round(baseEarnedPoints * ev.multiplier) : baseEarnedPoints;
   const key = levelKey(world.worldNumber, level.levelNumber);
   const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
@@ -4454,7 +4746,8 @@ function completeCampaignLevel(level, detailPrefix) {
 
   gameState.currentStreak += 1;
   gameState.bestStreak = Math.max(gameState.bestStreak, gameState.currentStreak);
-  gameState.levelScores.set(key, earnedPoints);
+  const prevScore = gameState.levelScores.get(key) || 0;
+  gameState.levelScores.set(key, Math.max(prevScore, earnedPoints));
 
   if (hintsUsedCount === 0 && !solutionShown) {
     gameState.noAssistLevels.add(key);
@@ -4463,6 +4756,9 @@ function completeCampaignLevel(level, detailPrefix) {
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
+  if (isWeekendBoosted && earnedPoints > 0) {
+    submitWeekendLeaderboardDelta(earnedPoints, gameState.currentStreak, `world-${key}`);
+  }
   if (isPlayerLoggedIn() && CloudLB && CloudLB.isConfigured()) {
     CloudLB.submitScore({
       name: playerProfile.playerName,
@@ -4481,7 +4777,8 @@ function completeCampaignLevel(level, detailPrefix) {
     (w) => getWorldCompletedCount(w) >= w.levels.length
   );
 
-  let detail = `${detailPrefix} (+${earnedPoints} pts).`;
+  const weekendTag = isWeekendBoosted ? ` · ⚡ ${ev.multiplier}x Weekend Sprint!` : "";
+  let detail = `${detailPrefix} (+${earnedPoints} pts${weekendTag}).`;
   if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     detail = hasNextWorld
       ? `${detail} World ${world.worldNumber + 1} is now unlocked!`
@@ -7227,6 +7524,8 @@ function bootFormulaFable() {
   buildGrid();
   syncMuteButtons();
   updateStartResumeButton();
+  renderWeekendEventUI();
+  startWeekendEventTicker();
   loadLevel(0, 0, false, false);
   syncBackgroundMusic();
   initPlayerAuthUI();

@@ -34,6 +34,17 @@
     levelOverrides: {},
     customPracticeScenarios: {},
     dailyOverride: null,
+    weekendEvent: {
+      scheduleMode: "auto_weekend",
+      title: "Weekend Sprint",
+      featuredWorldNumber: 0,
+      multiplier: 2,
+      bonusOnDailyChallenge: true,
+      bonusOnFeaturedWorld: true,
+      bonusOnTimedSprint: true,
+      startsAt: "",
+      endsAt: "",
+    },
   };
 
   const FEATURE_LABELS = [
@@ -119,6 +130,10 @@
           ? src.customPracticeScenarios
           : {},
       dailyOverride: src.dailyOverride && typeof src.dailyOverride === "object" ? src.dailyOverride : null,
+      weekendEvent: {
+        ...DEFAULT_CONFIG.weekendEvent,
+        ...(src.weekendEvent && typeof src.weekendEvent === "object" ? src.weekendEvent : {}),
+      },
     };
   }
 
@@ -671,6 +686,24 @@
     document.getElementById("cfg-duel-rounds").value = String(cachedConfig.rules.defaultDuelRounds ?? 5);
     document.getElementById("cfg-unlock-all-worlds").checked = Boolean(cachedConfig.rules.unlockAllWorlds);
 
+    const we = { ...DEFAULT_CONFIG.weekendEvent, ...(cachedConfig.weekendEvent || {}) };
+    const toLocalInput = (iso) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    document.getElementById("cfg-we-schedule").value = we.scheduleMode || "auto_weekend";
+    document.getElementById("cfg-we-title").value = we.title || "Weekend Sprint";
+    document.getElementById("cfg-we-world").value = String(we.featuredWorldNumber ?? 0);
+    document.getElementById("cfg-we-multiplier").value = String(we.multiplier ?? 2);
+    document.getElementById("cfg-we-starts").value = toLocalInput(we.startsAt);
+    document.getElementById("cfg-we-ends").value = toLocalInput(we.endsAt);
+    document.getElementById("cfg-we-bonus-daily").checked = we.bonusOnDailyChallenge !== false;
+    document.getElementById("cfg-we-bonus-world").checked = we.bonusOnFeaturedWorld !== false;
+    document.getElementById("cfg-we-bonus-timed").checked = we.bonusOnTimedSprint !== false;
+
     const wGrid = document.getElementById("cfg-worlds-grid");
     wGrid.innerHTML = "";
     WORLDS.forEach((w) => {
@@ -702,6 +735,23 @@
     next.rules.duelInviteExpirySec = Math.max(15, Number(document.getElementById("cfg-invite-expiry").value) || 120);
     next.rules.defaultDuelRounds = Number(document.getElementById("cfg-duel-rounds").value) || 5;
     next.rules.unlockAllWorlds = document.getElementById("cfg-unlock-all-worlds").checked;
+
+    const toIsoOrEmpty = (val) => {
+      if (!val) return "";
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+    };
+    next.weekendEvent = {
+      scheduleMode: document.getElementById("cfg-we-schedule").value || "auto_weekend",
+      title: document.getElementById("cfg-we-title").value.trim() || "Weekend Sprint",
+      featuredWorldNumber: Number(document.getElementById("cfg-we-world").value) || 0,
+      multiplier: Number(document.getElementById("cfg-we-multiplier").value) || 2,
+      startsAt: toIsoOrEmpty(document.getElementById("cfg-we-starts").value),
+      endsAt: toIsoOrEmpty(document.getElementById("cfg-we-ends").value),
+      bonusOnDailyChallenge: document.getElementById("cfg-we-bonus-daily").checked,
+      bonusOnFeaturedWorld: document.getElementById("cfg-we-bonus-world").checked,
+      bonusOnTimedSprint: document.getElementById("cfg-we-bonus-timed").checked,
+    };
 
     const disabled = [];
     document.querySelectorAll("[data-world]").forEach((cb) => {

@@ -163,6 +163,68 @@
     }
   }
 
+  function addWeekendLeaderboardEntry(entry) {
+    const entries = loadLeaderboardEntries();
+    const rowId = `user-weekend-${entry.eventKey || "live"}`;
+    const nextRow = {
+      id: rowId,
+      name: entry.name || "Excel Explorer",
+      mode: "Weekend Sprint",
+      score: Number(entry.score) || 0,
+      timeSec: typeof entry.timeSec === "number" ? entry.timeSec : null,
+      streak: entry.streak || 0,
+      date: getTodayDateKey(),
+      isUser: true,
+    };
+    const existingIdx = entries.findIndex((item) => item && item.id === rowId);
+    if (existingIdx >= 0) {
+      entries[existingIdx] = nextRow;
+    } else {
+      entries.push(nextRow);
+    }
+    saveLeaderboardEntries(entries);
+    return nextRow;
+  }
+
+  function addWeekendScoreDelta(eventKey, addedPoints, streak, playerName, creditKey = "") {
+    const key = "formula_quest_weekend_v1";
+    let stored = {};
+    try {
+      const raw = global.localStorage.getItem(key);
+      if (raw) stored = JSON.parse(raw) || {};
+    } catch {
+      stored = {};
+    }
+    const cleanKey = String(eventKey || "live");
+    if (stored.eventKey !== cleanKey) {
+      stored = { eventKey: cleanKey, score: 0, bestStreak: 0, creditedKeys: [] };
+    }
+    const credited = Array.isArray(stored.creditedKeys) ? stored.creditedKeys : [];
+    const safeCreditKey = creditKey ? String(creditKey) : "";
+    if (safeCreditKey && credited.includes(safeCreditKey)) {
+      stored.bestStreak = Math.max(Number(stored.bestStreak) || 0, Number(streak) || 0);
+      return { ...stored, alreadyCredited: true };
+    }
+    if (safeCreditKey) {
+      credited.push(safeCreditKey);
+    }
+    stored.creditedKeys = credited;
+    stored.score = (Number(stored.score) || 0) + Math.max(0, Number(addedPoints) || 0);
+    stored.bestStreak = Math.max(Number(stored.bestStreak) || 0, Number(streak) || 0);
+    try {
+      global.localStorage.setItem(key, JSON.stringify(stored));
+    } catch {
+      // Ignore quota errors
+    }
+    addWeekendLeaderboardEntry({
+      eventKey: cleanKey,
+      name: playerName || "Excel Explorer",
+      score: stored.score,
+      streak: stored.bestStreak,
+    });
+    return { ...stored, alreadyCredited: false };
+  }
+
   function addTimedLeaderboardEntry(entry) {
     const entries = loadLeaderboardEntries();
     entries.push({
@@ -198,6 +260,7 @@
     const filtered = entries.filter((item) => {
       if (filter === "timed") return item.mode === "Timed Mode";
       if (filter === "campaign") return item.mode === "Campaign";
+      if (filter === "weekend") return item.mode === "Weekend Sprint";
       if (filter === "mine") return Boolean(item.isUser);
       return true;
     });
@@ -509,6 +572,8 @@
     pickDeterministicDailyFallback,
     loadLeaderboardEntries,
     addTimedLeaderboardEntry,
+    addWeekendLeaderboardEntry,
+    addWeekendScoreDelta,
     getCombinedLeaderboard,
     getJobTitleForScore,
     drawScoreCardCanvas,

@@ -68,6 +68,17 @@ export const DEFAULT_APP_CONFIG = {
   levelOverrides: {} as Record<string, any>,
   customPracticeScenarios: {} as Record<string, any[]>,
   dailyOverride: null as any,
+  weekendEvent: {
+    scheduleMode: 'auto_weekend',
+    title: 'Weekend Sprint',
+    featuredWorldNumber: 0,
+    multiplier: 2,
+    bonusOnDailyChallenge: true,
+    bonusOnFeaturedWorld: true,
+    bonusOnTimedSprint: true,
+    startsAt: '',
+    endsAt: '',
+  },
 };
 
 interface AdminSessionPayload {
@@ -166,6 +177,7 @@ export function mergeAppConfig(raw: any) {
         ? src.customPracticeScenarios
         : {},
     dailyOverride: src.dailyOverride && typeof src.dailyOverride === 'object' ? src.dailyOverride : null,
+    weekendEvent: { ...DEFAULT_APP_CONFIG.weekendEvent, ...(src.weekendEvent && typeof src.weekendEvent === 'object' ? src.weekendEvent : {}) },
   };
 }
 

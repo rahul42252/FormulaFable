@@ -617,6 +617,8 @@
         url += `&mode=eq.${encodeURIComponent("Timed Mode")}`;
       } else if (filter === "campaign") {
         url += `&mode=eq.${encodeURIComponent("Campaign")}`;
+      } else if (filter === "weekend") {
+        url += `&mode=eq.${encodeURIComponent("Weekend Sprint")}`;
       } else if (filter === "mine") {
         url += `&player_id=eq.${encodeURIComponent(user.id)}`;
       }
@@ -653,9 +655,12 @@
     try {
       const playerId = user.id;
       const isCampaign = entry.mode === "Campaign";
+      const isWeekend = entry.mode === "Weekend Sprint";
       const rowId = isCampaign
         ? `${playerId}-campaign`
-        : `${playerId}-timed-${Date.now().toString(36)}`;
+        : isWeekend
+          ? `${playerId}-weekend-${String(entry.eventKey || "live").replace(/[^a-zA-Z0-9_-]/g, "")}`
+          : `${playerId}-timed-${Date.now().toString(36)}`;
 
       const res = await authedFetch(`${baseUrl()}/rest/v1/leaderboard`, {
         method: "POST",
