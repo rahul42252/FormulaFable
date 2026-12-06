@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=32" />
+  <link rel="stylesheet" href="./styles.css?v=33" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -328,7 +328,11 @@
         <div id="map-weekend-timer" class="weekend-event-timer">Ends in --:--:--</div>
       </div>
 
-      <div id="world-map-grid" class="world-map-grid" role="list"></div>
+      <div class="world-map-slider-wrap">
+        <button id="world-map-prev" class="world-map-slider-btn world-map-slider-btn--prev" type="button" aria-label="Previous worlds">‹</button>
+        <div id="world-map-grid" class="world-map-grid" role="list"></div>
+        <button id="world-map-next" class="world-map-slider-btn world-map-slider-btn--next" type="button" aria-label="Next worlds">›</button>
+      </div>
 
       <section class="badges-section" aria-label="Badges">
         <div class="badges-section__header">
@@ -1537,6 +1541,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=17"></script>
   <script src="./realtime.js?v=4"></script>
-  <script src="./app.js?v=46"></script>
+  <script src="./app.js?v=47"></script>
 </body>
 </html>

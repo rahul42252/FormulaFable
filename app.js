@@ -8235,6 +8235,21 @@ function initSocialAndMultiplayerUI() {
     }
     wireWorldsSliderNav("pp");
     wireWorldsSliderNav("inline-pp");
+    const mapGridEl = document.getElementById("world-map-grid");
+    const mapPrevBtn = document.getElementById("world-map-prev");
+    const mapNextBtn = document.getElementById("world-map-next");
+    if (mapGridEl && mapPrevBtn) {
+      mapPrevBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (typeof mapGridEl.scrollBy === "function") mapGridEl.scrollBy({ left: -320, behavior: "smooth" });
+      });
+    }
+    if (mapGridEl && mapNextBtn) {
+      mapNextBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (typeof mapGridEl.scrollBy === "function") mapGridEl.scrollBy({ left: 320, behavior: "smooth" });
+      });
+    }
 
     const ppState = {
       currentUserId: null,
