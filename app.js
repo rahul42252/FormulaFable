@@ -7107,6 +7107,34 @@ function initSocialAndMultiplayerUI() {
       );
     }
 
+    function getOutgoingRequests() {
+      return friendsState.friendships.filter(
+        (f) => f.status === "pending" && f.direction === "outgoing"
+      );
+    }
+
+    function createCancelPendingRequestButton(rel, targetName) {
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn btn--ghost btn--sm";
+      cancelBtn.textContent = "Cancel Request";
+      cancelBtn.addEventListener("click", async () => {
+        playSound("playClick");
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "Cancelling...";
+        const res = await CloudLB.deleteFriendship(rel.id);
+        if (!res || !res.ok) {
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = "Cancel Request";
+          showFriendsStatus((res && res.message) || "Could not cancel friend request.", true);
+          return;
+        }
+        showFriendsStatus(`Cancelled friend request to ${targetName || "player"}.`, false);
+        await refreshFriendships();
+      });
+      return cancelBtn;
+    }
+
     function getRelationshipForUser(userId) {
       return friendsState.friendships.find((f) => f.otherId === userId) || null;
     }
@@ -7227,6 +7255,8 @@ function initSocialAndMultiplayerUI() {
             await refreshFriendships();
           });
           actions.appendChild(addBtn);
+        } else if (!isSelf && rel && rel.status === "pending" && rel.direction === "outgoing") {
+          actions.appendChild(createCancelPendingRequestButton(rel, player.username));
         }
 
         row.append(info, actions);
@@ -7290,13 +7320,22 @@ function initSocialAndMultiplayerUI() {
       if (!friendsRequestsPanel) return;
       friendsRequestsPanel.innerHTML = "";
       const incoming = getIncomingRequests();
+      const outgoing = getOutgoingRequests();
 
-      if (incoming.length === 0) {
+      if (incoming.length === 0 && outgoing.length === 0) {
         const empty = document.createElement("div");
         empty.className = "friends-empty";
         empty.textContent = "No pending friend requests.";
         friendsRequestsPanel.appendChild(empty);
         return;
+      }
+
+      if (incoming.length > 0 && outgoing.length > 0) {
+        const inHeader = document.createElement("div");
+        inHeader.className = "friends-section-title";
+        inHeader.style.margin = "2px 0 6px";
+        inHeader.textContent = "Incoming Requests";
+        friendsRequestsPanel.appendChild(inHeader);
       }
 
       incoming.forEach((req) => {
@@ -7351,6 +7390,36 @@ function initSocialAndMultiplayerUI() {
         row.append(info, actions);
         friendsRequestsPanel.appendChild(row);
       });
+
+      if (outgoing.length > 0) {
+        const outHeader = document.createElement("div");
+        outHeader.className = "friends-section-title";
+        outHeader.style.margin = incoming.length > 0 ? "14px 0 6px" : "2px 0 6px";
+        outHeader.textContent = "Sent Requests (Pending)";
+        friendsRequestsPanel.appendChild(outHeader);
+
+        outgoing.forEach((req) => {
+          const row = document.createElement("div");
+          row.className = "friends-row";
+
+          const info = document.createElement("div");
+          info.className = "friends-row__info";
+          const nameEl = document.createElement("span");
+          nameEl.className = "friends-row__name";
+          nameEl.textContent = req.otherUsername || "Player";
+          const tag = document.createElement("span");
+          tag.className = "friends-row__tag";
+          tag.textContent = "Pending";
+          info.append(nameEl, tag);
+
+          const actions = document.createElement("div");
+          actions.className = "friends-row__actions";
+          actions.appendChild(createCancelPendingRequestButton(req, req.otherUsername));
+
+          row.append(info, actions);
+          friendsRequestsPanel.appendChild(row);
+        });
+      }
     }
 
     function renderAllFriendsUI() {
