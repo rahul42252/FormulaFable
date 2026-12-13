@@ -830,6 +830,151 @@ export function registerAdminBackend(app: Express) {
     res.json(r.data);
   });
 
+  app.get('/api/admin/notif/meta', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) for notification controls.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_get_notification_meta', { method: 'POST', token: req.admin.sbToken, body: {} });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 403).json({ error: r.data?.message || 'Could not load notification meta.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/notif/settings', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) to update rules.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_update_notification_settings', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_allowed_domains: Array.isArray(req.body?.allowedDomains) ? req.body.allowedDomains : [],
+        p_daily_all_limit: Number(req.body?.dailyAllLimit) || 5,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not save notification rules.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.get('/api/admin/notif/list', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) to view history.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_list_notifications', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: { p_limit: 100 },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 403).json({ error: r.data?.message || 'Could not load notifications history.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/notif/send', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) to send notifications.' });
+      return;
+    }
+    const b = req.body || {};
+    const r = await sbFetch('/rest/v1/rpc/admin_send_notification', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_type: String(b.type || 'announcement'),
+        p_title: String(b.title || ''),
+        p_body: String(b.body || ''),
+        p_priority: String(b.priority || 'normal'),
+        p_audience: String(b.audience || 'all'),
+        p_target_user_id: b.targetUserId || null,
+        p_action_type: b.actionType || null,
+        p_action_label: b.actionLabel || null,
+        p_action_target: b.actionTarget || null,
+        p_publish_at: b.publishAt || null,
+        p_expires_at: b.expiresAt || null,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not send notification.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/notif/recall', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) to recall notifications.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_recall_notification', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: { p_notification_id: req.body?.notificationId || null },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not recall notification.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/notif/resend', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin) to resend notifications.' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_resend_notification', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: { p_notification_id: req.body?.notificationId || null },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not resend notification.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.get('/api/admin/notif/user', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin).' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_get_user_notifications', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: { p_user_id: req.query.userId ? String(req.query.userId) : null, p_limit: 20 },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not load user notifications.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.get('/api/admin/notif/search-users', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = req.admin?.sbToken || adminTokenFor(req);
+    const r = await sbFetch('/rest/v1/rpc/search_users_by_prefix', {
+      method: 'POST',
+      token,
+      body: { prefix_query: String(req.query.q || '') },
+    });
+    if (!r.ok) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'User search failed.' });
+      return;
+    }
+    res.json({ ok: true, users: Array.isArray(r.data) ? r.data : [] });
+  });
+
   // Optional Express-side email trigger for friend requests (used alongside Supabase Edge Function)
   app.post('/api/friends/notify-request', async (req: Request, res: Response) => {
     const resendApiKey = (process.env.RESEND_API_KEY || '').trim();

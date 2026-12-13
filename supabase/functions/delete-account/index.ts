@@ -137,8 +137,19 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: false, error: "Failed to anonymize chat messages." }, 500);
   }
 
-  // 5. Delete caller's friendships, duel invites, duel matches, saved progress & leaderboard scores
+  // 5. Delete caller's notification read rows, personal notifications, friendships, duel invites, duel matches, saved progress & leaderboard scores
+  const { error: createdByClearErr } = await adminClient
+    .from("notifications")
+    .update({ created_by: null })
+    .eq("created_by", uid);
+
+  if (createdByClearErr) {
+    return jsonResponse({ ok: false, error: "Failed to detach authored broadcast notifications." }, 500);
+  }
+
   const cleanupOps = [
+    adminClient.from("notification_reads").delete().eq("user_id", uid),
+    adminClient.from("notifications").delete().eq("target_user_id", uid).eq("audience", "user"),
     adminClient.from("friendships").delete().or(`requester_id.eq.${uid},addressee_id.eq.${uid}`),
     adminClient.from("duel_invites").delete().or(`sender_id.eq.${uid},receiver_id.eq.${uid}`),
     adminClient.from("duel_matches").delete().or(`player1_id.eq.${uid},player2_id.eq.${uid}`),

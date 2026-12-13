@@ -834,6 +834,7 @@
         </div>
         <div class="admin-mod-subtabs__group">
           <button id="cm-subtab-monitor-btn" class="btn btn--primary btn--sm" type="button">💬 Chat Monitor &amp; Users</button>
+          <button id="cm-subtab-notif-btn" class="btn btn--ghost btn--sm" type="button">🔔 Notifications</button>
           <button id="cm-subtab-audit-btn" class="btn btn--ghost btn--sm" type="button">📜 Audit Log (Read-Only)</button>
           <button id="cm-refresh-btn" class="btn btn--ghost btn--sm" type="button">↻ Refresh Moderation</button>
         </div>
@@ -903,9 +904,26 @@
                 <button class="btn btn--secondary btn--sm js-cm-action-btn" data-cm-action="mute" type="button">🔇 Mute</button>
                 <button class="btn btn--secondary btn--sm js-cm-action-btn" data-cm-action="suspend" type="button">⏸️ Suspend</button>
                 <button class="btn btn--danger btn--sm js-cm-action-btn" data-cm-action="ban" type="button">🚫 Ban</button>
+                <button id="cm-send-msg-open-btn" class="btn btn--primary btn--sm" type="button">✉️ Send Message</button>
                 <button id="cm-btn-unmute" class="btn btn--ghost btn--sm js-cm-action-btn" data-cm-action="unmute" type="button" hidden>🔊 Unmute</button>
                 <button id="cm-btn-unsuspend" class="btn btn--ghost btn--sm js-cm-action-btn" data-cm-action="unsuspend" type="button" hidden>▶️ Unsuspend</button>
                 <button id="cm-btn-unban" class="btn btn--ghost btn--sm js-cm-action-btn" data-cm-action="unban" type="button" hidden>✅ Unban</button>
+              </div>
+
+              <div id="cm-direct-msg-box" class="admin-mod-confirm-box" hidden>
+                <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Send Direct Message (Shown as "Message from Admin")</div>
+                <div class="admin-field" style="margin-bottom:6px;">
+                  <label for="cm-direct-msg-title">Title (max 80 chars)</label>
+                  <input id="cm-direct-msg-title" class="practice-input" type="text" maxlength="80" value="Message from Admin" />
+                </div>
+                <div class="admin-field" style="margin-bottom:8px;">
+                  <label for="cm-direct-msg-body">Message Body (max 500 chars)</label>
+                  <textarea id="cm-direct-msg-body" class="practice-input" rows="2" maxlength="500" placeholder="Write a direct message to this player..."></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                  <button id="cm-direct-msg-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+                  <button id="cm-direct-msg-send-btn" class="btn btn--primary btn--sm" type="button">Send Message</button>
+                </div>
               </div>
 
               <div id="cm-action-confirm-box" class="admin-mod-confirm-box" hidden>
@@ -939,13 +957,160 @@
               <div id="cm-user-messages" class="admin-mod-history-list" style="max-height:200px;margin-bottom:12px;"></div>
 
               <h4 style="margin:10px 0 6px;font-size:0.85rem;">Past Moderation Actions</h4>
-              <div id="cm-user-actions-history" class="admin-mod-history-list" style="max-height:200px;"></div>
+              <div id="cm-user-actions-history" class="admin-mod-history-list" style="max-height:170px;margin-bottom:12px;"></div>
+
+              <h4 style="margin:10px 0 6px;font-size:0.85rem;">Recent Notifications (Read State)</h4>
+              <div id="cm-user-notifs-history" class="admin-mod-history-list" style="max-height:170px;"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Sub-view 2: Read-Only Audit Log -->
+      <!-- Sub-view 2: Notifications Compose, Offers, History & Rules -->
+      <div id="cm-view-notif" hidden>
+        <div class="admin-mod-grid">
+          <div class="admin-mod-pane">
+            <div class="admin-mod-pane__head">
+              <strong>Compose Notification</strong>
+              <button id="cm-notif-offer-preset-btn" class="btn btn--secondary btn--sm" type="button">🎁 Quick Offer Preset</button>
+            </div>
+            <div id="cm-notif-quota-bar" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">All-players broadcasts today: 0 / 5</div>
+            <form id="cm-notif-compose-form">
+              <div class="admin-form-grid">
+                <div class="admin-field">
+                  <label for="cm-notif-type">Type</label>
+                  <select id="cm-notif-type" class="practice-select">
+                    <option value="announcement">📢 Announcement</option>
+                    <option value="offer">🎁 Offer / Promo</option>
+                    <option value="message">✉️ Direct Message</option>
+                    <option value="maintenance">🛠️ Maintenance</option>
+                    <option value="event">📅 Event</option>
+                  </select>
+                </div>
+                <div class="admin-field">
+                  <label for="cm-notif-priority">Priority</label>
+                  <select id="cm-notif-priority" class="practice-select">
+                    <option value="normal">Normal (6s toast)</option>
+                    <option value="high">High (10s toast)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="admin-form-grid">
+                <div class="admin-field">
+                  <label for="cm-notif-audience">Audience</label>
+                  <select id="cm-notif-audience" class="practice-select">
+                    <option value="all">All players</option>
+                    <option value="user">Specific username</option>
+                  </select>
+                </div>
+                <div id="cm-notif-user-picker" class="admin-field" hidden>
+                  <label for="cm-notif-user-search">Find Username</label>
+                  <div style="display:flex;gap:6px;">
+                    <input id="cm-notif-user-search" class="practice-input" type="text" maxlength="28" placeholder="Search username..." />
+                    <button id="cm-notif-user-find-btn" class="btn btn--ghost btn--sm" type="button">Find</button>
+                  </div>
+                </div>
+              </div>
+              <div id="cm-notif-user-matches" class="admin-mod-matched-bar" hidden></div>
+              <div id="cm-notif-selected-user-pill" style="font-size:0.8rem;font-weight:700;color:var(--excel-green-dark);margin-bottom:8px;" hidden></div>
+
+              <div class="admin-field">
+                <label for="cm-notif-title">Title (max 80) <span id="cm-notif-title-count">0 / 80</span></label>
+                <input id="cm-notif-title" class="practice-input" type="text" maxlength="80" required placeholder="Notification headline..." />
+              </div>
+              <div class="admin-field">
+                <label for="cm-notif-body">Message Body (max 500) <span id="cm-notif-body-count">0 / 500</span></label>
+                <textarea id="cm-notif-body" class="practice-input" rows="3" maxlength="500" required placeholder="Notification message..."></textarea>
+              </div>
+
+              <div class="admin-form-grid">
+                <div class="admin-field">
+                  <label for="cm-notif-action-type">Optional Action</label>
+                  <select id="cm-notif-action-type" class="practice-select">
+                    <option value="">None</option>
+                    <option value="open_screen">Open In-Game Screen</option>
+                    <option value="open_url">Open Allowlisted HTTPS Link</option>
+                  </select>
+                </div>
+                <div id="cm-notif-action-label-wrap" class="admin-field" hidden>
+                  <label for="cm-notif-action-label">Button Label (max 40)</label>
+                  <input id="cm-notif-action-label" class="practice-input" type="text" maxlength="40" placeholder="e.g., Open Shop" />
+                </div>
+              </div>
+              <div id="cm-notif-screen-wrap" class="admin-field" hidden>
+                <label for="cm-notif-screen-target">Target Screen</label>
+                <select id="cm-notif-screen-target" class="practice-select">
+                  <option value="world_map">World Map</option>
+                  <option value="shop">Shop</option>
+                  <option value="daily_challenge">Daily Challenge</option>
+                  <option value="friends">Friends</option>
+                  <option value="profile">Profile</option>
+                  <option value="leaderboard">Leaderboard</option>
+                </select>
+              </div>
+              <div id="cm-notif-url-wrap" class="admin-field" hidden>
+                <label for="cm-notif-url-target">Allowlisted HTTPS Link</label>
+                <input id="cm-notif-url-target" class="practice-input" type="url" maxlength="300" placeholder="https://rahul42252.github.io/..." />
+              </div>
+              <div class="admin-form-grid">
+                <div class="admin-field">
+                  <label for="cm-notif-publish-at">Publish Time (blank = Now)</label>
+                  <input id="cm-notif-publish-at" class="practice-input" type="datetime-local" />
+                </div>
+                <div class="admin-field">
+                  <label for="cm-notif-expires-at">Expires At (optional)</label>
+                  <input id="cm-notif-expires-at" class="practice-input" type="datetime-local" />
+                </div>
+              </div>
+
+              <div style="border:1px dashed #86efac;background:#f4faf6;border-radius:10px;padding:10px;margin:8px 0;">
+                <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--excel-green-dark);margin-bottom:4px;">Live Toast &amp; Bell Preview</div>
+                <div id="cm-notif-preview-render" style="font-size:0.86rem;"></div>
+              </div>
+
+              <div id="cm-notif-all-confirm-box" class="admin-mod-confirm-box" hidden>
+                <div id="cm-notif-all-confirm-text" style="font-weight:800;font-size:0.88rem;margin-bottom:8px;"></div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                  <button id="cm-notif-all-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+                  <button id="cm-notif-all-confirm-btn" class="btn btn--primary btn--sm" type="button">Confirm Broadcast</button>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+                <button id="cm-notif-reset-btn" class="btn btn--ghost btn--sm" type="button">Clear</button>
+                <button id="cm-notif-send-btn" class="btn btn--primary btn--sm" type="submit">Send Notification</button>
+              </div>
+            </form>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+              <h4 style="margin:0 0 8px;font-size:0.85rem;">Allowed HTTPS Domains &amp; Broadcast Limit</h4>
+              <div class="admin-form-grid">
+                <div class="admin-field">
+                  <label for="cm-notif-allowed-domains">Allowed Domains (comma separated)</label>
+                  <input id="cm-notif-allowed-domains" class="practice-input" type="text" placeholder="rahul42252.github.io, itch.io" />
+                </div>
+                <div class="admin-field">
+                  <label for="cm-notif-daily-limit">Max All-Players / Day</label>
+                  <input id="cm-notif-daily-limit" class="practice-input" type="number" min="1" max="100" value="5" />
+                </div>
+              </div>
+              <button id="cm-notif-save-settings-btn" class="btn btn--ghost btn--sm" type="button">Save Rules</button>
+            </div>
+          </div>
+
+          <div class="admin-mod-pane">
+            <div class="admin-mod-pane__head">
+              <strong>Sent History &amp; Read Analytics</strong>
+              <button id="cm-notif-history-refresh-btn" class="btn btn--ghost btn--sm" type="button">↻ Refresh</button>
+            </div>
+            <div id="cm-notif-history-list" class="admin-mod-feed-list" style="max-height:430px;margin-bottom:12px;"></div>
+            <h4 style="margin:10px 0 6px;font-size:0.85rem;">Notification Admin Audit Trail</h4>
+            <div id="cm-notif-audit-list" class="admin-mod-history-list" style="max-height:200px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-view 3: Read-Only Audit Log -->
       <div id="cm-view-audit" hidden>
         <div class="admin-mod-filter-bar">
           <select id="cm-audit-action-filter" class="practice-select" aria-label="Filter by action">
@@ -1086,6 +1251,6 @@
 
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>
-  <script src="./admin.js?v=4"></script>
+  <script src="./admin.js?v=5"></script>
 </body>
 </html>

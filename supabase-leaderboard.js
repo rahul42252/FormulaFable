@@ -1803,6 +1803,153 @@
     }
   }
 
+  // ---- Notifications System (Signed-in Users & Admin Controls) ----
+  async function callNotifRpc(fnName, body = {}, fallbackErr = "Request failed.") {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Authentication required." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/${fnName}`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        return { ok: false, message: friendlyApiError(res, data, fallbackErr) };
+      }
+      if (typeof data === "number") return { ok: true, count: data };
+      if (data && typeof data === "object") return data;
+      return { ok: true, data };
+    } catch {
+      return { ok: false, message: fallbackErr };
+    }
+  }
+
+  function getUnreadNotificationCount() {
+    return callNotifRpc("get_unread_count", {}, "Could not fetch unread count.");
+  }
+
+  function getMyNotifications({ tab = "unread", limit = 20, offset = 0 } = {}) {
+    return callNotifRpc(
+      "get_my_notifications",
+      {
+        p_tab: tab === "read" ? "read" : "unread",
+        p_limit: Math.max(1, Math.min(50, Number(limit) || 20)),
+        p_offset: Math.max(0, Number(offset) || 0),
+      },
+      "Could not load notifications."
+    );
+  }
+
+  function markNotificationRead(notificationId) {
+    return callNotifRpc("mark_notification_read", { p_notification_id: notificationId }, "Could not mark notification read.");
+  }
+
+  function markNotificationUnread(notificationId) {
+    return callNotifRpc("mark_notification_unread", { p_notification_id: notificationId }, "Could not mark notification unread.");
+  }
+
+  function dismissNotification(notificationId) {
+    return callNotifRpc("dismiss_notification", { p_notification_id: notificationId }, "Could not dismiss notification.");
+  }
+
+  function markAllNotificationsRead() {
+    return callNotifRpc("mark_all_notifications_read", {}, "Could not mark all notifications read.");
+  }
+
+  function getMyNotificationSettings() {
+    return callNotifRpc("get_my_notification_settings", {}, "Could not load notification settings.");
+  }
+
+  function updateMyNotificationSettings({ toastsEnabled, soundEnabled, mutePromo }) {
+    return callNotifRpc(
+      "update_my_notification_settings",
+      {
+        p_toasts_enabled: Boolean(toastsEnabled),
+        p_sound_enabled: Boolean(soundEnabled),
+        p_mute_promo: Boolean(mutePromo),
+      },
+      "Could not update notification settings."
+    );
+  }
+
+  function createSelfNotification(type, title, body, actionTarget = null) {
+    return callNotifRpc(
+      "create_self_notification",
+      {
+        p_type: String(type || "achievement"),
+        p_title: String(title || "").slice(0, 80),
+        p_body: String(body || "").slice(0, 500),
+        p_action_target: actionTarget || null,
+      },
+      "Could not record achievement notification."
+    );
+  }
+
+  function ensureDailyChallengeNotification(dateKey = null) {
+    return callNotifRpc(
+      "ensure_daily_challenge_notification",
+      { p_date_key: dateKey || null },
+      "Could not check daily challenge notification."
+    );
+  }
+
+  function adminGetNotificationMeta() {
+    return callNotifRpc("admin_get_notification_meta", {}, "Could not load notification settings.");
+  }
+
+  function adminUpdateNotificationSettings({ allowedDomains, dailyAllLimit }) {
+    return callNotifRpc(
+      "admin_update_notification_settings",
+      {
+        p_allowed_domains: Array.isArray(allowedDomains) ? allowedDomains : [],
+        p_daily_all_limit: Math.max(1, Math.min(100, Number(dailyAllLimit) || 5)),
+      },
+      "Could not update admin notification settings."
+    );
+  }
+
+  function adminSendNotification(opts = {}) {
+    return callNotifRpc(
+      "admin_send_notification",
+      {
+        p_type: String(opts.type || "announcement"),
+        p_title: String(opts.title || "").trim().slice(0, 80),
+        p_body: String(opts.body || "").trim().slice(0, 500),
+        p_priority: opts.priority === "high" ? "high" : "normal",
+        p_audience: opts.audience === "user" ? "user" : "all",
+        p_target_user_id: opts.targetUserId || null,
+        p_action_type: opts.actionType || null,
+        p_action_label: opts.actionLabel || null,
+        p_action_target: opts.actionTarget || null,
+        p_publish_at: opts.publishAt || null,
+        p_expires_at: opts.expiresAt || null,
+      },
+      "Could not send notification."
+    );
+  }
+
+  function adminRecallNotification(notificationId) {
+    return callNotifRpc("admin_recall_notification", { p_notification_id: notificationId }, "Could not recall notification.");
+  }
+
+  function adminResendNotification(notificationId) {
+    return callNotifRpc("admin_resend_notification", { p_notification_id: notificationId }, "Could not resend notification.");
+  }
+
+  function adminListNotifications(limit = 100) {
+    return callNotifRpc("admin_list_notifications", { p_limit: Math.max(1, Math.min(250, Number(limit) || 100)) }, "Could not load sent notifications.");
+  }
+
+  function adminGetUserNotifications(userId, limit = 25) {
+    return callNotifRpc(
+      "admin_get_user_notifications",
+      { p_user_id: userId, p_limit: Math.max(1, Math.min(60, Number(limit) || 25)) },
+      "Could not load user notifications."
+    );
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -1833,6 +1980,23 @@
     adminGetUserModerationDetail,
     adminModerateUser,
     adminListAuditLog,
+    getUnreadNotificationCount,
+    getMyNotifications,
+    markNotificationRead,
+    markNotificationUnread,
+    dismissNotification,
+    markAllNotificationsRead,
+    getMyNotificationSettings,
+    updateMyNotificationSettings,
+    createSelfNotification,
+    ensureDailyChallengeNotification,
+    adminGetNotificationMeta,
+    adminUpdateNotificationSettings,
+    adminSendNotification,
+    adminRecallNotification,
+    adminResendNotification,
+    adminListNotifications,
+    adminGetUserNotifications,
     fetchAppConfig,
     fetchProfileUsername,
     searchUsersByPrefix,

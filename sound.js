@@ -482,6 +482,17 @@
     playTone(1046.5, 0.27, 0.36, "sine", 0.11); // C6
   }
 
+  function playNotify(isHigh = false) {
+    if (muted) return;
+    if (isHigh) {
+      playTone(659.25, 0, 0.11, "sine", 0.08);
+      playTone(880, 0.09, 0.18, "sine", 0.09);
+    } else {
+      playTone(587.33, 0, 0.09, "sine", 0.06);
+      playTone(783.99, 0.07, 0.16, "sine", 0.07);
+    }
+  }
+
   function isMuted() {
     return muted;
   }
@@ -564,5 +575,6 @@
     playSuccess,
     playError,
     playWorldComplete,
+    playNotify,
   };
 })(window);

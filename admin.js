@@ -394,6 +394,79 @@
       if (!res || res.ok === false) throw new Error((res && res.message) || "Could not load audit log.");
       return res;
     }
+    if (path === "/api/admin/notif/meta") {
+      const res = await sbRest("/rest/v1/rpc/admin_get_notification_meta", { method: "POST", body: {} });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Could not load notification meta.");
+      return res;
+    }
+    if (path === "/api/admin/notif/settings" && opts.method === "POST") {
+      const b = opts.body || {};
+      const res = await sbRest("/rest/v1/rpc/admin_update_notification_settings", {
+        method: "POST",
+        body: { p_allowed_domains: b.allowedDomains || [], p_daily_all_limit: Number(b.dailyAllLimit) || 5 },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Could not save notification rules.");
+      return res;
+    }
+    if (path === "/api/admin/notif/list") {
+      const res = await sbRest("/rest/v1/rpc/admin_list_notifications", { method: "POST", body: { p_limit: 100 } });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Could not load sent notifications.");
+      return res;
+    }
+    if (path === "/api/admin/notif/send" && opts.method === "POST") {
+      const b = opts.body || {};
+      const res = await sbRest("/rest/v1/rpc/admin_send_notification", {
+        method: "POST",
+        body: {
+          p_type: b.type || "announcement",
+          p_title: b.title || "",
+          p_body: b.body || "",
+          p_priority: b.priority || "normal",
+          p_audience: b.audience || "all",
+          p_target_user_id: b.targetUserId || null,
+          p_action_type: b.actionType || null,
+          p_action_label: b.actionLabel || null,
+          p_action_target: b.actionTarget || null,
+          p_publish_at: b.publishAt || null,
+          p_expires_at: b.expiresAt || null,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed sending notification.");
+      return res;
+    }
+    if (path === "/api/admin/notif/recall" && opts.method === "POST") {
+      const res = await sbRest("/rest/v1/rpc/admin_recall_notification", {
+        method: "POST",
+        body: { p_notification_id: (opts.body && opts.body.notificationId) || null },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed recalling notification.");
+      return res;
+    }
+    if (path === "/api/admin/notif/resend" && opts.method === "POST") {
+      const res = await sbRest("/rest/v1/rpc/admin_resend_notification", {
+        method: "POST",
+        body: { p_notification_id: (opts.body && opts.body.notificationId) || null },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed resending notification.");
+      return res;
+    }
+    if (path.startsWith("/api/admin/notif/user")) {
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const res = await sbRest("/rest/v1/rpc/admin_get_user_notifications", {
+        method: "POST",
+        body: { p_user_id: q.get("userId") || null, p_limit: 20 },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed loading user notifications.");
+      return res;
+    }
+    if (path.startsWith("/api/admin/notif/search-users")) {
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const rows = await sbRest("/rest/v1/rpc/search_users_by_prefix", {
+        method: "POST",
+        body: { prefix_query: q.get("q") || "" },
+      });
+      return { ok: true, users: Array.isArray(rows) ? rows : [] };
+    }
     throw new Error("This operation requires the Express backend with SUPABASE_SERVICE_ROLE_KEY.");
   }
 
@@ -1078,8 +1151,10 @@
   const cmStatus = document.getElementById("cm-status");
   const cmRoleWarning = document.getElementById("cm-role-warning");
   const cmMonitorView = document.getElementById("cm-view-monitor");
+  const cmNotifView = document.getElementById("cm-view-notif");
   const cmAuditView = document.getElementById("cm-view-audit");
   const cmSubtabMonitorBtn = document.getElementById("cm-subtab-monitor-btn");
+  const cmSubtabNotifBtn = document.getElementById("cm-subtab-notif-btn");
   const cmSubtabAuditBtn = document.getElementById("cm-subtab-audit-btn");
   const cmRefreshBtn = document.getElementById("cm-refresh-btn");
   const cmBroadcastForm = document.getElementById("cm-broadcast-form");
@@ -1108,6 +1183,12 @@
   const cmBtnUnmute = document.getElementById("cm-btn-unmute");
   const cmBtnUnsuspend = document.getElementById("cm-btn-unsuspend");
   const cmBtnUnban = document.getElementById("cm-btn-unban");
+  const cmSendMsgOpenBtn = document.getElementById("cm-send-msg-open-btn");
+  const cmDirectMsgBox = document.getElementById("cm-direct-msg-box");
+  const cmDirectMsgTitle = document.getElementById("cm-direct-msg-title");
+  const cmDirectMsgBody = document.getElementById("cm-direct-msg-body");
+  const cmDirectMsgCancelBtn = document.getElementById("cm-direct-msg-cancel-btn");
+  const cmDirectMsgSendBtn = document.getElementById("cm-direct-msg-send-btn");
   const cmConfirmBox = document.getElementById("cm-action-confirm-box");
   const cmConfirmHeading = document.getElementById("cm-confirm-heading");
   const cmDurationWrap = document.getElementById("cm-duration-wrap");
@@ -1119,6 +1200,7 @@
   const cmConfirmSubmitBtn = document.getElementById("cm-confirm-submit-btn");
   const cmUserMessages = document.getElementById("cm-user-messages");
   const cmUserActionsHistory = document.getElementById("cm-user-actions-history");
+  const cmUserNotifsHistory = document.getElementById("cm-user-notifs-history");
 
   const cmAuditActionFilter = document.getElementById("cm-audit-action-filter");
   const cmAuditTargetInput = document.getElementById("cm-audit-target-input");
@@ -1148,13 +1230,25 @@
 
   function cmSwitchSubtab(view) {
     const isAudit = view === "audit";
-    cmMonitorView.hidden = isAudit;
-    cmAuditView.hidden = !isAudit;
-    cmSubtabMonitorBtn.classList.toggle("btn--primary", !isAudit);
-    cmSubtabMonitorBtn.classList.toggle("btn--ghost", isAudit);
-    cmSubtabAuditBtn.classList.toggle("btn--primary", isAudit);
-    cmSubtabAuditBtn.classList.toggle("btn--ghost", !isAudit);
+    const isNotif = view === "notif";
+    const isMonitor = !isAudit && !isNotif;
+    if (cmMonitorView) cmMonitorView.hidden = !isMonitor;
+    if (cmNotifView) cmNotifView.hidden = !isNotif;
+    if (cmAuditView) cmAuditView.hidden = !isAudit;
+    if (cmSubtabMonitorBtn) {
+      cmSubtabMonitorBtn.classList.toggle("btn--primary", isMonitor);
+      cmSubtabMonitorBtn.classList.toggle("btn--ghost", !isMonitor);
+    }
+    if (cmSubtabNotifBtn) {
+      cmSubtabNotifBtn.classList.toggle("btn--primary", isNotif);
+      cmSubtabNotifBtn.classList.toggle("btn--ghost", !isNotif);
+    }
+    if (cmSubtabAuditBtn) {
+      cmSubtabAuditBtn.classList.toggle("btn--primary", isAudit);
+      cmSubtabAuditBtn.classList.toggle("btn--ghost", !isAudit);
+    }
     if (isAudit) loadAuditLog();
+    else if (isNotif) loadCmNotificationsTab();
   }
 
   function formatModTime(ts) {
@@ -1403,6 +1497,35 @@
           cmUserActionsHistory.appendChild(item);
         });
       }
+
+      if (cmDirectMsgBox) cmDirectMsgBox.hidden = true;
+      if (cmUserNotifsHistory) {
+        cmUserNotifsHistory.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">Loading notifications...</div>';
+        apiReq(`/api/admin/notif/user?userId=${encodeURIComponent(u.id)}`)
+          .then((nRes) => {
+            cmUserNotifsHistory.innerHTML = "";
+            const nList = Array.isArray(nRes.notifications) ? nRes.notifications : [];
+            if (!nList.length) {
+              cmUserNotifsHistory.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">No recent notifications for this user.</div>';
+              return;
+            }
+            nList.forEach((n) => {
+              const card = document.createElement("div");
+              card.className = "admin-mod-msg-card";
+              card.innerHTML = `
+                <div class="admin-mod-msg-head">
+                  <strong>[${escapeHtml(n.type)}] ${escapeHtml(n.title)}</strong>
+                  <span class="${n.is_read ? "admin-pill-ok" : "admin-pill-warn"}">${n.is_read ? "Read" : "Unread"}</span>
+                </div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(n.audience === "all" ? "All players" : "Direct")} · ${escapeHtml(formatModTime(n.created_at))}</div>
+              `;
+              cmUserNotifsHistory.appendChild(card);
+            });
+          })
+          .catch(() => {
+            cmUserNotifsHistory.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">Could not load user notifications.</div>';
+          });
+      }
       return true;
     } catch (err) {
       if (!silentNotFound) {
@@ -1466,16 +1589,396 @@
   }
 
   if (cmSubtabMonitorBtn) cmSubtabMonitorBtn.addEventListener("click", () => cmSwitchSubtab("monitor"));
+  if (cmSubtabNotifBtn) cmSubtabNotifBtn.addEventListener("click", () => cmSwitchSubtab("notif"));
   if (cmSubtabAuditBtn) cmSubtabAuditBtn.addEventListener("click", () => cmSwitchSubtab("audit"));
   if (cmRefreshBtn) {
     cmRefreshBtn.addEventListener("click", () => {
-      if (cmAuditView.hidden) loadChatModFeed();
-      else loadAuditLog();
+      if (cmNotifView && !cmNotifView.hidden) loadCmNotificationsTab();
+      else if (cmAuditView && !cmAuditView.hidden) loadAuditLog();
+      else loadChatModFeed();
       if (cmSelectedUser && cmSelectedUser.id) {
         inspectModUser({ userId: cmSelectedUser.id, username: cmSelectedUser.username });
       }
     });
   }
+
+  if (cmSendMsgOpenBtn) {
+    cmSendMsgOpenBtn.addEventListener("click", () => {
+      if (!cmSelectedUser) return;
+      cancelStagedModAction();
+      if (cmDirectMsgTitle) cmDirectMsgTitle.value = "Message from Admin";
+      if (cmDirectMsgBody) cmDirectMsgBody.value = "";
+      if (cmDirectMsgBox) cmDirectMsgBox.hidden = false;
+      if (cmDirectMsgBody) cmDirectMsgBody.focus();
+    });
+  }
+  if (cmDirectMsgCancelBtn) {
+    cmDirectMsgCancelBtn.addEventListener("click", () => {
+      if (cmDirectMsgBox) cmDirectMsgBox.hidden = true;
+    });
+  }
+  if (cmDirectMsgSendBtn) {
+    cmDirectMsgSendBtn.addEventListener("click", async () => {
+      if (!cmSelectedUser) return;
+      const title = cmDirectMsgTitle ? cmDirectMsgTitle.value.trim() : "Message from Admin";
+      const body = cmDirectMsgBody ? cmDirectMsgBody.value.trim() : "";
+      if (!title || !body) {
+        setStatus(cmStatus, "Title and message body are required.", true);
+        return;
+      }
+      try {
+        cmDirectMsgSendBtn.disabled = true;
+        await apiReq("/api/admin/notif/send", {
+          method: "POST",
+          body: {
+            type: "message",
+            title,
+            body,
+            priority: "high",
+            audience: "user",
+            targetUserId: cmSelectedUser.id,
+          },
+        });
+        if (cmDirectMsgBox) cmDirectMsgBox.hidden = true;
+        setStatus(cmStatus, `Direct message sent to ${cmSelectedUser.username}.`, false);
+        await inspectModUser({ userId: cmSelectedUser.id, username: cmSelectedUser.username });
+      } catch (err) {
+        setStatus(cmStatus, err.message || "Could not send direct message.", true);
+      } finally {
+        cmDirectMsgSendBtn.disabled = false;
+      }
+    });
+  }
+
+  // ---- Control Backend Notifications Manager Controller ----
+  let cmNotifSelectedTargetUser = null;
+  let cmNotifMetaCache = { daily_all_used: 0, daily_all_broadcast_limit: 5, active_player_count: 0 };
+  let cmNotifPendingAllPayload = null;
+
+  const cmNotifOfferPresetBtn = document.getElementById("cm-notif-offer-preset-btn");
+  const cmNotifQuotaBar = document.getElementById("cm-notif-quota-bar");
+  const cmNotifForm = document.getElementById("cm-notif-compose-form");
+  const cmNotifType = document.getElementById("cm-notif-type");
+  const cmNotifPriority = document.getElementById("cm-notif-priority");
+  const cmNotifAudience = document.getElementById("cm-notif-audience");
+  const cmNotifUserPicker = document.getElementById("cm-notif-user-picker");
+  const cmNotifUserSearch = document.getElementById("cm-notif-user-search");
+  const cmNotifUserFindBtn = document.getElementById("cm-notif-user-find-btn");
+  const cmNotifUserMatches = document.getElementById("cm-notif-user-matches");
+  const cmNotifSelectedUserPill = document.getElementById("cm-notif-selected-user-pill");
+  const cmNotifTitle = document.getElementById("cm-notif-title");
+  const cmNotifTitleCount = document.getElementById("cm-notif-title-count");
+  const cmNotifBody = document.getElementById("cm-notif-body");
+  const cmNotifBodyCount = document.getElementById("cm-notif-body-count");
+  const cmNotifActionType = document.getElementById("cm-notif-action-type");
+  const cmNotifActionLabelWrap = document.getElementById("cm-notif-action-label-wrap");
+  const cmNotifActionLabel = document.getElementById("cm-notif-action-label");
+  const cmNotifScreenWrap = document.getElementById("cm-notif-screen-wrap");
+  const cmNotifScreenTarget = document.getElementById("cm-notif-screen-target");
+  const cmNotifUrlWrap = document.getElementById("cm-notif-url-wrap");
+  const cmNotifUrlTarget = document.getElementById("cm-notif-url-target");
+  const cmNotifPublishAt = document.getElementById("cm-notif-publish-at");
+  const cmNotifExpiresAt = document.getElementById("cm-notif-expires-at");
+  const cmNotifPreviewRender = document.getElementById("cm-notif-preview-render");
+  const cmNotifAllConfirmBox = document.getElementById("cm-notif-all-confirm-box");
+  const cmNotifAllConfirmText = document.getElementById("cm-notif-all-confirm-text");
+  const cmNotifAllCancelBtn = document.getElementById("cm-notif-all-cancel-btn");
+  const cmNotifAllConfirmBtn = document.getElementById("cm-notif-all-confirm-btn");
+  const cmNotifResetBtn = document.getElementById("cm-notif-reset-btn");
+  const cmNotifSendBtn = document.getElementById("cm-notif-send-btn");
+  const cmNotifAllowedDomains = document.getElementById("cm-notif-allowed-domains");
+  const cmNotifDailyLimit = document.getElementById("cm-notif-daily-limit");
+  const cmNotifSaveSettingsBtn = document.getElementById("cm-notif-save-settings-btn");
+  const cmNotifHistoryRefreshBtn = document.getElementById("cm-notif-history-refresh-btn");
+  const cmNotifHistoryList = document.getElementById("cm-notif-history-list");
+  const cmNotifAuditList = document.getElementById("cm-notif-audit-list");
+
+  function cmUpdateNotifPreview() {
+    if (cmNotifTitleCount && cmNotifTitle) cmNotifTitleCount.textContent = `${cmNotifTitle.value.length} / 80`;
+    if (cmNotifBodyCount && cmNotifBody) cmNotifBodyCount.textContent = `${cmNotifBody.value.length} / 500`;
+    if (!cmNotifPreviewRender) return;
+    const t = cmNotifType ? cmNotifType.value : "announcement";
+    const icons = { announcement: "📢", offer: "🎁", message: "✉️", maintenance: "🛠️", event: "📅" };
+    const titleTxt = cmNotifTitle && cmNotifTitle.value.trim() ? cmNotifTitle.value.trim() : "Notification Headline";
+    const bodyTxt = cmNotifBody && cmNotifBody.value.trim() ? cmNotifBody.value.trim() : "Preview body text...";
+    const actType = cmNotifActionType ? cmNotifActionType.value : "";
+    const actLabel = cmNotifActionLabel && cmNotifActionLabel.value.trim() ? cmNotifActionLabel.value.trim() : actType === "open_url" ? "Open Link ↗" : "Open Screen";
+    cmNotifPreviewRender.innerHTML = `
+      <div><strong>${icons[t] || "🔔"} ${escapeHtml(titleTxt)}</strong>${t === "message" ? ' <span class="admin-pill-ok">Message from Admin</span>' : ""}</div>
+      <div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(bodyTxt)}</div>
+      ${actType ? `<div style="margin-top:6px;"><span class="admin-badge">${escapeHtml(actLabel)}</span></div>` : ""}
+    `;
+  }
+
+  function cmSyncNotifActionFields() {
+    const at = cmNotifActionType ? cmNotifActionType.value : "";
+    if (cmNotifActionLabelWrap) cmNotifActionLabelWrap.hidden = !at;
+    if (cmNotifScreenWrap) cmNotifScreenWrap.hidden = at !== "open_screen";
+    if (cmNotifUrlWrap) cmNotifUrlWrap.hidden = at !== "open_url";
+    cmUpdateNotifPreview();
+  }
+
+  function cmSyncNotifAudience() {
+    const isUser = cmNotifAudience && cmNotifAudience.value === "user";
+    if (cmNotifUserPicker) cmNotifUserPicker.hidden = !isUser;
+    if (cmNotifUserMatches) cmNotifUserMatches.hidden = true;
+    if (cmNotifSelectedUserPill) cmNotifSelectedUserPill.hidden = !isUser || !cmNotifSelectedTargetUser;
+    if (cmNotifAllConfirmBox) cmNotifAllConfirmBox.hidden = true;
+  }
+
+  function cmResetNotifComposer() {
+    if (cmNotifType) cmNotifType.value = "announcement";
+    if (cmNotifPriority) cmNotifPriority.value = "normal";
+    if (cmNotifAudience) cmNotifAudience.value = "all";
+    if (cmNotifTitle) cmNotifTitle.value = "";
+    if (cmNotifBody) cmNotifBody.value = "";
+    if (cmNotifActionType) cmNotifActionType.value = "";
+    if (cmNotifActionLabel) cmNotifActionLabel.value = "";
+    if (cmNotifUrlTarget) cmNotifUrlTarget.value = "";
+    if (cmNotifPublishAt) cmNotifPublishAt.value = "";
+    if (cmNotifExpiresAt) cmNotifExpiresAt.value = "";
+    cmNotifSelectedTargetUser = null;
+    cmNotifPendingAllPayload = null;
+    if (cmNotifAllConfirmBox) cmNotifAllConfirmBox.hidden = true;
+    if (cmNotifSelectedUserPill) cmNotifSelectedUserPill.hidden = true;
+    cmSyncNotifAudience();
+    cmSyncNotifActionFields();
+  }
+
+  async function loadCmNotificationsTab() {
+    if (!cmNotifHistoryList) return;
+    try {
+      const [meta, listRes] = await Promise.all([apiReq("/api/admin/notif/meta"), apiReq("/api/admin/notif/list")]);
+      cmShowRoleWarning("");
+      if (meta && meta.ok) {
+        cmNotifMetaCache = meta;
+        if (cmNotifQuotaBar) {
+          cmNotifQuotaBar.textContent = `All-players broadcasts today (UTC): ${meta.daily_all_used ?? 0} / ${meta.daily_all_broadcast_limit ?? 5} · Active players: ${meta.active_player_count ?? 0}`;
+        }
+        if (cmNotifAllowedDomains && Array.isArray(meta.allowed_domains)) {
+          cmNotifAllowedDomains.value = meta.allowed_domains.join(", ");
+        }
+        if (cmNotifDailyLimit) {
+          cmNotifDailyLimit.value = String(meta.daily_all_broadcast_limit ?? 5);
+        }
+      }
+
+      const rows = Array.isArray(listRes.notifications) ? listRes.notifications : [];
+      cmNotifHistoryList.innerHTML = "";
+      if (!rows.length) {
+        cmNotifHistoryList.innerHTML = '<div style="font-size:0.84rem;color:var(--text-muted);padding:10px;">No notifications sent yet.</div>';
+      } else {
+        rows.forEach((n) => {
+          const card = document.createElement("div");
+          card.className = "admin-mod-msg-card";
+          const stClass = n.status === "recalled" ? "admin-pill-banned" : n.status === "expired" || n.status === "scheduled" ? "admin-pill-warn" : "admin-pill-ok";
+          card.innerHTML = `
+            <div class="admin-mod-msg-head">
+              <strong>[${escapeHtml(n.type)}] ${escapeHtml(n.title)}</strong>
+              <span class="${stClass}">${escapeHtml(String(n.status || "active").toUpperCase())}</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">
+              Audience: ${escapeHtml(n.audience === "all" ? "All players" : `@${n.target_username || "user"}`)} ·
+              Read: <strong>${n.read_count ?? 0} / ${n.recipient_count ?? 0} (${n.read_pct ?? 0}%)</strong>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">
+              Publish: ${escapeHtml(formatModTime(n.publish_at))}${n.expires_at ? ` · Expires: ${escapeHtml(formatModTime(n.expires_at))}` : ""}
+            </div>
+            <div class="admin-row-actions">
+              ${n.is_active ? '<button class="btn btn--danger btn--sm js-cm-notif-recall" type="button">Recall</button>' : ""}
+              <button class="btn btn--ghost btn--sm js-cm-notif-dup" type="button">Duplicate</button>
+              <button class="btn btn--secondary btn--sm js-cm-notif-resend" type="button">Resend</button>
+            </div>
+          `;
+          const recBtn = card.querySelector(".js-cm-notif-recall");
+          if (recBtn) {
+            recBtn.addEventListener("click", async () => {
+              await apiReq("/api/admin/notif/recall", { method: "POST", body: { notificationId: n.id } });
+              setStatus(cmStatus, `Recalled "${n.title}".`, false);
+              loadCmNotificationsTab();
+            });
+          }
+          card.querySelector(".js-cm-notif-dup").addEventListener("click", () => {
+            if (cmNotifType) cmNotifType.value = n.type || "announcement";
+            if (cmNotifPriority) cmNotifPriority.value = n.priority || "normal";
+            if (cmNotifAudience) cmNotifAudience.value = n.audience === "user" ? "user" : "all";
+            if (n.audience === "user" && n.target_user_id) {
+              cmNotifSelectedTargetUser = { id: n.target_user_id, username: n.target_username || "Player" };
+              if (cmNotifSelectedUserPill) cmNotifSelectedUserPill.textContent = `Selected user: ${cmNotifSelectedTargetUser.username}`;
+            } else {
+              cmNotifSelectedTargetUser = null;
+            }
+            if (cmNotifTitle) cmNotifTitle.value = n.title || "";
+            if (cmNotifBody) cmNotifBody.value = n.body || "";
+            if (cmNotifActionType) cmNotifActionType.value = n.action_type || "";
+            if (cmNotifActionLabel) cmNotifActionLabel.value = n.action_label || "";
+            if (n.action_type === "open_screen" && cmNotifScreenTarget) cmNotifScreenTarget.value = n.action_target || "world_map";
+            if (n.action_type === "open_url" && cmNotifUrlTarget) cmNotifUrlTarget.value = n.action_target || "";
+            cmSyncNotifAudience();
+            cmSyncNotifActionFields();
+            setStatus(cmStatus, `Duplicated "${n.title}" into composer.`, false);
+          });
+          card.querySelector(".js-cm-notif-resend").addEventListener("click", async () => {
+            await apiReq("/api/admin/notif/resend", { method: "POST", body: { notificationId: n.id } });
+            setStatus(cmStatus, `Resent "${n.title}".`, false);
+            loadCmNotificationsTab();
+          });
+          cmNotifHistoryList.appendChild(card);
+        });
+      }
+
+      if (cmNotifAuditList) {
+        const audits = Array.isArray(listRes.audit_actions) ? listRes.audit_actions : [];
+        cmNotifAuditList.innerHTML = "";
+        if (!audits.length) {
+          cmNotifAuditList.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">No notification audit actions recorded yet.</div>';
+        } else {
+          audits.forEach((a) => {
+            const row = document.createElement("div");
+            row.className = "admin-mod-msg-card";
+            row.innerHTML = `
+              <div class="admin-mod-msg-head">
+                <span class="admin-pill-warn">${escapeHtml(a.action)}</span>
+                <span style="color:var(--text-muted);">${escapeHtml(formatModTime(a.created_at))}</span>
+              </div>
+              <div style="font-size:0.82rem;"><strong>${escapeHtml(a.admin_username || "Admin")}</strong> → ${escapeHtml(a.target_audience === "user" ? `@${a.target_username || "user"}` : a.target_audience)}${a.details && a.details.title ? ` ("${escapeHtml(a.details.title)}")` : ""}</div>
+            `;
+            cmNotifAuditList.appendChild(row);
+          });
+        }
+      }
+    } catch (err) {
+      cmShowRoleWarning(err.message || "Could not load notifications manager.");
+    }
+  }
+
+  async function cmExecuteSendNotification(payload) {
+    try {
+      if (cmNotifSendBtn) cmNotifSendBtn.disabled = true;
+      if (cmNotifAllConfirmBtn) cmNotifAllConfirmBtn.disabled = true;
+      await apiReq("/api/admin/notif/send", { method: "POST", body: payload });
+      cmResetNotifComposer();
+      setStatus(cmStatus, "Notification sent and logged.", false);
+      await loadCmNotificationsTab();
+    } catch (err) {
+      setStatus(cmStatus, err.message || "Could not send notification.", true);
+    } finally {
+      if (cmNotifSendBtn) cmNotifSendBtn.disabled = false;
+      if (cmNotifAllConfirmBtn) cmNotifAllConfirmBtn.disabled = false;
+    }
+  }
+
+  if (cmNotifOfferPresetBtn) {
+    cmNotifOfferPresetBtn.addEventListener("click", () => {
+      if (cmNotifType) cmNotifType.value = "offer";
+      if (cmNotifActionType) cmNotifActionType.value = "open_screen";
+      if (cmNotifScreenTarget) cmNotifScreenTarget.value = "shop";
+      if (cmNotifActionLabel && !cmNotifActionLabel.value.trim()) cmNotifActionLabel.value = "Open Shop";
+      if (cmNotifTitle && !cmNotifTitle.value.trim()) cmNotifTitle.value = "Weekend Special Offer!";
+      if (cmNotifBody && !cmNotifBody.value.trim()) cmNotifBody.value = "Limited-time formula boost available now!";
+      cmSyncNotifActionFields();
+    });
+  }
+  [cmNotifType, cmNotifPriority, cmNotifTitle, cmNotifBody, cmNotifActionLabel, cmNotifExpiresAt].forEach((el) => {
+    if (el) el.addEventListener("input", cmUpdateNotifPreview);
+  });
+  if (cmNotifAudience) cmNotifAudience.addEventListener("change", cmSyncNotifAudience);
+  if (cmNotifActionType) cmNotifActionType.addEventListener("change", cmSyncNotifActionFields);
+  if (cmNotifUserFindBtn) {
+    cmNotifUserFindBtn.addEventListener("click", async () => {
+      const q = cmNotifUserSearch ? cmNotifUserSearch.value.trim() : "";
+      if (!q || !cmNotifUserMatches) return;
+      const res = await apiReq(`/api/admin/notif/search-users?q=${encodeURIComponent(q)}`);
+      cmNotifUserMatches.innerHTML = "";
+      const list = Array.isArray(res.users) ? res.users : [];
+      if (!list.length) {
+        cmNotifUserMatches.hidden = false;
+        cmNotifUserMatches.textContent = "No matching active usernames.";
+        return;
+      }
+      cmNotifUserMatches.hidden = false;
+      list.forEach((u) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn--ghost btn--sm";
+        b.textContent = u.username;
+        b.addEventListener("click", () => {
+          cmNotifSelectedTargetUser = { id: u.id, username: u.username };
+          if (cmNotifSelectedUserPill) {
+            cmNotifSelectedUserPill.textContent = `Selected user: ${u.username}`;
+            cmNotifSelectedUserPill.hidden = false;
+          }
+          cmNotifUserMatches.hidden = true;
+        });
+        cmNotifUserMatches.appendChild(b);
+      });
+    });
+  }
+  if (cmNotifResetBtn) cmNotifResetBtn.addEventListener("click", cmResetNotifComposer);
+  if (cmNotifHistoryRefreshBtn) cmNotifHistoryRefreshBtn.addEventListener("click", loadCmNotificationsTab);
+  if (cmNotifAllCancelBtn) {
+    cmNotifAllCancelBtn.addEventListener("click", () => {
+      cmNotifPendingAllPayload = null;
+      if (cmNotifAllConfirmBox) cmNotifAllConfirmBox.hidden = true;
+    });
+  }
+  if (cmNotifAllConfirmBtn) {
+    cmNotifAllConfirmBtn.addEventListener("click", () => {
+      if (cmNotifPendingAllPayload) cmExecuteSendNotification(cmNotifPendingAllPayload);
+    });
+  }
+  if (cmNotifForm) {
+    cmNotifForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const audience = cmNotifAudience ? cmNotifAudience.value : "all";
+      if (audience === "user" && !cmNotifSelectedTargetUser) {
+        setStatus(cmStatus, "Search and select a target username first.", true);
+        return;
+      }
+      const actionType = cmNotifActionType ? cmNotifActionType.value : "";
+      const actionTarget = actionType === "open_screen" ? (cmNotifScreenTarget ? cmNotifScreenTarget.value : "") : actionType === "open_url" ? (cmNotifUrlTarget ? cmNotifUrlTarget.value.trim() : "") : null;
+      const payload = {
+        type: cmNotifType ? cmNotifType.value : "announcement",
+        title: cmNotifTitle ? cmNotifTitle.value.trim() : "",
+        body: cmNotifBody ? cmNotifBody.value.trim() : "",
+        priority: cmNotifPriority ? cmNotifPriority.value : "normal",
+        audience,
+        targetUserId: audience === "user" ? cmNotifSelectedTargetUser.id : null,
+        actionType: actionType || null,
+        actionLabel: actionType && cmNotifActionLabel ? cmNotifActionLabel.value.trim() || null : null,
+        actionTarget,
+        publishAt: cmNotifPublishAt && cmNotifPublishAt.value ? new Date(cmNotifPublishAt.value).toISOString() : null,
+        expiresAt: cmNotifExpiresAt && cmNotifExpiresAt.value ? new Date(cmNotifExpiresAt.value).toISOString() : null,
+      };
+      if (audience === "all") {
+        cmNotifPendingAllPayload = payload;
+        if (cmNotifAllConfirmText) {
+          cmNotifAllConfirmText.textContent = `Confirm broadcast to All active players (~${cmNotifMetaCache.active_player_count ?? "?"} accounts)? Today's broadcasts used: ${cmNotifMetaCache.daily_all_used ?? 0} / ${cmNotifMetaCache.daily_all_broadcast_limit ?? 5}.`;
+        }
+        if (cmNotifAllConfirmBox) cmNotifAllConfirmBox.hidden = false;
+        return;
+      }
+      await cmExecuteSendNotification(payload);
+    });
+  }
+  if (cmNotifSaveSettingsBtn) {
+    cmNotifSaveSettingsBtn.addEventListener("click", async () => {
+      try {
+        const domains = String(cmNotifAllowedDomains ? cmNotifAllowedDomains.value : "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const dailyAllLimit = Number(cmNotifDailyLimit ? cmNotifDailyLimit.value : 5) || 5;
+        await apiReq("/api/admin/notif/settings", { method: "POST", body: { allowedDomains: domains, dailyAllLimit } });
+        setStatus(cmStatus, "Saved notification domains and broadcast limit.", false);
+        await loadCmNotificationsTab();
+      } catch (err) {
+        setStatus(cmStatus, err.message || "Could not save notification rules.", true);
+      }
+    });
+  }
+  cmSyncNotifAudience();
+  cmSyncNotifActionFields();
 
   if (cmBroadcastForm) {
     cmBroadcastForm.addEventListener("submit", async (e) => {

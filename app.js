@@ -3745,6 +3745,16 @@ function finishDailyQuestion(isSolution, displayResult) {
   }
   updateStartExtrasUI();
   saveState();
+  if (isPlayerLoggedIn() && CloudLB && CloudLB.createSelfNotification && !isSolution && !outcome.alreadySolvedToday) {
+    if ([3, 7, 14, 30, 60, 100].includes(outcome.streak)) {
+      CloudLB.createSelfNotification(
+        "achievement",
+        `${outcome.streak}-Day Daily Streak!`,
+        `Amazing consistency! You reached a ${outcome.streak}-day Daily Challenge streak.`,
+        "daily_challenge"
+      ).catch(() => {});
+    }
+  }
   if (isPlayerLoggedIn() && CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
     CloudLB.submitScore({
       name: playerProfile.playerName,
@@ -5004,6 +5014,26 @@ function completeCampaignLevel(level, detailPrefix) {
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
   saveState();
+  if (isPlayerLoggedIn() && CloudLB && CloudLB.createSelfNotification) {
+    if (Array.isArray(newlyUnlockedBadges) && newlyUnlockedBadges.length > 0) {
+      newlyUnlockedBadges.slice(0, 2).forEach((badge) => {
+        CloudLB.createSelfNotification(
+          "achievement",
+          `Badge Unlocked: ${badge.name}`,
+          badge.description || "You unlocked a new Formula Fable achievement badge!",
+          "profile"
+        ).catch(() => {});
+      });
+    }
+    if ([3, 5, 10, 15, 20, 30, 50].includes(gameState.currentStreak)) {
+      CloudLB.createSelfNotification(
+        "achievement",
+        `${gameState.currentStreak}x Formula Streak!`,
+        `You solved ${gameState.currentStreak} campaign challenges in a row without mistakes.`,
+        "world_map"
+      ).catch(() => {});
+    }
+  }
   if (canClaimWeekendPromo && earnedPoints > 0) {
     submitWeekendLeaderboardDelta(earnedPoints, gameState.currentStreak, `world-${key}`);
   }
@@ -5368,6 +5398,15 @@ function initPlayerAuthUI() {
     document.querySelectorAll(".js-admin-open-btn").forEach((btn) => {
       btn.hidden = !isAdmin;
     });
+    document.querySelectorAll(".js-notif-open-btn").forEach((btn) => {
+      btn.hidden = !user || !active;
+    });
+    if (!user || !active) {
+      document.querySelectorAll(".js-notif-badge").forEach((el) => {
+        el.hidden = true;
+        el.textContent = "0";
+      });
+    }
     document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
       const friendsEnabled = !remoteConfig.features || remoteConfig.features.friends !== false;
       btn.hidden = !user || !active || !friendsEnabled;
@@ -5905,6 +5944,9 @@ function initPlayerAuthUI() {
     }
     syncAuthHeader();
     syncRealtimePresence();
+    if (typeof window.__resetNotificationsState === "function") {
+      window.__resetNotificationsState();
+    }
     if (typeof window.__onUserSignedOut === "function") {
       window.__onUserSignedOut();
     }
@@ -5960,6 +6002,9 @@ function initPlayerAuthUI() {
     }
     if (st.pending_warning_reason) {
       showWarningPopup(st.pending_warning_reason);
+    }
+    if (typeof window.__syncNotificationsOnActiveUser === "function") {
+      window.__syncNotificationsOnActiveUser(user.id);
     }
     return { allowed: true, status: "active", state: st };
   }
@@ -9290,6 +9335,7 @@ function initSocialAndMultiplayerUI() {
         renderDirectoryPlayers();
       }
     }
+    window.__openFriendsScreen = openFriendsScreen;
 
     friendsOpenBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -10135,6 +10181,16 @@ function initSocialAndMultiplayerUI() {
           return;
         }
 
+        if (table === "notifications" || table === "notification_reads" || table === "notification_settings" || table === "admin_actions") {
+          if (typeof window.__onNotificationsRealtimeEvent === "function") {
+            window.__onNotificationsRealtimeEvent(table, changeType, record);
+          }
+          if (typeof window.__refreshAdminNotificationsIfOpen === "function") {
+            window.__refreshAdminNotificationsIfOpen();
+          }
+          return;
+        }
+
         if (table === "player_progress" && record && record.user_id === user.id) {
           if (typeof window.__syncCloudProgress === "function") {
             window.__syncCloudProgress(true, record);
@@ -10384,8 +10440,10 @@ function initSocialAndMultiplayerUI() {
     const adminCloseBtn = document.getElementById("admin-mod-close-btn");
 
     const tabMonitorBtn = document.getElementById("mod-tab-monitor-btn");
+    const tabNotifBtn = document.getElementById("mod-tab-notif-btn");
     const tabAuditBtn = document.getElementById("mod-tab-audit-btn");
     const monitorView = document.getElementById("mod-monitor-view");
+    const notifView = document.getElementById("mod-notif-view");
     const auditView = document.getElementById("mod-audit-view");
     const modGlobalStatus = document.getElementById("mod-global-status");
 
@@ -10413,8 +10471,15 @@ function initSocialAndMultiplayerUI() {
     const btnUnmute = document.getElementById("mod-btn-unmute");
     const btnUnsuspend = document.getElementById("mod-btn-unsuspend");
     const btnUnban = document.getElementById("mod-btn-unban");
+    const sendMsgOpenBtn = document.getElementById("mod-send-msg-open-btn");
+    const directMsgBox = document.getElementById("mod-direct-msg-box");
+    const directMsgTitleInput = document.getElementById("mod-direct-msg-title");
+    const directMsgBodyInput = document.getElementById("mod-direct-msg-body");
+    const directMsgCancelBtn = document.getElementById("mod-direct-msg-cancel-btn");
+    const directMsgSendBtn = document.getElementById("mod-direct-msg-send-btn");
     const userMessagesList = document.getElementById("mod-user-messages");
     const userActionsHistoryList = document.getElementById("mod-user-actions-history");
+    const userNotifsList = document.getElementById("mod-user-notifs-list");
 
     const confirmBox = document.getElementById("mod-action-confirm-box");
     const confirmHeading = document.getElementById("mod-confirm-heading");
@@ -10473,21 +10538,30 @@ function initSocialAndMultiplayerUI() {
     }
 
     function setAdminTab(tab) {
-      modState.activeTab = tab === "audit" ? "audit" : "monitor";
+      modState.activeTab = tab === "audit" ? "audit" : tab === "notif" ? "notif" : "monitor";
       const isAudit = modState.activeTab === "audit";
+      const isNotif = modState.activeTab === "notif";
+      const isMonitor = modState.activeTab === "monitor";
       if (tabMonitorBtn) {
-        tabMonitorBtn.classList.toggle("btn--primary", !isAudit);
-        tabMonitorBtn.classList.toggle("btn--ghost", isAudit);
-        tabMonitorBtn.setAttribute("aria-selected", isAudit ? "false" : "true");
+        tabMonitorBtn.classList.toggle("btn--primary", isMonitor);
+        tabMonitorBtn.classList.toggle("btn--ghost", !isMonitor);
+        tabMonitorBtn.setAttribute("aria-selected", isMonitor ? "true" : "false");
+      }
+      if (tabNotifBtn) {
+        tabNotifBtn.classList.toggle("btn--primary", isNotif);
+        tabNotifBtn.classList.toggle("btn--ghost", !isNotif);
+        tabNotifBtn.setAttribute("aria-selected", isNotif ? "true" : "false");
       }
       if (tabAuditBtn) {
         tabAuditBtn.classList.toggle("btn--primary", isAudit);
         tabAuditBtn.classList.toggle("btn--ghost", !isAudit);
         tabAuditBtn.setAttribute("aria-selected", isAudit ? "true" : "false");
       }
-      if (monitorView) monitorView.hidden = isAudit;
+      if (monitorView) monitorView.hidden = !isMonitor;
+      if (notifView) notifView.hidden = !isNotif;
       if (auditView) auditView.hidden = !isAudit;
       if (isAudit) loadAuditLog();
+      else if (isNotif && typeof window.__loadModAdminNotificationsTab === "function") window.__loadModAdminNotificationsTab();
       else loadChatMonitor();
     }
 
@@ -10786,6 +10860,37 @@ function initSocialAndMultiplayerUI() {
           });
         }
       }
+
+      if (directMsgBox) directMsgBox.hidden = true;
+      if (userNotifsList && CloudLB && CloudLB.adminGetUserNotifications) {
+        userNotifsList.innerHTML = '<div class="friends-empty">Loading recent notifications...</div>';
+        CloudLB.adminGetUserNotifications(userId, 20).then((nRes) => {
+          if (!userNotifsList) return;
+          userNotifsList.innerHTML = "";
+          const list = nRes && nRes.ok && Array.isArray(nRes.notifications) ? nRes.notifications : [];
+          if (!list.length) {
+            userNotifsList.innerHTML = '<div class="friends-empty">No recent notifications for this user.</div>';
+            return;
+          }
+          list.forEach((n) => {
+            const row = document.createElement("div");
+            row.className = "mod-audit-row";
+            const head = document.createElement("div");
+            head.className = "mod-msg-row__top";
+            const strong = document.createElement("strong");
+            strong.textContent = `[${String(n.type || "").toUpperCase()}] ${n.title || ""}`;
+            const tag = document.createElement("span");
+            tag.className = `mod-status-pill${n.is_read ? "" : " mod-status-pill--warn"}`;
+            tag.textContent = n.is_read ? "Read" : "Unread";
+            head.append(strong, tag);
+            const meta = document.createElement("div");
+            meta.className = "pp-section-sub";
+            meta.textContent = `${n.audience === "all" ? "All players" : "Direct"} · ${fmtTs(n.created_at)}`;
+            row.append(head, meta);
+            userNotifsList.appendChild(row);
+          });
+        }).catch(() => {});
+      }
     }
 
     async function loadAuditLog() {
@@ -10871,7 +10976,523 @@ function initSocialAndMultiplayerUI() {
       });
     }
     if (tabMonitorBtn) tabMonitorBtn.addEventListener("click", () => { playSound("playClick"); setAdminTab("monitor"); });
+    if (tabNotifBtn) tabNotifBtn.addEventListener("click", () => { playSound("playClick"); setAdminTab("notif"); });
     if (tabAuditBtn) tabAuditBtn.addEventListener("click", () => { playSound("playClick"); setAdminTab("audit"); });
+
+    if (sendMsgOpenBtn) {
+      sendMsgOpenBtn.addEventListener("click", () => {
+        if (!modState.selectedUserObj) return;
+        playSound("playClick");
+        closeConfirmStep();
+        if (directMsgTitleInput) directMsgTitleInput.value = "Message from Admin";
+        if (directMsgBodyInput) directMsgBodyInput.value = "";
+        if (directMsgBox) directMsgBox.hidden = false;
+        if (directMsgBodyInput) directMsgBodyInput.focus();
+      });
+    }
+    if (directMsgCancelBtn) {
+      directMsgCancelBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (directMsgBox) directMsgBox.hidden = true;
+      });
+    }
+    if (directMsgSendBtn) {
+      directMsgSendBtn.addEventListener("click", async () => {
+        if (!modState.selectedUserObj || !CloudLB || !CloudLB.adminSendNotification) return;
+        const title = directMsgTitleInput ? directMsgTitleInput.value.trim() : "Message from Admin";
+        const body = directMsgBodyInput ? directMsgBodyInput.value.trim() : "";
+        if (!title || !body) {
+          showModStatus("Please enter both a title and message body.", true);
+          return;
+        }
+        directMsgSendBtn.disabled = true;
+        const res = await CloudLB.adminSendNotification({
+          type: "message",
+          title,
+          body,
+          priority: "high",
+          audience: "user",
+          targetUserId: modState.selectedUserObj.id,
+        });
+        directMsgSendBtn.disabled = false;
+        if (!res || !res.ok) {
+          showModStatus((res && res.message) || "Failed sending direct message.", true);
+          return;
+        }
+        if (directMsgBox) directMsgBox.hidden = true;
+        showModStatus(`Direct message sent to ${modState.selectedUserObj.username}.`, false);
+        loadUserModerationDetail(modState.selectedUserObj.id);
+      });
+    }
+
+    // ---- Admin Notifications Tab inside Moderation Panel ----
+    (function initModNotificationsTabUI() {
+      const nOfferBtn = document.getElementById("mod-notif-offer-preset-btn");
+      const nQuotaBar = document.getElementById("mod-notif-quota-bar");
+      const nForm = document.getElementById("mod-notif-compose-form");
+      const nType = document.getElementById("mod-notif-type");
+      const nPriority = document.getElementById("mod-notif-priority");
+      const nAudience = document.getElementById("mod-notif-audience");
+      const nUserPicker = document.getElementById("mod-notif-user-picker");
+      const nUserSearch = document.getElementById("mod-notif-user-search");
+      const nUserFindBtn = document.getElementById("mod-notif-user-find-btn");
+      const nUserMatches = document.getElementById("mod-notif-user-matches");
+      const nSelectedUserPill = document.getElementById("mod-notif-selected-user-pill");
+      const nTitle = document.getElementById("mod-notif-title");
+      const nTitleCount = document.getElementById("mod-notif-title-count");
+      const nBody = document.getElementById("mod-notif-body");
+      const nBodyCount = document.getElementById("mod-notif-body-count");
+      const nActionType = document.getElementById("mod-notif-action-type");
+      const nActionLabelWrap = document.getElementById("mod-notif-action-label-wrap");
+      const nActionLabel = document.getElementById("mod-notif-action-label");
+      const nScreenWrap = document.getElementById("mod-notif-screen-wrap");
+      const nScreenTarget = document.getElementById("mod-notif-screen-target");
+      const nUrlWrap = document.getElementById("mod-notif-url-wrap");
+      const nUrlTarget = document.getElementById("mod-notif-url-target");
+      const nPublishAt = document.getElementById("mod-notif-publish-at");
+      const nExpiresAt = document.getElementById("mod-notif-expires-at");
+      const nPreviewRender = document.getElementById("mod-notif-preview-render");
+      const nAllConfirmBox = document.getElementById("mod-notif-all-confirm-box");
+      const nAllConfirmText = document.getElementById("mod-notif-all-confirm-text");
+      const nAllCancelBtn = document.getElementById("mod-notif-all-cancel-btn");
+      const nAllConfirmBtn = document.getElementById("mod-notif-all-confirm-btn");
+      const nResetBtn = document.getElementById("mod-notif-reset-btn");
+      const nSendBtn = document.getElementById("mod-notif-send-btn");
+      const nAllowedDomains = document.getElementById("mod-notif-allowed-domains");
+      const nDailyLimit = document.getElementById("mod-notif-daily-limit");
+      const nSaveSettingsBtn = document.getElementById("mod-notif-save-settings-btn");
+      const nHistoryRefreshBtn = document.getElementById("mod-notif-history-refresh-btn");
+      const nHistoryList = document.getElementById("mod-notif-history-list");
+      const nAuditList = document.getElementById("mod-notif-audit-list");
+
+      const notifAdminState = {
+        selectedUser: null,
+        meta: { daily_all_used: 0, daily_all_broadcast_limit: 5, active_player_count: 0, allowed_domains: [] },
+        pendingBroadcastPayload: null,
+      };
+
+      const TYPE_ICONS = {
+        announcement: "📢",
+        offer: "🎁",
+        message: "✉️",
+        maintenance: "🛠️",
+        event: "📅",
+      };
+
+      function updateComposePreview() {
+        const tVal = nTitle ? nTitle.value.trim() : "";
+        const bVal = nBody ? nBody.value.trim() : "";
+        if (nTitleCount && nTitle) nTitleCount.textContent = `${nTitle.value.length} / 80`;
+        if (nBodyCount && nBody) nBodyCount.textContent = `${nBody.value.length} / 500`;
+        if (!nPreviewRender) return;
+        nPreviewRender.innerHTML = "";
+        const typeKey = nType ? nType.value : "announcement";
+        const iconSpan = document.createElement("div");
+        iconSpan.className = "notif-card__icon";
+        iconSpan.textContent = TYPE_ICONS[typeKey] || "🔔";
+        const mainDiv = document.createElement("div");
+        mainDiv.className = "notif-card__main";
+        const topDiv = document.createElement("div");
+        topDiv.className = "notif-card__top";
+        const titleEl = document.createElement("strong");
+        titleEl.className = "notif-card__title";
+        titleEl.textContent = tVal || (typeKey === "message" ? "Message from Admin" : "Notification Headline");
+        const timeEl = document.createElement("span");
+        timeEl.className = "notif-card__time";
+        timeEl.textContent = "Just now";
+        topDiv.append(titleEl, timeEl);
+
+        const bodyEl = document.createElement("div");
+        bodyEl.className = "notif-card__body";
+        bodyEl.textContent = bVal || "Your notification message preview appears here.";
+        mainDiv.append(topDiv, bodyEl);
+
+        const chips = document.createElement("div");
+        chips.className = "notif-card__badges";
+        if (typeKey === "message") {
+          const c = document.createElement("span");
+          c.className = "notif-chip";
+          c.textContent = "Message from Admin";
+          chips.appendChild(c);
+        }
+        if (nPriority && nPriority.value === "high") {
+          const pChip = document.createElement("span");
+          pChip.className = "notif-chip notif-chip--warn";
+          pChip.textContent = "High Priority";
+          chips.appendChild(pChip);
+        }
+        if (typeKey === "offer" && nExpiresAt && nExpiresAt.value) {
+          const expChip = document.createElement("span");
+          expChip.className = "notif-chip";
+          expChip.textContent = `⏳ Ends ${fmtTs(new Date(nExpiresAt.value).toISOString())}`;
+          chips.appendChild(expChip);
+        }
+        if (nActionType && nActionType.value) {
+          const aChip = document.createElement("span");
+          aChip.className = "notif-chip";
+          aChip.textContent = (nActionLabel && nActionLabel.value.trim()) || (nActionType.value === "open_url" ? "Open Link ↗" : "Open Screen");
+          chips.appendChild(aChip);
+        }
+        if (chips.children.length > 0) mainDiv.appendChild(chips);
+        nPreviewRender.append(iconSpan, mainDiv);
+      }
+
+      function syncActionFieldsVisibility() {
+        const at = nActionType ? nActionType.value : "";
+        if (nActionLabelWrap) nActionLabelWrap.hidden = !at;
+        if (nScreenWrap) nScreenWrap.hidden = at !== "open_screen";
+        if (nUrlWrap) nUrlWrap.hidden = at !== "open_url";
+        updateComposePreview();
+      }
+
+      function syncAudienceVisibility() {
+        const isUser = nAudience && nAudience.value === "user";
+        if (nUserPicker) nUserPicker.hidden = !isUser;
+        if (nUserMatches) nUserMatches.hidden = true;
+        if (nSelectedUserPill) nSelectedUserPill.hidden = !isUser || !notifAdminState.selectedUser;
+        if (nAllConfirmBox) nAllConfirmBox.hidden = true;
+      }
+
+      function resetComposeForm() {
+        if (nType) nType.value = "announcement";
+        if (nPriority) nPriority.value = "normal";
+        if (nAudience) nAudience.value = "all";
+        if (nTitle) nTitle.value = "";
+        if (nBody) nBody.value = "";
+        if (nActionType) nActionType.value = "";
+        if (nActionLabel) nActionLabel.value = "";
+        if (nUrlTarget) nUrlTarget.value = "";
+        if (nPublishAt) nPublishAt.value = "";
+        if (nExpiresAt) nExpiresAt.value = "";
+        notifAdminState.selectedUser = null;
+        if (nUserSearch) nUserSearch.value = "";
+        if (nSelectedUserPill) {
+          nSelectedUserPill.textContent = "";
+          nSelectedUserPill.hidden = true;
+        }
+        notifAdminState.pendingBroadcastPayload = null;
+        if (nAllConfirmBox) nAllConfirmBox.hidden = true;
+        syncAudienceVisibility();
+        syncActionFieldsVisibility();
+      }
+
+      async function findTargetUsers() {
+        if (!CloudLB || !CloudLB.searchUsersByPrefix || !nUserSearch || !nUserMatches) return;
+        const q = nUserSearch.value.trim();
+        nUserMatches.innerHTML = "";
+        if (!q) {
+          nUserMatches.hidden = true;
+          return;
+        }
+        const rows = await CloudLB.searchUsersByPrefix(q);
+        if (!Array.isArray(rows) || !rows.length) {
+          nUserMatches.hidden = false;
+          nUserMatches.textContent = "No matching active usernames found.";
+          return;
+        }
+        nUserMatches.hidden = false;
+        rows.forEach((u) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn--ghost btn--xs";
+          btn.textContent = u.username;
+          btn.addEventListener("click", () => {
+            playSound("playClick");
+            notifAdminState.selectedUser = { id: u.id, username: u.username };
+            if (nSelectedUserPill) {
+              nSelectedUserPill.textContent = `Selected player: ${u.username}`;
+              nSelectedUserPill.hidden = false;
+            }
+            nUserMatches.hidden = true;
+          });
+          nUserMatches.appendChild(btn);
+        });
+      }
+
+      async function loadModAdminNotificationsTab() {
+        if (!isCurrentAdminActive() || !CloudLB) return;
+        if (CloudLB.adminGetNotificationMeta) {
+          const meta = await CloudLB.adminGetNotificationMeta();
+          if (meta && meta.ok) {
+            notifAdminState.meta = meta;
+            if (nQuotaBar) {
+              nQuotaBar.textContent = `All-players broadcasts today (UTC): ${meta.daily_all_used ?? 0} / ${meta.daily_all_broadcast_limit ?? 5} · Active players: ${meta.active_player_count ?? 0}`;
+            }
+            if (nAllowedDomains && Array.isArray(meta.allowed_domains)) {
+              nAllowedDomains.value = meta.allowed_domains.join(", ");
+            }
+            if (nDailyLimit) {
+              nDailyLimit.value = String(meta.daily_all_broadcast_limit ?? 5);
+            }
+          }
+        }
+        if (CloudLB.adminListNotifications && nHistoryList) {
+          nHistoryList.innerHTML = '<div class="friends-empty">Loading notification history...</div>';
+          const res = await CloudLB.adminListNotifications(100);
+          if (!res || !res.ok) {
+            nHistoryList.innerHTML = `<div class="friends-empty">${(res && res.message) || "Failed loading notification history."}</div>`;
+            return;
+          }
+          const rows = Array.isArray(res.notifications) ? res.notifications : [];
+          nHistoryList.innerHTML = "";
+          if (!rows.length) {
+            nHistoryList.innerHTML = '<div class="friends-empty">No admin notifications sent yet.</div>';
+          } else {
+            rows.forEach((n) => {
+              const card = document.createElement("div");
+              card.className = "mod-msg-row";
+              const top = document.createElement("div");
+              top.className = "mod-msg-row__top";
+              const titleEl = document.createElement("strong");
+              titleEl.textContent = `${TYPE_ICONS[n.type] || "🔔"} ${n.title}`;
+              const statusPill = document.createElement("span");
+              statusPill.className = `mod-status-pill${
+                n.status === "recalled" ? " mod-status-pill--danger" : n.status === "expired" || n.status === "scheduled" ? " mod-status-pill--warn" : ""
+              }`;
+              statusPill.textContent = String(n.status || "active").toUpperCase();
+              top.append(titleEl, statusPill);
+
+              const metaEl = document.createElement("div");
+              metaEl.className = "pp-section-sub";
+              metaEl.textContent = `${n.type} · Audience: ${n.audience === "all" ? "All players" : `@${n.target_username || "user"}`} · Read: ${n.read_count ?? 0} / ${n.recipient_count ?? 0} (${n.read_pct ?? 0}%)`;
+
+              const timeEl = document.createElement("div");
+              timeEl.className = "pp-section-sub";
+              timeEl.textContent = `Publish: ${fmtTs(n.publish_at)}${n.expires_at ? ` · Expires: ${fmtTs(n.expires_at)}` : ""}`;
+
+              const actionsDiv = document.createElement("div");
+              actionsDiv.style.display = "flex";
+              actionsDiv.style.gap = "6px";
+              actionsDiv.style.flexWrap = "wrap";
+              actionsDiv.style.marginTop = "6px";
+
+              if (n.is_active) {
+                const recallBtn = document.createElement("button");
+                recallBtn.type = "button";
+                recallBtn.className = "btn btn--outline-danger btn--xs";
+                recallBtn.textContent = "Recall";
+                recallBtn.addEventListener("click", async () => {
+                  playSound("playClick");
+                  recallBtn.disabled = true;
+                  const r = await CloudLB.adminRecallNotification(n.id);
+                  recallBtn.disabled = false;
+                  if (!r || !r.ok) {
+                    showModStatus((r && r.message) || "Failed recalling notification.", true);
+                    return;
+                  }
+                  showModStatus(`Recalled "${n.title}".`, false);
+                  loadModAdminNotificationsTab();
+                });
+                actionsDiv.appendChild(recallBtn);
+              }
+
+              const dupBtn = document.createElement("button");
+              dupBtn.type = "button";
+              dupBtn.className = "btn btn--ghost btn--xs";
+              dupBtn.textContent = "Duplicate";
+              dupBtn.addEventListener("click", () => {
+                playSound("playClick");
+                if (nType) nType.value = n.type || "announcement";
+                if (nPriority) nPriority.value = n.priority || "normal";
+                if (nAudience) nAudience.value = n.audience === "user" ? "user" : "all";
+                if (n.audience === "user" && n.target_user_id) {
+                  notifAdminState.selectedUser = { id: n.target_user_id, username: n.target_username || "Player" };
+                  if (nSelectedUserPill) {
+                    nSelectedUserPill.textContent = `Selected player: ${notifAdminState.selectedUser.username}`;
+                    nSelectedUserPill.hidden = false;
+                  }
+                } else {
+                  notifAdminState.selectedUser = null;
+                }
+                if (nTitle) nTitle.value = n.title || "";
+                if (nBody) nBody.value = n.body || "";
+                if (nActionType) nActionType.value = n.action_type || "";
+                if (nActionLabel) nActionLabel.value = n.action_label || "";
+                if (n.action_type === "open_screen" && nScreenTarget) nScreenTarget.value = n.action_target || "world_map";
+                if (n.action_type === "open_url" && nUrlTarget) nUrlTarget.value = n.action_target || "";
+                syncAudienceVisibility();
+                syncActionFieldsVisibility();
+                showModStatus(`Duplicated "${n.title}" into composer.`, false);
+              });
+              actionsDiv.appendChild(dupBtn);
+
+              const resendBtn = document.createElement("button");
+              resendBtn.type = "button";
+              resendBtn.className = "btn btn--secondary btn--xs";
+              resendBtn.textContent = "Resend";
+              resendBtn.addEventListener("click", async () => {
+                playSound("playClick");
+                resendBtn.disabled = true;
+                const r = await CloudLB.adminResendNotification(n.id);
+                resendBtn.disabled = false;
+                if (!r || !r.ok) {
+                  showModStatus((r && r.message) || "Could not resend notification.", true);
+                  return;
+                }
+                showModStatus(`Resent "${n.title}".`, false);
+                loadModAdminNotificationsTab();
+              });
+              actionsDiv.appendChild(resendBtn);
+
+              card.append(top, metaEl, timeEl, actionsDiv);
+              nHistoryList.appendChild(card);
+            });
+          }
+
+          if (nAuditList) {
+            nAuditList.innerHTML = "";
+            const audits = Array.isArray(res.audit_actions) ? res.audit_actions : [];
+            if (!audits.length) {
+              nAuditList.innerHTML = '<div class="friends-empty">No notification audit actions yet.</div>';
+            } else {
+              audits.forEach((a) => {
+                const row = document.createElement("div");
+                row.className = "mod-audit-row";
+                const head = document.createElement("div");
+                head.className = "mod-msg-row__top";
+                const strong = document.createElement("strong");
+                strong.textContent = `${a.admin_username || "Admin"} · ${a.action}`;
+                const ts = document.createElement("span");
+                ts.className = "pp-section-sub";
+                ts.textContent = fmtTs(a.created_at);
+                head.append(strong, ts);
+                const det = document.createElement("div");
+                det.className = "pp-section-sub";
+                det.textContent = `Target: ${a.target_audience === "user" ? `@${a.target_username || "user"}` : a.target_audience}${(a.details && a.details.title) ? ` · "${a.details.title}"` : ""}`;
+                row.append(head, det);
+                nAuditList.appendChild(row);
+              });
+            }
+          }
+        }
+      }
+      window.__loadModAdminNotificationsTab = loadModAdminNotificationsTab;
+      window.__refreshAdminNotificationsIfOpen = () => {
+        if (adminOverlay && !adminOverlay.hidden && modState.activeTab === "notif" && isCurrentAdminActive()) {
+          loadModAdminNotificationsTab();
+        }
+      };
+
+      async function executeSendPayload(payload) {
+        if (!CloudLB || !CloudLB.adminSendNotification) return;
+        if (nSendBtn) nSendBtn.disabled = true;
+        if (nAllConfirmBtn) nAllConfirmBtn.disabled = true;
+        const res = await CloudLB.adminSendNotification(payload);
+        if (nSendBtn) nSendBtn.disabled = false;
+        if (nAllConfirmBtn) nAllConfirmBtn.disabled = false;
+        if (!res || !res.ok) {
+          showModStatus((res && res.message) || "Failed sending notification.", true);
+          return;
+        }
+        resetComposeForm();
+        showModStatus("Notification sent & logged.", false);
+        loadModAdminNotificationsTab();
+      }
+
+      if (nOfferBtn) {
+        nOfferBtn.addEventListener("click", () => {
+          playSound("playClick");
+          if (nType) nType.value = "offer";
+          if (nPriority) nPriority.value = "normal";
+          if (nActionType) nActionType.value = "open_screen";
+          if (nScreenTarget) nScreenTarget.value = "shop";
+          if (nActionLabel && !nActionLabel.value.trim()) nActionLabel.value = "Open Shop";
+          if (nTitle && !nTitle.value.trim()) nTitle.value = "Weekend Special Offer!";
+          if (nBody && !nBody.value.trim()) nBody.value = "Limited-time formula boost available now. Check it out before it expires!";
+          syncActionFieldsVisibility();
+        });
+      }
+
+      [nType, nPriority, nTitle, nBody, nActionLabel, nExpiresAt].forEach((el) => {
+        if (el) el.addEventListener("input", updateComposePreview);
+      });
+      if (nAudience) nAudience.addEventListener("change", syncAudienceVisibility);
+      if (nActionType) nActionType.addEventListener("change", syncActionFieldsVisibility);
+      if (nUserFindBtn) nUserFindBtn.addEventListener("click", findTargetUsers);
+      if (nUserSearch) {
+        nUserSearch.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            findTargetUsers();
+          }
+        });
+      }
+      if (nResetBtn) nResetBtn.addEventListener("click", () => { playSound("playClick"); resetComposeForm(); });
+      if (nHistoryRefreshBtn) nHistoryRefreshBtn.addEventListener("click", () => { playSound("playClick"); loadModAdminNotificationsTab(); });
+      if (nAllCancelBtn) {
+        nAllCancelBtn.addEventListener("click", () => {
+          notifAdminState.pendingBroadcastPayload = null;
+          if (nAllConfirmBox) nAllConfirmBox.hidden = true;
+        });
+      }
+      if (nAllConfirmBtn) {
+        nAllConfirmBtn.addEventListener("click", () => {
+          if (notifAdminState.pendingBroadcastPayload) {
+            executeSendPayload(notifAdminState.pendingBroadcastPayload);
+          }
+        });
+      }
+      if (nForm) {
+        nForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          showModStatus("");
+          const audience = nAudience ? nAudience.value : "all";
+          if (audience === "user" && !notifAdminState.selectedUser) {
+            showModStatus("Search and select a target username first.", true);
+            return;
+          }
+          const actionType = nActionType ? nActionType.value : "";
+          const actionTarget = actionType === "open_screen" ? (nScreenTarget ? nScreenTarget.value : "") : actionType === "open_url" ? (nUrlTarget ? nUrlTarget.value.trim() : "") : null;
+          const payload = {
+            type: nType ? nType.value : "announcement",
+            title: nTitle ? nTitle.value.trim() : "",
+            body: nBody ? nBody.value.trim() : "",
+            priority: nPriority ? nPriority.value : "normal",
+            audience,
+            targetUserId: audience === "user" ? notifAdminState.selectedUser.id : null,
+            actionType: actionType || null,
+            actionLabel: actionType && nActionLabel ? nActionLabel.value.trim() || null : null,
+            actionTarget,
+            publishAt: nPublishAt && nPublishAt.value ? new Date(nPublishAt.value).toISOString() : null,
+            expiresAt: nExpiresAt && nExpiresAt.value ? new Date(nExpiresAt.value).toISOString() : null,
+          };
+
+          if (audience === "all") {
+            notifAdminState.pendingBroadcastPayload = payload;
+            const meta = notifAdminState.meta || {};
+            if (nAllConfirmText) {
+              nAllConfirmText.textContent = `Confirm broadcast to All active players (~${meta.active_player_count ?? "?"} accounts)? Today's broadcasts used: ${meta.daily_all_used ?? 0} / ${meta.daily_all_broadcast_limit ?? 5}.`;
+            }
+            if (nAllConfirmBox) nAllConfirmBox.hidden = false;
+            return;
+          }
+          await executeSendPayload(payload);
+        });
+      }
+
+      if (nSaveSettingsBtn) {
+        nSaveSettingsBtn.addEventListener("click", async () => {
+          if (!CloudLB || !CloudLB.adminUpdateNotificationSettings) return;
+          const domains = String(nAllowedDomains ? nAllowedDomains.value : "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const limit = Number(nDailyLimit ? nDailyLimit.value : 5) || 5;
+          nSaveSettingsBtn.disabled = true;
+          const res = await CloudLB.adminUpdateNotificationSettings({ allowedDomains: domains, dailyAllLimit: limit });
+          nSaveSettingsBtn.disabled = false;
+          if (!res || !res.ok) {
+            showModStatus((res && res.message) || "Failed updating notification rules.", true);
+            return;
+          }
+          showModStatus("Saved allowed HTTPS domains and daily broadcast limit.", false);
+          loadModAdminNotificationsTab();
+        });
+      }
+
+      syncAudienceVisibility();
+      syncActionFieldsVisibility();
+    })();
     if (searchForm) {
       searchForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -10952,6 +11573,854 @@ function initSocialAndMultiplayerUI() {
         await loadChatMonitor();
         if (modState.selectedUserId) {
           await loadUserModerationDetail(modState.selectedUserId);
+        }
+      });
+    }
+  })();
+
+  // ---- Signed-In Player Notifications System (Bell, Drawer, Toasts, Settings) ----
+  (function initNotificationsSystemUI() {
+    const openBtns = document.querySelectorAll(".js-notif-open-btn");
+    const badges = document.querySelectorAll(".js-notif-badge");
+    const overlay = document.getElementById("notif-panel-overlay");
+    const closeBtn = document.getElementById("notif-close-btn");
+    const markAllBtn = document.getElementById("notif-mark-all-btn");
+    const settingsToggleBtn = document.getElementById("notif-settings-toggle-btn");
+    const settingsBox = document.getElementById("notif-settings-box");
+    const prefToastsCb = document.getElementById("notif-pref-toasts");
+    const prefSoundCb = document.getElementById("notif-pref-sound");
+    const prefMutePromoCb = document.getElementById("notif-pref-mute-promo");
+    const settingsStatusEl = document.getElementById("notif-settings-status");
+    const tabUnreadBtn = document.getElementById("notif-tab-unread-btn");
+    const tabReadBtn = document.getElementById("notif-tab-read-btn");
+    const panelStatusEl = document.getElementById("notif-panel-status");
+    const emptyEl = document.getElementById("notif-empty");
+    const listEl = document.getElementById("notif-list");
+    const loadMoreWrap = document.getElementById("notif-load-more-wrap");
+    const loadMoreBtn = document.getElementById("notif-load-more-btn");
+
+    const extOverlay = document.getElementById("notif-extlink-overlay");
+    const extUrlBox = document.getElementById("notif-extlink-url");
+    const extCancelBtn = document.getElementById("notif-extlink-cancel-btn");
+    const extConfirmBtn = document.getElementById("notif-extlink-confirm-btn");
+    const toastRegion = document.getElementById("ff-toast-region");
+
+    const TYPE_META = {
+      announcement: { icon: "📢", label: "Announcement" },
+      offer: { icon: "🎁", label: "Special Offer" },
+      message: { icon: "✉️", label: "Message from Admin" },
+      maintenance: { icon: "🛠️", label: "Maintenance" },
+      event: { icon: "📅", label: "Event" },
+      friend: { icon: "👥", label: "Friends" },
+      duel: { icon: "⚔️", label: "Duel" },
+      moderation: { icon: "🛡️", label: "Moderation Notice" },
+      achievement: { icon: "🏅", label: "Achievement" },
+      system: { icon: "⚙️", label: "System" },
+      summary: { icon: "🔔", label: "Notifications" },
+    };
+
+    const ALLOWED_SCREENS = new Set(["world_map", "shop", "daily_challenge", "friends", "profile", "leaderboard"]);
+
+    const state = {
+      bootedUserId: null,
+      activeTab: "unread",
+      unreadCount: 0,
+      items: [],
+      offset: 0,
+      hasMore: false,
+      loading: false,
+      requestSeq: 0,
+      knownIds: new Set(),
+      settings: {
+        notif_toasts_enabled: true,
+        notif_sound_enabled: true,
+        notif_mute_promo: false,
+        allowed_domains: ["rahul42252.github.io", "itch.io"],
+      },
+      pendingExtUrl: null,
+      activeToasts: [],
+      toastQueue: [],
+      pollTimer: null,
+    };
+
+    function formatBadgeCount(n) {
+      const num = Math.max(0, Number(n) || 0);
+      return num > 99 ? "99+" : String(num);
+    }
+
+    function updateBadgeUI(count) {
+      state.unreadCount = Math.max(0, Number(count) || 0);
+      const label = formatBadgeCount(state.unreadCount);
+      badges.forEach((b) => {
+        b.hidden = state.unreadCount <= 0;
+        b.textContent = label;
+      });
+      if (tabUnreadBtn) {
+        tabUnreadBtn.textContent = state.unreadCount > 0 ? `Unread (${label})` : "Unread";
+      }
+    }
+
+    function showPanelStatus(msg, isErr) {
+      if (!panelStatusEl) return;
+      if (!msg) {
+        panelStatusEl.hidden = true;
+        panelStatusEl.textContent = "";
+        panelStatusEl.classList.remove("friends-status--error");
+        return;
+      }
+      panelStatusEl.textContent = msg;
+      panelStatusEl.classList.toggle("friends-status--error", Boolean(isErr));
+      panelStatusEl.hidden = false;
+    }
+
+    function formatRelativeTime(iso) {
+      if (!iso) return "";
+      const ts = Date.parse(iso);
+      if (!Number.isFinite(ts)) return "";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 45) return "Just now";
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins} min ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs} hr${hrs === 1 ? "" : "s"} ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+      try {
+        return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+      } catch {
+        return `${days}d ago`;
+      }
+    }
+
+    function formatCountdown(expiresIso) {
+      if (!expiresIso) return "";
+      const ms = Date.parse(expiresIso) - Date.now();
+      if (!Number.isFinite(ms) || ms <= 0) return "";
+      const totalMins = Math.floor(ms / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hrs = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `Ends in ${days}d ${hrs}h`;
+      if (hrs > 0) return `Ends in ${hrs}h ${mins}m`;
+      return `Ends in ${Math.max(1, mins)}m`;
+    }
+
+    function isTodayLocal(iso) {
+      if (!iso) return true;
+      try {
+        const d = new Date(iso);
+        const now = new Date();
+        return (
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate()
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    function isUrlAllowedByConfig(rawUrl) {
+      try {
+        const u = new URL(String(rawUrl || "").trim());
+        if (u.protocol !== "https:") return false;
+        if (u.username || u.password) return false;
+        const host = u.hostname.toLowerCase();
+        const domains = Array.isArray(state.settings.allowed_domains) ? state.settings.allowed_domains : [];
+        return domains.some((dom) => {
+          const clean = String(dom || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^\*\./, "").split("/")[0];
+          return Boolean(clean && (host === clean || host.endsWith(`.${clean}`)));
+        });
+      } catch {
+        return false;
+      }
+    }
+
+    function runNotificationAction(item) {
+      if (!item || !item.action_type) return;
+      if (item.action_type === "open_screen") {
+        const target = String(item.action_target || "").trim();
+        if (!ALLOWED_SCREENS.has(target)) return;
+        if (overlay) overlay.hidden = true;
+        if (target === "world_map") {
+          openWorldMap();
+        } else if (target === "leaderboard") {
+          openLeaderboardScreen();
+        } else if (target === "daily_challenge") {
+          openDailyChallenge();
+        } else if (target === "friends") {
+          if (typeof window.__openFriendsScreen === "function") window.__openFriendsScreen();
+          else {
+            const btn = document.querySelector(".js-friends-open-btn");
+            if (btn) btn.click();
+          }
+        } else if (target === "profile") {
+          const btn = document.querySelector(".js-profile-open-btn");
+          if (btn) btn.click();
+        } else if (target === "shop") {
+          openWorldMap();
+          enqueueRawToast({
+            id: `shop-info-${Date.now()}`,
+            type: "system",
+            title: "Shop & Boosts",
+            body: "Themes, boosts & VIP items live in the Formula Fable Hub!",
+            priority: "normal",
+            effective_at: new Date().toISOString(),
+          });
+        }
+        return;
+      }
+
+      if (item.action_type === "open_url") {
+        const rawUrl = String(item.action_target || "").trim();
+        if (!isUrlAllowedByConfig(rawUrl)) {
+          showPanelStatus("This external link is not on the admin allowlist.", true);
+          return;
+        }
+        state.pendingExtUrl = rawUrl;
+        if (extUrlBox) extUrlBox.textContent = rawUrl;
+        if (extOverlay) extOverlay.hidden = false;
+      }
+    }
+
+    // ---- Top-Right Pop-Up Toast Stack (max 3 visible, FIFO queue) ----
+    function canShowToastForItem(item, { ignoreMute = false } = {}) {
+      if (!item) return false;
+      if (ignoreMute) return true;
+      const unmutable = item.type === "moderation" || item.type === "maintenance";
+      if (unmutable) return true;
+      if (!state.settings.notif_toasts_enabled) return false;
+      if (state.settings.notif_mute_promo && (item.type === "offer" || item.type === "announcement")) {
+        return false;
+      }
+      return true;
+    }
+
+    function removeActiveToastEntry(entry) {
+      if (!entry) return;
+      if (entry.timer) {
+        window.clearTimeout(entry.timer);
+        entry.timer = null;
+      }
+      if (entry.el && entry.el.parentNode) {
+        entry.el.parentNode.removeChild(entry.el);
+      }
+      state.activeToasts = state.activeToasts.filter((t) => t !== entry);
+      flushToastQueue();
+    }
+
+    function removeToastByNotificationId(notifId) {
+      if (!notifId) return;
+      state.toastQueue = state.toastQueue.filter((item) => item.id !== notifId);
+      state.activeToasts
+        .filter((entry) => entry.id === notifId)
+        .forEach((entry) => removeActiveToastEntry(entry));
+    }
+
+    function startToastTimer(entry) {
+      if (!entry || entry.persistent || entry.remainingMs <= 0) return;
+      if (entry.timer) window.clearTimeout(entry.timer);
+      entry.startedAt = Date.now();
+      entry.timer = window.setTimeout(() => {
+        removeActiveToastEntry(entry);
+      }, entry.remainingMs);
+    }
+
+    function pauseToastTimer(entry) {
+      if (!entry || entry.persistent || !entry.timer) return;
+      window.clearTimeout(entry.timer);
+      entry.timer = null;
+      const elapsed = Date.now() - entry.startedAt;
+      entry.remainingMs = Math.max(400, entry.remainingMs - elapsed);
+    }
+
+    function flushToastQueue() {
+      if (!toastRegion) return;
+      while (state.activeToasts.length < 3 && state.toastQueue.length > 0) {
+        const nextItem = state.toastQueue.shift();
+        renderToastNow(nextItem);
+      }
+    }
+
+    function renderToastNow(item) {
+      if (!toastRegion || !item) return;
+      const meta = TYPE_META[item.type] || TYPE_META.system;
+      const isPersistent = item.type === "moderation" || item.type === "maintenance";
+      const durationMs = isPersistent ? 0 : item.priority === "high" ? 10000 : 6000;
+
+      const el = document.createElement("div");
+      el.className = `ff-toast${item.priority === "high" ? " ff-toast--high" : ""}${
+        item.type === "moderation" ? " ff-toast--moderation" : item.type === "maintenance" ? " ff-toast--maintenance" : ""
+      }`;
+      el.setAttribute("role", "status");
+
+      const iconEl = document.createElement("div");
+      iconEl.className = "ff-toast__icon";
+      iconEl.setAttribute("aria-hidden", "true");
+      iconEl.textContent = meta.icon;
+
+      const bodyWrap = document.createElement("div");
+      bodyWrap.className = "ff-toast__body";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "ff-toast__title";
+      titleEl.textContent = item.type === "message" ? `Message from Admin: ${item.title || ""}` : String(item.title || meta.label);
+
+      const textEl = document.createElement("div");
+      textEl.className = "ff-toast__text";
+      textEl.textContent = String(item.body || "");
+      bodyWrap.append(titleEl, textEl);
+
+      if (item.action_label || isPersistent) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "ff-toast__meta";
+        metaEl.textContent = item.action_label || (isPersistent ? "Click to review · Dismiss manually" : "");
+        bodyWrap.appendChild(metaEl);
+      }
+
+      const closeBtnEl = document.createElement("button");
+      closeBtnEl.type = "button";
+      closeBtnEl.className = "ff-toast__close";
+      closeBtnEl.setAttribute("aria-label", "Close notification");
+      closeBtnEl.textContent = "✕";
+
+      el.append(iconEl, bodyWrap, closeBtnEl);
+
+      const entry = {
+        id: item.id,
+        el,
+        persistent: isPersistent,
+        remainingMs: durationMs,
+        startedAt: 0,
+        timer: null,
+      };
+
+      closeBtnEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playSound("playClick");
+        removeActiveToastEntry(entry);
+      });
+
+      el.addEventListener("click", async () => {
+        playSound("playClick");
+        removeActiveToastEntry(entry);
+        if (item.type === "summary") {
+          openNotificationsPanel("unread");
+          return;
+        }
+        if (item.id && !String(item.id).startsWith("shop-info-") && CloudLB && CloudLB.markNotificationRead) {
+          CloudLB.markNotificationRead(item.id).then((r) => {
+            if (r && r.ok && typeof r.unread_count === "number") updateBadgeUI(r.unread_count);
+          }).catch(() => {});
+        }
+        if (item.action_type) {
+          runNotificationAction(item);
+        } else {
+          openNotificationsPanel("read");
+        }
+      });
+
+      el.addEventListener("mouseenter", () => pauseToastTimer(entry));
+      el.addEventListener("mouseleave", () => startToastTimer(entry));
+      el.addEventListener("touchstart", () => pauseToastTimer(entry), { passive: true });
+      el.addEventListener("touchend", () => startToastTimer(entry), { passive: true });
+
+      toastRegion.appendChild(el);
+      state.activeToasts.push(entry);
+      startToastTimer(entry);
+    }
+
+    function enqueueRawToast(item, options = {}) {
+      if (!item || !canShowToastForItem(item, options)) return;
+      if (state.activeToasts.some((t) => t.id === item.id) || state.toastQueue.some((q) => q.id === item.id)) {
+        return;
+      }
+      if (state.settings.notif_sound_enabled && SoundFX && typeof SoundFX.playNotify === "function" && !options.silentSound) {
+        SoundFX.playNotify(item.priority === "high" || item.type === "moderation" || item.type === "maintenance");
+      }
+      if (state.activeToasts.length < 3) {
+        renderToastNow(item);
+      } else {
+        state.toastQueue.push(item);
+      }
+    }
+
+    // ---- Bell Panel Rendering & Pagination ----
+    function renderNotificationsList() {
+      if (!listEl || !emptyEl) return;
+      listEl.innerHTML = "";
+      if (!state.items.length) {
+        emptyEl.textContent = state.activeTab === "unread" ? "You're all caught up!" : "No read notifications yet.";
+        emptyEl.hidden = false;
+        if (loadMoreWrap) loadMoreWrap.hidden = true;
+        return;
+      }
+      emptyEl.hidden = true;
+
+      let currentGroup = null;
+      state.items.forEach((item) => {
+        const tsRef = item.effective_at || item.created_at;
+        const grp = isTodayLocal(tsRef) ? "Today" : "Earlier";
+        if (grp !== currentGroup) {
+          currentGroup = grp;
+          const h = document.createElement("div");
+          h.className = "notif-group-heading";
+          h.textContent = grp;
+          listEl.appendChild(h);
+        }
+
+        const meta = TYPE_META[item.type] || TYPE_META.system;
+        const card = document.createElement("div");
+        card.className = `notif-card${item.is_read ? "" : " notif-card--unread"}${
+          item.priority === "high" ? " notif-card--high" : ""
+        }${item.type === "moderation" ? " notif-card--moderation" : ""}`;
+
+        const iconDiv = document.createElement("div");
+        iconDiv.className = "notif-card__icon";
+        iconDiv.setAttribute("aria-hidden", "true");
+        iconDiv.textContent = meta.icon;
+
+        const mainDiv = document.createElement("div");
+        mainDiv.className = "notif-card__main";
+
+        const topDiv = document.createElement("div");
+        topDiv.className = "notif-card__top";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "notif-card__title-wrap";
+        if (!item.is_read) {
+          const dot = document.createElement("span");
+          dot.className = "notif-unread-dot";
+          dot.setAttribute("aria-label", "Unread");
+          titleWrap.appendChild(dot);
+        }
+        const titleEl = document.createElement("strong");
+        titleEl.className = "notif-card__title";
+        titleEl.textContent = String(item.title || meta.label);
+        titleWrap.appendChild(titleEl);
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "notif-card__time";
+        timeEl.textContent = formatRelativeTime(tsRef);
+        try {
+          if (tsRef) timeEl.title = new Date(tsRef).toLocaleString();
+        } catch {
+          // Ignore invalid date
+        }
+        topDiv.append(titleWrap, timeEl);
+
+        const bodyEl = document.createElement("div");
+        bodyEl.className = "notif-card__body";
+        bodyEl.textContent = String(item.body || "");
+
+        const badgesDiv = document.createElement("div");
+        badgesDiv.className = "notif-card__badges";
+        if (item.type === "message") {
+          const mChip = document.createElement("span");
+          mChip.className = "notif-chip";
+          mChip.textContent = "Message from Admin";
+          badgesDiv.appendChild(mChip);
+        }
+        if (item.priority === "high") {
+          const pChip = document.createElement("span");
+          pChip.className = `notif-chip ${item.type === "moderation" ? "notif-chip--danger" : "notif-chip--warn"}`;
+          pChip.textContent = item.type === "moderation" ? "Important Moderation Notice" : "High Priority";
+          badgesDiv.appendChild(pChip);
+        }
+        if (item.expires_at) {
+          const cd = formatCountdown(item.expires_at);
+          if (cd) {
+            const cChip = document.createElement("span");
+            cChip.className = "notif-chip";
+            cChip.textContent = `⏳ ${cd}`;
+            badgesDiv.appendChild(cChip);
+          }
+        }
+
+        const footerDiv = document.createElement("div");
+        footerDiv.className = "notif-card__footer";
+
+        const actionSlot = document.createElement("div");
+        if (item.action_type && item.action_target) {
+          const actBtn = document.createElement("button");
+          actBtn.type = "button";
+          actBtn.className = "btn btn--primary btn--xs";
+          actBtn.textContent = item.action_label || (item.action_type === "open_url" ? "Open Link ↗" : "Open");
+          actBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            playSound("playClick");
+            await handleClickNotificationItem(item);
+          });
+          actionSlot.appendChild(actBtn);
+        }
+
+        const ctrlDiv = document.createElement("div");
+        ctrlDiv.className = "notif-card__controls";
+
+        const toggleReadBtn = document.createElement("button");
+        toggleReadBtn.type = "button";
+        toggleReadBtn.className = "btn btn--ghost btn--xs";
+        toggleReadBtn.textContent = item.is_read ? "Mark as unread" : "Mark as read";
+        toggleReadBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          playSound("playClick");
+          if (!CloudLB) return;
+          toggleReadBtn.disabled = true;
+          const res = item.is_read
+            ? await CloudLB.markNotificationUnread(item.id)
+            : await CloudLB.markNotificationRead(item.id);
+          toggleReadBtn.disabled = false;
+          if (res && res.ok) {
+            removeToastByNotificationId(item.id);
+            updateBadgeUI(res.unread_count);
+            loadNotificationsPage({ reset: true });
+          }
+        });
+
+        const dismissBtn = document.createElement("button");
+        dismissBtn.type = "button";
+        dismissBtn.className = "btn btn--ghost btn--xs";
+        dismissBtn.textContent = "Dismiss";
+        dismissBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          playSound("playClick");
+          if (!CloudLB || !CloudLB.dismissNotification) return;
+          dismissBtn.disabled = true;
+          const res = await CloudLB.dismissNotification(item.id);
+          dismissBtn.disabled = false;
+          if (res && res.ok) {
+            removeToastByNotificationId(item.id);
+            updateBadgeUI(res.unread_count);
+            state.items = state.items.filter((x) => x.id !== item.id);
+            renderNotificationsList();
+          }
+        });
+
+        ctrlDiv.append(toggleReadBtn, dismissBtn);
+        footerDiv.append(actionSlot, ctrlDiv);
+
+        mainDiv.append(topDiv, bodyEl);
+        if (badgesDiv.children.length > 0) mainDiv.appendChild(badgesDiv);
+        mainDiv.appendChild(footerDiv);
+        card.append(iconDiv, mainDiv);
+
+        card.addEventListener("click", () => handleClickNotificationItem(item));
+        listEl.appendChild(card);
+      });
+
+      if (loadMoreWrap) {
+        loadMoreWrap.hidden = !state.hasMore;
+      }
+    }
+
+    async function handleClickNotificationItem(item) {
+      if (!item) return;
+      if (!item.is_read && CloudLB && CloudLB.markNotificationRead) {
+        const res = await CloudLB.markNotificationRead(item.id);
+        if (res && res.ok) {
+          removeToastByNotificationId(item.id);
+          updateBadgeUI(res.unread_count);
+          if (state.activeTab === "unread") {
+            state.items = state.items.filter((x) => x.id !== item.id);
+            renderNotificationsList();
+          } else {
+            item.is_read = true;
+            renderNotificationsList();
+          }
+        }
+      }
+      if (item.action_type) {
+        runNotificationAction(item);
+      }
+    }
+
+    async function loadNotificationsPage({ reset = false } = {}) {
+      if (!CloudLB || !CloudLB.getMyNotifications) return;
+      if (state.loading && !reset) return;
+      const user = CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      if (!user) return;
+      state.requestSeq += 1;
+      const reqId = state.requestSeq;
+      const reqTab = state.activeTab;
+      state.loading = true;
+      showPanelStatus("");
+      if (reset) {
+        state.offset = 0;
+        state.items = [];
+        if (listEl) listEl.innerHTML = '<div class="friends-empty">Loading notifications...</div>';
+        if (emptyEl) emptyEl.hidden = true;
+        if (loadMoreWrap) loadMoreWrap.hidden = true;
+      } else if (loadMoreBtn) {
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.textContent = "Loading...";
+      }
+
+      const res = await CloudLB.getMyNotifications({
+        tab: reqTab,
+        limit: 20,
+        offset: state.offset,
+      });
+      if (reqId !== state.requestSeq || reqTab !== state.activeTab) return;
+      state.loading = false;
+      if (loadMoreBtn) {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = "Load more";
+      }
+      if (!res || !res.ok) {
+        showPanelStatus((res && res.message) || "Could not load notifications right now.", true);
+        if (reset && listEl) listEl.innerHTML = "";
+        return;
+      }
+
+      updateBadgeUI(res.unread_count);
+      const nextBatch = Array.isArray(res.items) ? res.items : [];
+      nextBatch.forEach((it) => state.knownIds.add(it.id));
+      state.items = reset ? nextBatch : state.items.concat(nextBatch);
+      state.offset += nextBatch.length;
+      state.hasMore = Boolean(res.has_more);
+      renderNotificationsList();
+    }
+
+    function setNotificationsTab(tab) {
+      state.activeTab = tab === "read" ? "read" : "unread";
+      const isRead = state.activeTab === "read";
+      if (tabUnreadBtn) {
+        tabUnreadBtn.classList.toggle("btn--primary", !isRead);
+        tabUnreadBtn.classList.toggle("btn--ghost", isRead);
+        tabUnreadBtn.setAttribute("aria-selected", isRead ? "false" : "true");
+      }
+      if (tabReadBtn) {
+        tabReadBtn.classList.toggle("btn--primary", isRead);
+        tabReadBtn.classList.toggle("btn--ghost", !isRead);
+        tabReadBtn.setAttribute("aria-selected", isRead ? "true" : "false");
+      }
+      loadNotificationsPage({ reset: true });
+    }
+
+    function openNotificationsPanel(defaultTab = "unread") {
+      if (!isPlayerLoggedIn()) return;
+      if (settingsBox) settingsBox.hidden = true;
+      if (settingsToggleBtn) settingsToggleBtn.setAttribute("aria-expanded", "false");
+      if (overlay) overlay.hidden = false;
+      setNotificationsTab(defaultTab);
+    }
+
+    async function loadAndApplySettings() {
+      if (!CloudLB || !CloudLB.getMyNotificationSettings) return;
+      const res = await CloudLB.getMyNotificationSettings();
+      if (!res || !res.ok) return;
+      state.settings = {
+        notif_toasts_enabled: res.notif_toasts_enabled !== false,
+        notif_sound_enabled: res.notif_sound_enabled !== false,
+        notif_mute_promo: Boolean(res.notif_mute_promo),
+        allowed_domains: Array.isArray(res.allowed_domains) ? res.allowed_domains : ["rahul42252.github.io", "itch.io"],
+      };
+      if (prefToastsCb) prefToastsCb.checked = state.settings.notif_toasts_enabled;
+      if (prefSoundCb) prefSoundCb.checked = state.settings.notif_sound_enabled;
+      if (prefMutePromoCb) prefMutePromoCb.checked = state.settings.notif_mute_promo;
+    }
+
+    async function checkForNewUnreadItems({ isInitialSignIn = false } = {}) {
+      if (!CloudLB || !CloudLB.getMyNotifications) return;
+      const user = CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      if (!user) return;
+      const res = await CloudLB.getMyNotifications({ tab: "unread", limit: 20, offset: 0 });
+      if (!res || !res.ok) return;
+
+      updateBadgeUI(res.unread_count);
+      const latestItems = Array.isArray(res.items) ? res.items : [];
+      const activeIds = new Set(latestItems.map((x) => x.id));
+
+      // Remove stale toasts if recalled/expired/read elsewhere
+      state.activeToasts.slice().forEach((entry) => {
+        if (entry.id && !String(entry.id).startsWith("summary-") && !String(entry.id).startsWith("shop-info-") && !activeIds.has(entry.id)) {
+          removeActiveToastEntry(entry);
+        }
+      });
+
+      if (isInitialSignIn) {
+        latestItems.forEach((it) => state.knownIds.add(it.id));
+        if (res.unread_count > 0) {
+          const hasUnmutable = latestItems.some((it) => it.type === "moderation" || it.type === "maintenance");
+          enqueueRawToast(
+            {
+              id: `summary-${user.id}`,
+              type: "summary",
+              title: `You have ${res.unread_count} new notification${res.unread_count === 1 ? "" : "s"}`,
+              body: "Click to view your unread alerts and messages.",
+              priority: hasUnmutable ? "high" : "normal",
+            },
+            { ignoreMute: hasUnmutable }
+          );
+        }
+      } else {
+        const fresh = latestItems.filter((it) => !state.knownIds.has(it.id));
+        fresh.forEach((it) => state.knownIds.add(it.id));
+        fresh.slice().reverse().forEach((it) => enqueueRawToast(it));
+      }
+
+      if (overlay && !overlay.hidden && state.activeTab === "unread") {
+        state.items = latestItems;
+        state.offset = latestItems.length;
+        state.hasMore = Boolean(res.has_more);
+        renderNotificationsList();
+      }
+    }
+
+    function startNotificationPollLoop() {
+      stopNotificationPollLoop();
+      state.pollTimer = window.setInterval(() => {
+        if (!document || document.visibilityState === "hidden") return;
+        if (!state.bootedUserId || !isPlayerLoggedIn()) return;
+        checkForNewUnreadItems({ isInitialSignIn: false });
+      }, 10000);
+    }
+
+    function stopNotificationPollLoop() {
+      if (state.pollTimer) {
+        window.clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    window.__syncNotificationsOnActiveUser = async function (userId) {
+      if (!userId || !CloudLB) return;
+      if (state.bootedUserId === userId) {
+        checkForNewUnreadItems({ isInitialSignIn: false });
+        return;
+      }
+      state.bootedUserId = userId;
+      state.knownIds.clear();
+      await loadAndApplySettings();
+      if (CloudLB.ensureDailyChallengeNotification && Extras) {
+        await CloudLB.ensureDailyChallengeNotification(Extras.getTodayDateKey()).catch(() => {});
+      }
+      await checkForNewUnreadItems({ isInitialSignIn: true });
+      startNotificationPollLoop();
+    };
+
+    window.__resetNotificationsState = function () {
+      state.bootedUserId = null;
+      state.items = [];
+      state.offset = 0;
+      state.hasMore = false;
+      state.knownIds.clear();
+      state.toastQueue = [];
+      state.activeToasts.slice().forEach((e) => removeActiveToastEntry(e));
+      stopNotificationPollLoop();
+      updateBadgeUI(0);
+      if (overlay) overlay.hidden = true;
+      if (extOverlay) extOverlay.hidden = true;
+    };
+
+    window.__onNotificationsRealtimeEvent = function (table, changeType, record) {
+      if (!state.bootedUserId || !isPlayerLoggedIn()) return;
+      if (table === "notification_settings") {
+        loadAndApplySettings();
+        return;
+      }
+      if (table === "notifications" && changeType === "UPDATE" && record && record.is_active === false) {
+        removeToastByNotificationId(record.id);
+        state.items = state.items.filter((x) => x.id !== record.id);
+        if (overlay && !overlay.hidden) renderNotificationsList();
+      }
+      checkForNewUnreadItems({ isInitialSignIn: false });
+    };
+
+    // Event bindings
+    openBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("playClick");
+        openNotificationsPanel("unread");
+      });
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (overlay) overlay.hidden = true;
+      });
+    }
+    if (overlay) {
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) overlay.hidden = true;
+      });
+    }
+    if (tabUnreadBtn) tabUnreadBtn.addEventListener("click", () => { playSound("playClick"); setNotificationsTab("unread"); });
+    if (tabReadBtn) tabReadBtn.addEventListener("click", () => { playSound("playClick"); setNotificationsTab("read"); });
+    if (loadMoreBtn) loadMoreBtn.addEventListener("click", () => { playSound("playClick"); loadNotificationsPage({ reset: false }); });
+
+    if (markAllBtn) {
+      markAllBtn.addEventListener("click", async () => {
+        if (!CloudLB || !CloudLB.markAllNotificationsRead) return;
+        playSound("playClick");
+        markAllBtn.disabled = true;
+        const res = await CloudLB.markAllNotificationsRead();
+        markAllBtn.disabled = false;
+        if (res && res.ok) {
+          state.activeToasts.slice().forEach((e) => {
+            if (!e.persistent) removeActiveToastEntry(e);
+          });
+          updateBadgeUI(0);
+          loadNotificationsPage({ reset: true });
+        }
+      });
+    }
+
+    if (settingsToggleBtn && settingsBox) {
+      settingsToggleBtn.addEventListener("click", () => {
+        playSound("playClick");
+        const nextOpen = settingsBox.hidden;
+        settingsBox.hidden = !nextOpen;
+        settingsToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      });
+    }
+
+    async function savePrefsFromUI() {
+      if (!CloudLB || !CloudLB.updateMyNotificationSettings) return;
+      const next = {
+        toastsEnabled: prefToastsCb ? prefToastsCb.checked : true,
+        soundEnabled: prefSoundCb ? prefSoundCb.checked : true,
+        mutePromo: prefMutePromoCb ? prefMutePromoCb.checked : false,
+      };
+      state.settings.notif_toasts_enabled = next.toastsEnabled;
+      state.settings.notif_sound_enabled = next.soundEnabled;
+      state.settings.notif_mute_promo = next.mutePromo;
+      const res = await CloudLB.updateMyNotificationSettings(next);
+      if (settingsStatusEl) {
+        settingsStatusEl.textContent = res && res.ok ? "Preferences saved." : (res && res.message) || "Could not save settings.";
+        settingsStatusEl.classList.toggle("friends-status--error", !(res && res.ok));
+        settingsStatusEl.hidden = false;
+        window.setTimeout(() => {
+          if (settingsStatusEl) settingsStatusEl.hidden = true;
+        }, 2000);
+      }
+    }
+
+    [prefToastsCb, prefSoundCb, prefMutePromoCb].forEach((cb) => {
+      if (cb) cb.addEventListener("change", savePrefsFromUI);
+    });
+
+    if (extCancelBtn) {
+      extCancelBtn.addEventListener("click", () => {
+        state.pendingExtUrl = null;
+        if (extOverlay) extOverlay.hidden = true;
+      });
+    }
+    if (extOverlay) {
+      extOverlay.addEventListener("click", (e) => {
+        if (e.target === extOverlay) {
+          state.pendingExtUrl = null;
+          extOverlay.hidden = true;
+        }
+      });
+    }
+    if (extConfirmBtn) {
+      extConfirmBtn.addEventListener("click", () => {
+        const url = state.pendingExtUrl;
+        state.pendingExtUrl = null;
+        if (extOverlay) extOverlay.hidden = true;
+        if (url && isUrlAllowedByConfig(url)) {
+          window.open(url, "_blank", "noopener,noreferrer");
         }
       });
     }

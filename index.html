@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=41" />
+  <link rel="stylesheet" href="./styles.css?v=42" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -34,6 +34,10 @@
     <div class="start-top-right">
       <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
         🛡️ Admin
+      </button>
+      <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+        <span aria-hidden="true">🔔</span>
+        <span class="notif-badge js-notif-badge" hidden>0</span>
       </button>
       <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
         <span>👥 Friends</span>
@@ -251,6 +255,10 @@
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
         </button>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-badge js-notif-badge" hidden>0</span>
+        </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
           <span class="friends-badge js-friends-badge" hidden>0</span>
@@ -426,6 +434,10 @@
         </button>
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
+        </button>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-badge js-notif-badge" hidden>0</span>
         </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
@@ -693,6 +705,10 @@
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
         </button>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-badge js-notif-badge" hidden>0</span>
+        </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
           <span class="friends-badge js-friends-badge" hidden>0</span>
@@ -759,6 +775,10 @@
         <span class="topbar__world">Friends &amp; Players</span>
       </div>
       <div class="topbar__hud">
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-badge js-notif-badge" hidden>0</span>
+        </button>
         <button id="friends-back-btn" class="btn btn--ghost" type="button">← Back</button>
         <button id="friends-map-btn" class="btn btn--ghost" type="button">World Map</button>
         <button id="friends-lb-btn" class="btn btn--ghost" type="button">🏆 Leaderboard</button>
@@ -1736,6 +1756,7 @@
 
       <div class="leaderboard-tabs admin-mod-tabs" role="tablist">
         <button id="mod-tab-monitor-btn" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">💬 Chat Monitor &amp; Users</button>
+        <button id="mod-tab-notif-btn" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">🔔 Notifications</button>
         <button id="mod-tab-audit-btn" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">📜 Audit Log</button>
       </div>
 
@@ -1793,9 +1814,27 @@
                 <button class="btn btn--secondary btn--sm js-mod-action-trigger" data-mod-action="mute" type="button">🔇 Mute</button>
                 <button class="btn btn--secondary btn--sm js-mod-action-trigger" data-mod-action="suspend" type="button">⏸️ Suspend</button>
                 <button class="btn btn--danger btn--sm js-mod-action-trigger" data-mod-action="ban" type="button">🚫 Ban</button>
+                <button id="mod-send-msg-open-btn" class="btn btn--primary btn--sm" type="button">✉️ Send Message</button>
                 <button id="mod-btn-unmute" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unmute" type="button" hidden>🔊 Unmute</button>
                 <button id="mod-btn-unsuspend" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unsuspend" type="button" hidden>▶️ Unsuspend</button>
                 <button id="mod-btn-unban" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unban" type="button" hidden>✅ Unban</button>
+              </div>
+
+              <!-- Direct Message to Selected User -->
+              <div id="mod-direct-msg-box" class="account-confirm-box" hidden>
+                <div id="mod-direct-msg-heading" class="mod-confirm-heading">Send Direct Message (Shown as "Message from Admin")</div>
+                <label class="card-name-field" style="margin:6px 0;">
+                  <span class="practice-label">Title (max 80 chars)</span>
+                  <input id="mod-direct-msg-title" class="practice-input" type="text" maxlength="80" value="Message from Admin" />
+                </label>
+                <label class="card-name-field" style="margin:6px 0;">
+                  <span class="practice-label">Message Body (max 500 chars)</span>
+                  <textarea id="mod-direct-msg-body" class="practice-input" rows="2" maxlength="500" placeholder="Write a direct message to this player..."></textarea>
+                </label>
+                <div class="celebration-actions celebration-actions--row">
+                  <button id="mod-direct-msg-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+                  <button id="mod-direct-msg-send-btn" class="btn btn--primary btn--sm" type="button">Send Message</button>
+                </div>
               </div>
 
               <!-- Confirmation Step for Moderation Action -->
@@ -1834,12 +1873,175 @@
                 <div class="friends-section-title">Past Moderation Actions</div>
                 <div id="mod-user-actions-history" class="mod-user-history-list"></div>
               </div>
+              <div class="mod-sub-section">
+                <div class="friends-section-title">Recent Notifications (Read State)</div>
+                <div id="mod-user-notifs-list" class="mod-user-history-list"></div>
+              </div>
             </div>
           </section>
         </div>
       </div>
 
-      <!-- Tab 2: Read-Only Audit Log -->
+      <!-- Tab 2: Admin Notifications Manager -->
+      <div id="mod-notif-view" class="mod-view" hidden>
+        <div class="mod-notif-grid">
+          <!-- Left: Compose + Offers Preset + Live Preview -->
+          <section class="mod-pane" aria-label="Compose Notification">
+            <div class="mod-pane__head">
+              <strong>Compose Notification</strong>
+              <button id="mod-notif-offer-preset-btn" class="btn btn--secondary btn--sm" type="button">🎁 Quick Offer Preset</button>
+            </div>
+            <div id="mod-notif-quota-bar" class="pp-section-sub" style="margin-bottom:8px;">All-players broadcasts today: 0 / 5</div>
+
+            <form id="mod-notif-compose-form">
+              <div class="profile-fields-grid">
+                <label class="card-name-field">
+                  <span class="practice-label">Type</span>
+                  <select id="mod-notif-type" class="practice-select">
+                    <option value="announcement">📢 Announcement</option>
+                    <option value="offer">🎁 Offer / Promo</option>
+                    <option value="message">✉️ Direct Message</option>
+                    <option value="maintenance">🛠️ Maintenance</option>
+                    <option value="event">📅 Event</option>
+                  </select>
+                </label>
+                <label class="card-name-field">
+                  <span class="practice-label">Priority</span>
+                  <select id="mod-notif-priority" class="practice-select">
+                    <option value="normal">Normal (6s toast)</option>
+                    <option value="high">High (10s toast)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="profile-fields-grid">
+                <label class="card-name-field">
+                  <span class="practice-label">Audience</span>
+                  <select id="mod-notif-audience" class="practice-select">
+                    <option value="all">All players</option>
+                    <option value="user">Specific username</option>
+                  </select>
+                </label>
+                <div id="mod-notif-user-picker" class="card-name-field" hidden>
+                  <span class="practice-label">Find Username</span>
+                  <div style="display:flex;gap:6px;">
+                    <input id="mod-notif-user-search" class="practice-input" type="text" maxlength="28" placeholder="Search username..." />
+                    <button id="mod-notif-user-find-btn" class="btn btn--ghost btn--sm" type="button">Find</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="mod-notif-user-matches" class="mod-matched-users-bar" hidden></div>
+              <div id="mod-notif-selected-user-pill" class="pp-section-sub" style="margin-bottom:6px;font-weight:700;color:var(--excel-green-dark);" hidden></div>
+
+              <label class="card-name-field">
+                <span class="practice-label">Title / Headline <span id="mod-notif-title-count" class="mod-notif-char-hint">0 / 80</span></span>
+                <input id="mod-notif-title" class="practice-input" type="text" maxlength="80" required placeholder="Short headline..." />
+              </label>
+
+              <label class="card-name-field">
+                <span class="practice-label">Message Body <span id="mod-notif-body-count" class="mod-notif-char-hint">0 / 500</span></span>
+                <textarea id="mod-notif-body" class="practice-input" rows="3" maxlength="500" required placeholder="Write the notification details..."></textarea>
+              </label>
+
+              <div class="profile-fields-grid">
+                <label class="card-name-field">
+                  <span class="practice-label">Action</span>
+                  <select id="mod-notif-action-type" class="practice-select">
+                    <option value="">None</option>
+                    <option value="open_screen">Open In-Game Screen</option>
+                    <option value="open_url">Open Allowlisted HTTPS Link</option>
+                  </select>
+                </label>
+                <label id="mod-notif-action-label-wrap" class="card-name-field" hidden>
+                  <span class="practice-label">Button Label (max 40)</span>
+                  <input id="mod-notif-action-label" class="practice-input" type="text" maxlength="40" placeholder="e.g., Open Shop" />
+                </label>
+              </div>
+
+              <label id="mod-notif-screen-wrap" class="card-name-field" hidden>
+                <span class="practice-label">Target Screen</span>
+                <select id="mod-notif-screen-target" class="practice-select">
+                  <option value="world_map">World Map</option>
+                  <option value="shop">Shop</option>
+                  <option value="daily_challenge">Daily Challenge</option>
+                  <option value="friends">Friends</option>
+                  <option value="profile">Profile</option>
+                  <option value="leaderboard">Leaderboard</option>
+                </select>
+              </label>
+
+              <label id="mod-notif-url-wrap" class="card-name-field" hidden>
+                <span class="practice-label">Allowlisted HTTPS URL</span>
+                <input id="mod-notif-url-target" class="practice-input" type="url" maxlength="300" placeholder="https://rahul42252.github.io/..." />
+              </label>
+
+              <div class="profile-fields-grid">
+                <label class="card-name-field">
+                  <span class="practice-label">Publish Time (blank = Now)</span>
+                  <input id="mod-notif-publish-at" class="practice-input" type="datetime-local" />
+                </label>
+                <label class="card-name-field">
+                  <span class="practice-label">Expires At (optional)</span>
+                  <input id="mod-notif-expires-at" class="practice-input" type="datetime-local" />
+                </label>
+              </div>
+
+              <!-- Live Preview -->
+              <div class="mod-notif-preview-box">
+                <div class="mod-notif-preview-label">Live Toast &amp; Bell Preview</div>
+                <div id="mod-notif-preview-render" class="notif-card notif-card--unread" style="cursor:default;margin-bottom:0;"></div>
+              </div>
+
+              <!-- Confirmation Step for All-Players Broadcast -->
+              <div id="mod-notif-all-confirm-box" class="account-confirm-box" hidden>
+                <div id="mod-notif-all-confirm-text" class="mod-confirm-heading"></div>
+                <div class="celebration-actions celebration-actions--row">
+                  <button id="mod-notif-all-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+                  <button id="mod-notif-all-confirm-btn" class="btn btn--primary btn--sm" type="button">Confirm Broadcast</button>
+                </div>
+              </div>
+
+              <div class="celebration-actions celebration-actions--row">
+                <button id="mod-notif-reset-btn" class="btn btn--ghost btn--sm" type="button">Clear</button>
+                <button id="mod-notif-send-btn" class="btn btn--primary btn--sm" type="submit">Send Notification</button>
+              </div>
+            </form>
+
+            <!-- Admin Settings: Allowed Domains & Broadcast Limit -->
+            <div class="mod-sub-section" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+              <div class="friends-section-title">Allowed Link Domains &amp; Broadcast Limit</div>
+              <div class="profile-fields-grid">
+                <label class="card-name-field">
+                  <span class="practice-label">Allowed HTTPS Domains (comma separated)</span>
+                  <input id="mod-notif-allowed-domains" class="practice-input" type="text" placeholder="rahul42252.github.io, itch.io" />
+                </label>
+                <label class="card-name-field">
+                  <span class="practice-label">Max "All Players" Broadcasts / Day</span>
+                  <input id="mod-notif-daily-limit" class="practice-input" type="number" min="1" max="100" value="5" />
+                </label>
+              </div>
+              <button id="mod-notif-save-settings-btn" class="btn btn--ghost btn--sm" type="button">Save Rules</button>
+            </div>
+          </section>
+
+          <!-- Right: Sent History + Read Counts + Recall / Duplicate / Resend + Audit -->
+          <section class="mod-pane" aria-label="Sent Notification History">
+            <div class="mod-pane__head">
+              <strong>Sent History &amp; Read Rates</strong>
+              <button id="mod-notif-history-refresh-btn" class="btn btn--ghost btn--sm" type="button">↻ Refresh</button>
+            </div>
+            <div id="mod-notif-history-list" class="mod-notif-history-list"></div>
+
+            <div class="mod-sub-section" style="margin-top:12px;">
+              <div class="friends-section-title">Admin Notification Audit Trail</div>
+              <div id="mod-notif-audit-list" class="mod-user-history-list"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 3: Read-Only Audit Log -->
       <div id="mod-audit-view" class="mod-view" hidden>
         <div class="mod-filter-bar">
           <select id="mod-audit-action-filter" class="practice-select" aria-label="Filter by action">
@@ -1861,6 +2063,73 @@
     </div>
   </div>
 
+  <!-- Signed-In Player Notifications Drawer Modal -->
+  <div id="notif-panel-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title" hidden>
+    <div class="celebration-card notif-modal-card">
+      <div class="friends-modal-head">
+        <div>
+          <h2 id="notif-modal-title" class="celebration-title" style="margin:0;">🔔 Notifications</h2>
+        </div>
+        <div class="notif-header-actions">
+          <button id="notif-mark-all-btn" class="btn btn--ghost btn--sm" type="button">Mark all as read</button>
+          <button id="notif-settings-toggle-btn" class="btn btn--ghost btn--sm" type="button" aria-expanded="false" title="Notification Settings">⚙️</button>
+          <button id="notif-close-btn" class="btn btn--ghost btn--sm" type="button">✕ Close</button>
+        </div>
+      </div>
+
+      <div id="notif-settings-box" class="notif-settings-box" hidden>
+        <div class="notif-settings-grid">
+          <label class="notif-toggle-row">
+            <span>🔔 Show top-right pop-up toasts</span>
+            <input id="notif-pref-toasts" type="checkbox" checked />
+          </label>
+          <label class="notif-toggle-row">
+            <span>🔊 Play notification sound</span>
+            <input id="notif-pref-sound" type="checkbox" checked />
+          </label>
+          <label class="notif-toggle-row">
+            <span>🔕 Mute offer &amp; announcement toasts</span>
+            <input id="notif-pref-mute-promo" type="checkbox" />
+          </label>
+        </div>
+        <p class="notif-settings-note">Moderation notices and maintenance alerts cannot be muted.</p>
+        <div id="notif-settings-status" class="friends-status" style="margin-top:8px;" hidden></div>
+      </div>
+
+      <div class="leaderboard-tabs notif-tabs" role="tablist" aria-label="Notification Status Tabs">
+        <button id="notif-tab-unread-btn" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">Unread</button>
+        <button id="notif-tab-read-btn" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">Read</button>
+      </div>
+
+      <div id="notif-panel-status" class="friends-status" hidden></div>
+
+      <div id="notif-list-wrap" class="notif-list-wrap">
+        <div id="notif-empty" class="friends-empty" hidden>You're all caught up!</div>
+        <div id="notif-list"></div>
+        <div id="notif-load-more-wrap" class="notif-load-more-wrap" hidden>
+          <button id="notif-load-more-btn" class="btn btn--ghost btn--sm" type="button">Load more</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- External Notification Link Confirmation Modal -->
+  <div id="notif-extlink-overlay" class="celebration-overlay friends-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="notif-extlink-title" hidden>
+    <div class="celebration-card celebration-card--compact">
+      <div class="celebration-card__emoji" aria-hidden="true">🔗</div>
+      <h2 id="notif-extlink-title" class="celebration-title">Open External Link?</h2>
+      <p class="celebration-subtitle" style="margin-bottom:8px;">You are about to open an admin-approved external website in a new browser tab:</p>
+      <div id="notif-extlink-url" class="restriction-detail-box" style="word-break:break-all;font-family:ui-monospace,monospace;font-size:0.8rem;"></div>
+      <div class="celebration-actions celebration-actions--row" style="margin-top:12px;">
+        <button id="notif-extlink-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+        <button id="notif-extlink-confirm-btn" class="btn btn--primary btn--sm" type="button">Open Link ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Top-Right Pop-Up Toast Stack -->
+  <div id="ff-toast-region" class="ff-toast-region" aria-live="polite" aria-label="Live Notifications"></div>
+
   <!-- Persistent Feedback / Report a Bug Button -->
   <a
     id="feedback-fab"
@@ -1878,10 +2147,10 @@
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./gemini.js?v=6"></script>
-  <script src="./sound.js?v=10"></script>
+  <script src="./sound.js?v=11"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=21"></script>
-  <script src="./realtime.js?v=7"></script>
-  <script src="./app.js?v=59"></script>
+  <script src="./supabase-leaderboard.js?v=22"></script>
+  <script src="./realtime.js?v=8"></script>
+  <script src="./app.js?v=60"></script>
 </body>
 </html>
