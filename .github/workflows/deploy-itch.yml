@@ -27,6 +27,7 @@ jobs:
             styles.css \
             app.js \
             levels.js \
+            templates-catalog.js \
             offlineScenarios.js \
             extras.js \
             sound.js \
