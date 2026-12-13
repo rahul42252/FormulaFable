@@ -2046,6 +2046,34 @@
     );
   }
 
+  async function submitSupportRequest(payload) {
+    if (!isConfigured()) {
+      return { ok: false, error: "Support service is not configured." };
+    }
+    const token = (session && session.access_token) ? session.access_token : SUPABASE_ANON_KEY;
+    try {
+      const res = await fetch(`${baseUrl()}/functions/v1/contact-support`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload || {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          error: (data && (data.error || data.message)) || "Could not send support message. Please check your email and try again.",
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, error: "Network error contacting support. Please try again." };
+    }
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -2113,5 +2141,6 @@
     fetchPlayerPublicProfile,
     listPlayersDirectory,
     recordDuelMatch,
+    submitSupportRequest,
   };
 })(window);

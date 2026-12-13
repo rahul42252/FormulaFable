@@ -13079,6 +13079,213 @@ function initShopStoreUI() {
   renderShopStore();
 }
 
+(function initContactSupportFlow() {
+  const openBtn = document.getElementById("footer-contact-support-btn");
+  const overlay = document.getElementById("support-overlay");
+  const closeBtn = document.getElementById("support-close-btn");
+  const cancelBtn = document.getElementById("support-cancel-btn");
+  const form = document.getElementById("support-form");
+  const nameInput = document.getElementById("support-name-input");
+  const topicSelect = document.getElementById("support-topic-select");
+  const emailInput = document.getElementById("support-email-input");
+  const emailConfirmInput = document.getElementById("support-email-confirm-input");
+  const emailHintEl = document.getElementById("support-email-hint");
+  const subjectInput = document.getElementById("support-subject-input");
+  const messageInput = document.getElementById("support-message-input");
+  const msgCountEl = document.getElementById("support-msg-count");
+  const honeypotInput = document.getElementById("support-website-input");
+  const statusEl = document.getElementById("support-status");
+  const submitBtn = document.getElementById("support-submit-btn");
+
+  if (!openBtn || !overlay || !form) return;
+
+  const EMAIL_TYPOS = {
+    "gmial.com": "gmail.com",
+    "gmal.com": "gmail.com",
+    "gmai.com": "gmail.com",
+    "gmaill.com": "gmail.com",
+    "gmil.com": "gmail.com",
+    "gmail.co": "gmail.com",
+    "gmail.cm": "gmail.com",
+    "gnail.com": "gmail.com",
+    "yaho.com": "yahoo.com",
+    "yahooo.com": "yahoo.com",
+    "hotmal.com": "hotmail.com",
+    "hotmial.com": "hotmail.com",
+    "outlok.com": "outlook.com",
+    "outloo.com": "outlook.com",
+    "iclod.com": "icloud.com",
+  };
+
+  function showSupportStatus(msg, isError) {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.className = `friends-status${isError ? " friends-status--error" : ""}`;
+    statusEl.hidden = false;
+  }
+
+  function clearSupportStatus() {
+    if (!statusEl) return;
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+  }
+
+  function updateEmailHint() {
+    if (!emailHintEl || !emailInput) return;
+    const raw = String(emailInput.value || "").trim().toLowerCase();
+    const confirmRaw = emailConfirmInput ? String(emailConfirmInput.value || "").trim().toLowerCase() : "";
+    const atIdx = raw.lastIndexOf("@");
+    const domain = atIdx >= 0 ? raw.slice(atIdx + 1) : "";
+    if (domain && EMAIL_TYPOS[domain]) {
+      emailHintEl.textContent = `Heads up: Did you mean @${EMAIL_TYPOS[domain]} instead of @${domain}?`;
+      emailHintEl.hidden = false;
+      return;
+    }
+    if (confirmRaw && raw !== confirmRaw) {
+      emailHintEl.textContent = "Email and Confirm Email do not match yet.";
+      emailHintEl.hidden = false;
+      return;
+    }
+    emailHintEl.hidden = true;
+    emailHintEl.textContent = "";
+  }
+
+  function updateMsgCount() {
+    if (!msgCountEl || !messageInput) return;
+    const len = String(messageInput.value || "").length;
+    msgCountEl.textContent = `${len} / 2000`;
+  }
+
+  function openSupportModal() {
+    playSound("playClick");
+    clearSupportStatus();
+    if (emailHintEl) emailHintEl.hidden = true;
+    const user = CloudLB && typeof CloudLB.getCurrentUser === "function" ? CloudLB.getCurrentUser() : null;
+    if (user) {
+      if (emailInput && !emailInput.value && user.email) {
+        emailInput.value = user.email;
+        if (emailConfirmInput && !emailConfirmInput.value) {
+          emailConfirmInput.value = user.email;
+        }
+      }
+      if (nameInput && !nameInput.value) {
+        const metaName = (user.user_metadata && (user.user_metadata.username || user.user_metadata.display_name)) || "";
+        if (metaName) nameInput.value = metaName;
+      }
+    }
+    updateMsgCount();
+    overlay.hidden = false;
+    window.setTimeout(() => {
+      if (emailInput && !emailInput.value) {
+        emailInput.focus();
+      } else if (subjectInput) {
+        subjectInput.focus();
+      }
+    }, 30);
+  }
+
+  function closeSupportModal() {
+    overlay.hidden = true;
+  }
+
+  openBtn.addEventListener("click", openSupportModal);
+  if (closeBtn) closeBtn.addEventListener("click", closeSupportModal);
+  if (cancelBtn) cancelBtn.addEventListener("click", closeSupportModal);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeSupportModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overlay.hidden) closeSupportModal();
+  });
+
+  if (emailInput) emailInput.addEventListener("input", updateEmailHint);
+  if (emailConfirmInput) emailConfirmInput.addEventListener("input", updateEmailHint);
+  if (messageInput) messageInput.addEventListener("input", updateMsgCount);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearSupportStatus();
+    updateEmailHint();
+
+    const name = nameInput ? String(nameInput.value || "").trim() : "";
+    const topic = topicSelect ? String(topicSelect.value || "General Support") : "General Support";
+    const email = emailInput ? String(emailInput.value || "").trim().toLowerCase() : "";
+    const confirmEmail = emailConfirmInput ? String(emailConfirmInput.value || "").trim().toLowerCase() : "";
+    const subject = subjectInput ? String(subjectInput.value || "").trim() : "";
+    const message = messageInput ? String(messageInput.value || "").trim() : "";
+    const website = honeypotInput ? String(honeypotInput.value || "").trim() : "";
+
+    const emailRe = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+    if (!emailRe.test(email)) {
+      showSupportStatus("Please enter a valid email address so we can contact you.", true);
+      if (emailInput) emailInput.focus();
+      return;
+    }
+    const domain = email.split("@")[1] || "";
+    if (EMAIL_TYPOS[domain]) {
+      showSupportStatus(`Did you mean @${EMAIL_TYPOS[domain]}? Please fix the typo before sending.`, true);
+      if (emailInput) emailInput.focus();
+      return;
+    }
+    if (email !== confirmEmail) {
+      showSupportStatus("Email and Confirm Email must match exactly.", true);
+      if (emailConfirmInput) emailConfirmInput.focus();
+      return;
+    }
+    if (subject.length < 3) {
+      showSupportStatus("Please enter a short subject (at least 3 characters).", true);
+      if (subjectInput) subjectInput.focus();
+      return;
+    }
+    if (message.length < 10) {
+      showSupportStatus("Please write at least 10 characters in your message.", true);
+      if (messageInput) messageInput.focus();
+      return;
+    }
+
+    if (!CloudLB || typeof CloudLB.submitSupportRequest !== "function") {
+      showSupportStatus("Support service is unavailable right now.", true);
+      return;
+    }
+
+    const prevText = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Verifying Email & Sending...";
+    }
+
+    const res = await CloudLB.submitSupportRequest({
+      name,
+      topic,
+      email,
+      confirmEmail,
+      subject,
+      message,
+      website,
+      pageUrl: window.location ? window.location.href : "",
+    });
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevText || "Send & Email Me a Copy";
+    }
+
+    if (!res || !res.ok) {
+      showSupportStatus((res && res.error) || "Could not send your message. Please verify your email and try again.", true);
+      return;
+    }
+
+    playSound("playSuccess");
+    if (subjectInput) subjectInput.value = "";
+    if (messageInput) messageInput.value = "";
+    updateMsgCount();
+    showSupportStatus(
+      res.message || `Sent (${res.ticketId || "OK"})! A copy was emailed to ${email}.`,
+      false
+    );
+  });
+})();
+
 function startWithFacebookInstantFallback() {
   const fb = window.FBInstant;
   if (!fb || typeof fb.initializeAsync !== "function") {

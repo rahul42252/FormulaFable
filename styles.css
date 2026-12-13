@@ -3530,6 +3530,116 @@ body.ff-app-shell > .screen,
   gap: 5px;
 }
 
+.site-footer__btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--excel-green-dark);
+  cursor: pointer;
+}
+
+.site-footer__btn:hover {
+  text-decoration: underline;
+}
+
+#support-overlay {
+  z-index: 1200;
+}
+
+.support-modal-card {
+  max-width: 580px;
+  width: min(580px, 94vw);
+  text-align: left;
+}
+
+.support-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.support-modal-head .btn {
+  flex: 0 0 auto;
+}
+
+.support-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.support-form .card-name-field {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+}
+
+.support-form .practice-input,
+.support-form .practice-select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.support-form .practice-select {
+  padding: 0 10px;
+}
+
+.support-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .support-row-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.support-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.support-form .support-textarea,
+.support-textarea {
+  height: auto;
+  min-height: 104px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.support-char-count {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.support-field-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
 .site-footer__sep {
   color: var(--border-strong);
   user-select: none;
