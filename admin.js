@@ -2012,6 +2012,80 @@
       }
     });
   }
+
+  // Email Broadcast to all confirmed users
+  const cmEmailForm = document.getElementById("cm-email-broadcast-form");
+  const cmEmailSubject = document.getElementById("cm-email-subject");
+  const cmEmailBody = document.getElementById("cm-email-body");
+  const cmEmailCtaLabel = document.getElementById("cm-email-cta-label");
+  const cmEmailCtaUrl = document.getElementById("cm-email-cta-url");
+  const cmEmailPresetBtn = document.getElementById("cm-email-shop-preset-btn");
+  const cmEmailSendBtn = document.getElementById("cm-email-send-btn");
+
+  function applyShopEmailPreset() {
+    if (cmEmailSubject) cmEmailSubject.value = "Formula Fable Excel Templates Shop is LIVE (+ 2 Free Workbooks Inside!)";
+    if (cmEmailBody) {
+      cmEmailBody.value = [
+        "Hi Excel Explorer,",
+        "",
+        "Great news—our brand-new Formula Fable Excel Templates Shop is now LIVE inside the game!",
+        "",
+        "Here is everything waiting for you:",
+        "- 2 FREE Forever Excel Workbooks ($0 instant download): Monthly Budget Planner & Debt Payoff Planner",
+        "- 16 Individual Pro Excel Templates ($4.99-$6.99): Gantt Project Tracker, OKR/KPI Scorecard, 1-on-1 Coaching, Leave Calendar, Break-Even Model, Attendance & Payroll, Sales KPI Dashboard, Inventory Reorder, Invoice Generator, Freelancer Tax Estimator, Recipe Costing, Rental Property ROI, Net Worth Dashboard, Savings Accelerator, Event Budget, plus Student GPA Planner",
+        "- 3 Role-Based Power Packs ($12.99-$17.99, save up to 50%)",
+        "- The Ultimate Formula Fable Vault (All 18 Workbooks for $29.99 — save 66%)",
+        "",
+        "Every workbook includes real automated Excel formulas, a How-to-Use guide, and a built-in Practice tab so you can level up your skills right away.",
+      ].join("\n");
+    }
+    if (cmEmailCtaLabel) cmEmailCtaLabel.value = "Open Excel Templates Shop";
+    if (cmEmailCtaUrl) cmEmailCtaUrl.value = "https://rahul42252.github.io/FormulaFable/";
+  }
+
+  if (cmEmailBody && !cmEmailBody.value.trim()) applyShopEmailPreset();
+  if (cmEmailPresetBtn) cmEmailPresetBtn.addEventListener("click", applyShopEmailPreset);
+
+  if (cmEmailForm) {
+    cmEmailForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!adminSession || !adminSession.accessToken) {
+        setStatus(cmStatus, "Please sign in with a Supabase admin account to trigger broadcast emails.", true);
+        return;
+      }
+      const subject = String(cmEmailSubject ? cmEmailSubject.value : "").trim();
+      const bodyText = String(cmEmailBody ? cmEmailBody.value : "").trim();
+      const ctaLabel = String(cmEmailCtaLabel ? cmEmailCtaLabel.value : "").trim();
+      const ctaUrl = String(cmEmailCtaUrl ? cmEmailCtaUrl.value : "").trim();
+      if (!subject || !bodyText) return;
+      try {
+        if (cmEmailSendBtn) cmEmailSendBtn.disabled = true;
+        setStatus(cmStatus, "Sending emails to all confirmed players...", false);
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-broadcast-email`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${adminSession.accessToken}`,
+          },
+          body: JSON.stringify({ subject, body: bodyText, ctaLabel, ctaUrl }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || data.ok === false) {
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+        setStatus(
+          cmStatus,
+          `Email broadcast finished: sent ${data.sentCount ?? 0} of ${data.totalConfirmed ?? 0} confirmed accounts (${data.failedCount ?? 0} failed).`,
+          Boolean(data.failedCount)
+        );
+      } catch (err) {
+        setStatus(cmStatus, (err && err.message) || "Failed sending email broadcast.", true);
+      } finally {
+        if (cmEmailSendBtn) cmEmailSendBtn.disabled = false;
+      }
+    });
+  }
   cmSyncNotifAudience();
   cmSyncNotifActionFields();
 

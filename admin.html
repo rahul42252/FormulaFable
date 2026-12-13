@@ -1084,6 +1084,34 @@
             </form>
 
             <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+              <h4 style="margin:0 0 8px;font-size:0.85rem;">📧 Email Broadcast (All Confirmed Email Players)</h4>
+              <form id="cm-email-broadcast-form">
+                <div class="admin-field">
+                  <label for="cm-email-subject">Email Subject</label>
+                  <input id="cm-email-subject" class="practice-input" type="text" maxlength="140" required value="Formula Fable Excel Templates Shop is LIVE (+ 2 Free Workbooks Inside!)" />
+                </div>
+                <div class="admin-field">
+                  <label for="cm-email-body">Email Message</label>
+                  <textarea id="cm-email-body" class="practice-input" rows="5" maxlength="6000" required></textarea>
+                </div>
+                <div class="admin-form-grid">
+                  <div class="admin-field">
+                    <label for="cm-email-cta-label">Button Text</label>
+                    <input id="cm-email-cta-label" class="practice-input" type="text" maxlength="60" value="Open Formula Fable Shop" />
+                  </div>
+                  <div class="admin-field">
+                    <label for="cm-email-cta-url">Button URL</label>
+                    <input id="cm-email-cta-url" class="practice-input" type="url" maxlength="300" value="https://rahul42252.github.io/FormulaFable/" />
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                  <button id="cm-email-shop-preset-btn" class="btn btn--ghost btn--sm" type="button">🛍️ Load Shop Launch Template</button>
+                  <button id="cm-email-send-btn" class="btn btn--primary btn--sm" type="submit">Send Email to Confirmed Users</button>
+                </div>
+              </form>
+            </div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);">
               <h4 style="margin:0 0 8px;font-size:0.85rem;">Allowed HTTPS Domains &amp; Broadcast Limit</h4>
               <div class="admin-form-grid">
                 <div class="admin-field">
@@ -1339,6 +1367,6 @@
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./templates-catalog.js?v=1"></script>
-  <script src="./admin.js?v=6"></script>
+  <script src="./admin.js?v=7"></script>
 </body>
 </html>
