@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=40" />
+  <link rel="stylesheet" href="./styles.css?v=41" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -32,6 +32,9 @@
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
     <div class="start-top-right">
+      <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
+        🛡️ Admin
+      </button>
       <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
         <span>👥 Friends</span>
         <span class="friends-badge js-friends-badge" hidden>0</span>
@@ -245,6 +248,9 @@
         >
           🔊
         </button>
+        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
+          🛡️ Admin
+        </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
           <span class="friends-badge js-friends-badge" hidden>0</span>
@@ -417,6 +423,9 @@
           aria-pressed="false"
         >
           🔊
+        </button>
+        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
+          🛡️ Admin
         </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
@@ -681,6 +690,9 @@
         <span class="topbar__world">Leaderboard</span>
       </div>
       <div class="topbar__hud">
+        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
+          🛡️ Admin
+        </button>
         <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
           <span>👥 Friends</span>
           <span class="friends-badge js-friends-badge" hidden>0</span>
@@ -1116,6 +1128,7 @@
       <div class="celebration-actions celebration-actions--row">
         <button id="profile-save-name-btn" type="button" class="btn btn--primary">Save Profile</button>
         <button id="profile-preview-public-btn" type="button" class="btn btn--secondary">👁️ Public Preview</button>
+        <button id="profile-account-btn" type="button" class="btn btn--ghost">⚙️ Account</button>
         <button id="profile-change-pw-btn" type="button" class="btn btn--ghost">🔒 Change Password</button>
         <button id="profile-certificate-btn" type="button" class="btn btn--secondary" hidden>🎓 View Certificate</button>
         <button id="profile-close-btn" type="button" class="btn btn--ghost">Close</button>
@@ -1407,13 +1420,24 @@
     </div>
   </div>
 
-  <!-- Live Chat Floating Button & Drawer -->
+  <!-- Live Chat Floating Button (Signed-In Only) & Guest Sign-In Button -->
+  <button
+    id="chat-signin-fab"
+    class="chat-fab chat-fab--guest"
+    type="button"
+    aria-label="Sign in to chat"
+  >
+    <span aria-hidden="true">💬</span>
+    <span>Sign in to chat</span>
+  </button>
+
   <button
     id="chat-fab"
     class="chat-fab"
     type="button"
     aria-expanded="false"
     aria-controls="chat-drawer"
+    hidden
   >
     <span aria-hidden="true">💬</span>
     <span>Live Chat</span>
@@ -1432,6 +1456,8 @@
       <button id="chat-close-btn" class="btn btn--ghost btn--icon" type="button" aria-label="Close Chat">✕</button>
     </header>
 
+    <div id="chat-mod-notice" class="chat-mod-notice">Messages may be reviewed by moderators.</div>
+
     <div class="chat-drawer__tabs" role="tablist" aria-label="Chat Channel">
       <button id="chat-tab-global" type="button" class="btn btn--primary btn--sm" data-chat-scope="global">Global Lobby</button>
       <button id="chat-tab-room" type="button" class="btn btn--ghost btn--sm" data-chat-scope="room" hidden>Room Chat</button>
@@ -1439,13 +1465,16 @@
 
     <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
 
+    <div id="chat-send-error" class="chat-send-error" role="status" hidden></div>
+    <div id="chat-restricted-banner" class="chat-restricted-banner" role="status" hidden></div>
+
     <form id="chat-form" class="chat-form">
       <input
         id="chat-input"
         class="practice-input"
         type="text"
-        maxlength="240"
-        placeholder="Say hi to online players..."
+        maxlength="300"
+        placeholder="Say hi to online players (max 300 chars)..."
         aria-label="Chat message"
       />
       <button id="chat-send-btn" type="submit" class="btn btn--primary">Send</button>
@@ -1597,6 +1626,241 @@
     </div>
   </div>
 
+  <!-- Real-time Moderator Warning Notice Modal -->
+  <div id="warning-notice-overlay" class="celebration-overlay mod-alert-overlay" role="dialog" aria-modal="true" aria-labelledby="warning-notice-title" hidden>
+    <div class="celebration-card">
+      <div class="celebration-card__emoji" aria-hidden="true">⚠️</div>
+      <h2 id="warning-notice-title" class="celebration-card__title">Moderator Warning</h2>
+      <p id="warning-notice-text" class="celebration-card__text"></p>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="warning-notice-ack-btn" class="btn btn--primary" type="button">I Understand</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Restriction (Suspended / Banned) Modal -->
+  <div id="account-restriction-overlay" class="celebration-overlay mod-alert-overlay" role="dialog" aria-modal="true" aria-labelledby="restriction-title" hidden>
+    <div class="celebration-card">
+      <div id="restriction-emoji" class="celebration-card__emoji" aria-hidden="true">🚫</div>
+      <h2 id="restriction-title" class="celebration-card__title">Account Restricted</h2>
+      <p id="restriction-message" class="celebration-card__text"></p>
+      <div class="restriction-details-box">
+        <div><strong>Reason:</strong> <span id="restriction-reason"></span></div>
+        <div><strong>Duration / Ends:</strong> <span id="restriction-until"></span></div>
+      </div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="restriction-close-btn" class="btn btn--primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deactivated Account Reactivation Modal -->
+  <div id="reactivate-overlay" class="celebration-overlay mod-alert-overlay" role="dialog" aria-modal="true" aria-labelledby="reactivate-title" hidden>
+    <div class="celebration-card">
+      <div class="celebration-card__emoji" aria-hidden="true">💤</div>
+      <h2 id="reactivate-title" class="celebration-card__title">Account Deactivated</h2>
+      <p class="celebration-card__text">
+        Your Formula Fable account is deactivated. Your profile is hidden and chat &amp; friend features are paused, while your progress and scores are kept safe.
+      </p>
+      <div id="reactivate-status" class="friends-status" hidden></div>
+      <div class="celebration-actions celebration-actions--row">
+        <button id="reactivate-confirm-btn" class="btn btn--primary" type="button">Reactivate My Account</button>
+        <button id="reactivate-logout-btn" class="btn btn--ghost" type="button">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Account Management (Deactivate / Delete Permanently) Modal -->
+  <div id="account-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" hidden>
+    <div class="celebration-card account-modal-card">
+      <div class="friends-modal-head">
+        <div>
+          <h2 id="account-modal-title" class="celebration-title" style="margin:0;">⚙️ Account Settings</h2>
+          <p id="account-modal-sub" class="celebration-subtitle" style="margin:4px 0 0;"></p>
+        </div>
+        <button id="account-close-btn" class="btn btn--ghost btn--sm" type="button">✕ Close</button>
+      </div>
+
+      <div id="account-global-status" class="friends-status" hidden></div>
+
+      <!-- Deactivate Account Card -->
+      <section class="account-section-card" aria-label="Deactivate Account">
+        <h3 class="account-section-title">Deactivate Account</h3>
+        <p class="account-section-desc">
+          Temporarily pause your account. Your profile will be hidden from friend search, your chat messages will be hidden from other players, and chat/invites will be paused. Your saved levels and scores stay intact—come back anytime by signing in and pressing <strong>Reactivate</strong>.
+        </p>
+        <div id="deactivate-confirm-box" class="account-confirm-box" hidden>
+          <p class="account-confirm-text">
+            Are you sure you want to deactivate now? You will be signed out right away and can reactivate anytime on your next login.
+          </p>
+          <div class="celebration-actions celebration-actions--row">
+            <button id="deactivate-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+            <button id="deactivate-confirm-btn" class="btn btn--secondary btn--sm" type="button">Yes, Deactivate Account</button>
+          </div>
+        </div>
+        <button id="deactivate-open-btn" class="btn btn--ghost" type="button">Deactivate Account</button>
+      </section>
+
+      <!-- Delete Account Permanently Card -->
+      <section class="account-section-card account-section-card--danger" aria-label="Delete Account Permanently">
+        <h3 class="account-section-title account-section-title--danger">Delete Account Permanently</h3>
+        <p class="account-section-desc">
+          <strong>Warning: This cannot be undone.</strong> All campaign progress, scores, leaderboard entries, friendships, friend requests, and duel invites will be permanently deleted, your chat messages will be anonymized as <code>[deleted user]</code>, and your login will be removed. (Banned or suspended accounts must wait until their restriction ends.)
+        </p>
+        <form id="delete-account-form" class="auth-form">
+          <label class="card-name-field">
+            <span class="practice-label">Type <strong>DELETE</strong> to confirm</span>
+            <input id="delete-confirm-input" class="practice-input" type="text" autocomplete="off" placeholder="DELETE" required />
+          </label>
+          <label class="card-name-field">
+            <span class="practice-label">Re-enter Password</span>
+            <input id="delete-password-input" class="practice-input" type="password" autocomplete="current-password" placeholder="Your password" required />
+          </label>
+          <div id="delete-account-status" class="friends-status" hidden></div>
+          <button id="delete-account-submit-btn" class="btn btn--danger" type="submit">Delete Account Permanently</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- Admin Moderation Panel Modal (Visible & Accessible for Admins Only) -->
+  <div id="admin-panel-overlay" class="celebration-overlay admin-mod-overlay" role="dialog" aria-modal="true" aria-labelledby="admin-mod-title" hidden>
+    <div class="celebration-card celebration-card--wide admin-mod-card">
+      <div class="friends-modal-head">
+        <div>
+          <h2 id="admin-mod-title" class="celebration-title" style="margin:0;">🛡️ Moderation Panel</h2>
+          <p class="celebration-subtitle" style="margin:4px 0 0;">Live chat monitor, player moderation, and read-only audit log.</p>
+        </div>
+        <button id="admin-mod-close-btn" class="btn btn--ghost btn--sm" type="button">✕ Close</button>
+      </div>
+
+      <div class="leaderboard-tabs admin-mod-tabs" role="tablist">
+        <button id="mod-tab-monitor-btn" class="btn btn--primary btn--sm" type="button" role="tab" aria-selected="true">💬 Chat Monitor &amp; Users</button>
+        <button id="mod-tab-audit-btn" class="btn btn--ghost btn--sm" type="button" role="tab" aria-selected="false">📜 Audit Log</button>
+      </div>
+
+      <div id="mod-global-status" class="friends-status" hidden></div>
+
+      <!-- Tab 1: Chat Monitor & Selected User View -->
+      <div id="mod-monitor-view" class="mod-view">
+        <form id="mod-search-form" class="mod-filter-bar">
+          <input id="mod-search-user-input" class="practice-input" type="text" maxlength="28" placeholder="Search username prefix..." aria-label="Search username prefix" />
+          <input id="mod-search-keyword-input" class="practice-input" type="text" maxlength="80" placeholder="Keyword filter..." aria-label="Keyword filter" />
+          <input id="mod-search-from-input" class="practice-input" type="date" aria-label="From date" title="From date" />
+          <input id="mod-search-to-input" class="practice-input" type="date" aria-label="To date" title="To date" />
+          <label class="mod-checkbox-inline">
+            <input id="mod-include-deleted-checkbox" type="checkbox" checked />
+            <span>Deleted</span>
+          </label>
+          <button id="mod-search-submit-btn" class="btn btn--primary btn--sm" type="submit">Search</button>
+          <button id="mod-search-reset-btn" class="btn btn--ghost btn--sm" type="button">Reset</button>
+        </form>
+
+        <div id="mod-matched-users-bar" class="mod-matched-users-bar" hidden></div>
+
+        <div class="mod-split-grid">
+          <!-- Left: Live Chat Feed / Search History -->
+          <section class="mod-pane" aria-label="Chat Monitor Feed">
+            <div class="mod-pane__head">
+              <strong id="mod-feed-title">Recent Chat Messages</strong>
+              <span id="mod-feed-count" class="pp-section-sub">0 messages</span>
+            </div>
+            <div id="mod-feed-list" class="mod-feed-list"></div>
+          </section>
+
+          <!-- Right: User View + Actions -->
+          <section class="mod-pane" aria-label="User Moderation View">
+            <div class="mod-pane__head">
+              <strong>Selected User View</strong>
+            </div>
+            <div id="mod-user-empty" class="friends-empty">Click any username or search a username prefix to inspect status, message history, and moderation history.</div>
+            <div id="mod-user-detail" hidden>
+              <div class="mod-user-header">
+                <div>
+                  <strong id="mod-user-name" class="mod-user-name"></strong>
+                  <div class="mod-user-badges">
+                    <span id="mod-user-role-badge" class="friends-row__tag"></span>
+                    <span id="mod-user-status-badge" class="mod-status-pill"></span>
+                    <span id="mod-user-mute-badge" class="mod-status-pill mod-status-pill--warn" hidden></span>
+                  </div>
+                </div>
+              </div>
+              <div id="mod-user-meta" class="mod-user-meta"></div>
+              <div id="mod-user-self-guard" class="auth-note" hidden></div>
+
+              <div id="mod-user-actions-bar" class="mod-actions-bar">
+                <button class="btn btn--secondary btn--sm js-mod-action-trigger" data-mod-action="warn" type="button">⚠️ Warn</button>
+                <button class="btn btn--secondary btn--sm js-mod-action-trigger" data-mod-action="mute" type="button">🔇 Mute</button>
+                <button class="btn btn--secondary btn--sm js-mod-action-trigger" data-mod-action="suspend" type="button">⏸️ Suspend</button>
+                <button class="btn btn--danger btn--sm js-mod-action-trigger" data-mod-action="ban" type="button">🚫 Ban</button>
+                <button id="mod-btn-unmute" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unmute" type="button" hidden>🔊 Unmute</button>
+                <button id="mod-btn-unsuspend" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unsuspend" type="button" hidden>▶️ Unsuspend</button>
+                <button id="mod-btn-unban" class="btn btn--ghost btn--sm js-mod-action-trigger" data-mod-action="unban" type="button" hidden>✅ Unban</button>
+              </div>
+
+              <!-- Confirmation Step for Moderation Action -->
+              <div id="mod-action-confirm-box" class="account-confirm-box" hidden>
+                <div id="mod-confirm-heading" class="mod-confirm-heading"></div>
+                <div id="mod-duration-wrap" class="mod-duration-wrap" hidden>
+                  <label class="card-name-field" style="margin:0;">
+                    <span class="practice-label">Duration</span>
+                    <select id="mod-duration-preset" class="practice-select">
+                      <option value="60">1 hour</option>
+                      <option value="1440">24 hours</option>
+                      <option value="10080">7 days</option>
+                      <option value="custom">Custom (minutes)</option>
+                    </select>
+                  </label>
+                  <label id="mod-custom-mins-wrap" class="card-name-field" style="margin:6px 0 0;" hidden>
+                    <span class="practice-label">Custom minutes</span>
+                    <input id="mod-custom-mins-input" class="practice-input" type="number" min="1" max="5256000" value="30" />
+                  </label>
+                </div>
+                <label class="card-name-field" style="margin:8px 0;">
+                  <span class="practice-label">Reason (required)</span>
+                  <input id="mod-reason-input" class="practice-input" type="text" maxlength="500" placeholder="Explain moderation reason..." />
+                </label>
+                <div class="celebration-actions celebration-actions--row">
+                  <button id="mod-confirm-cancel-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+                  <button id="mod-confirm-submit-btn" class="btn btn--primary btn--sm" type="button">Confirm Action</button>
+                </div>
+              </div>
+
+              <div class="mod-sub-section">
+                <div class="friends-section-title">User Message History</div>
+                <div id="mod-user-messages" class="mod-user-history-list"></div>
+              </div>
+              <div class="mod-sub-section">
+                <div class="friends-section-title">Past Moderation Actions</div>
+                <div id="mod-user-actions-history" class="mod-user-history-list"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 2: Read-Only Audit Log -->
+      <div id="mod-audit-view" class="mod-view" hidden>
+        <div class="mod-filter-bar">
+          <select id="mod-audit-action-filter" class="practice-select" aria-label="Filter by action">
+            <option value="">All Actions</option>
+            <option value="warn">Warn</option>
+            <option value="mute">Mute</option>
+            <option value="unmute">Unmute</option>
+            <option value="suspend">Suspend</option>
+            <option value="unsuspend">Unsuspend</option>
+            <option value="ban">Ban</option>
+            <option value="unban">Unban</option>
+            <option value="delete_message">Delete Message</option>
+          </select>
+          <input id="mod-audit-target-filter" class="practice-input" type="text" maxlength="28" placeholder="Filter target username..." aria-label="Filter target username" />
+          <button id="mod-audit-refresh-btn" class="btn btn--primary btn--sm" type="button">Refresh Log</button>
+        </div>
+        <div id="mod-audit-list" class="mod-audit-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Persistent Feedback / Report a Bug Button -->
   <a
     id="feedback-fab"
@@ -1616,8 +1880,8 @@
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=10"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=19"></script>
-  <script src="./realtime.js?v=5"></script>
-  <script src="./app.js?v=57"></script>
+  <script src="./supabase-leaderboard.js?v=21"></script>
+  <script src="./realtime.js?v=7"></script>
+  <script src="./app.js?v=59"></script>
 </body>
 </html>

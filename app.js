@@ -138,7 +138,12 @@ function applyRemoteConfig(raw) {
   setHidden("map-multiplayer-btn", f.multiplayerDuel === false);
   setHidden("home-online-btn", f.multiplayerDuel === false);
   setHidden("map-leaderboard-btn", f.leaderboard === false);
-  setHidden("chat-fab", f.globalChat === false);
+  if (typeof window.__syncChatAuthVisibility === "function") {
+    window.__syncChatAuthVisibility();
+  } else {
+    setHidden("chat-fab", true);
+    setHidden("chat-signin-fab", f.globalChat === false);
+  }
   if (f.globalChat === false) {
     const cd = document.getElementById("chat-drawer");
     if (cd) cd.hidden = true;
@@ -5247,9 +5252,105 @@ function initPlayerAuthUI() {
   let authMode = "login";
   let recoveryAccessToken = null;
   let recoveryRefreshToken = null;
+  let currentAccountState = null;
+
+  const warningOverlay = document.getElementById("warning-notice-overlay");
+  const warningTextEl = document.getElementById("warning-notice-text");
+  const warningAckBtn = document.getElementById("warning-notice-ack-btn");
+
+  const restrictionOverlay = document.getElementById("account-restriction-overlay");
+  const restrictionTitleEl = document.getElementById("restriction-title");
+  const restrictionMsgEl = document.getElementById("restriction-message");
+  const restrictionReasonEl = document.getElementById("restriction-reason");
+  const restrictionUntilEl = document.getElementById("restriction-until");
+  const restrictionCloseBtn = document.getElementById("restriction-close-btn");
+
+  const reactivateOverlay = document.getElementById("reactivate-overlay");
+  const reactivateStatusEl = document.getElementById("reactivate-status");
+  const reactivateConfirmBtn = document.getElementById("reactivate-confirm-btn");
+  const reactivateLogoutBtn = document.getElementById("reactivate-logout-btn");
+
+  function formatAccountDateTime(iso) {
+    if (!iso) return "Permanent";
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString([], {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return String(iso);
+    }
+  }
+
+  function isAccountActiveState(st) {
+    if (!st) return false;
+    if (st.account_status === "active") return true;
+    if (st.account_status === "suspended" && st.status_until) {
+      const untilMs = Date.parse(st.status_until);
+      if (Number.isFinite(untilMs) && untilMs <= Date.now()) return true;
+    }
+    return false;
+  }
+
+  function showWarningPopup(reason) {
+    if (!warningOverlay || !warningTextEl) return;
+    warningTextEl.textContent = `A moderator has warned you: ${String(reason || "").trim() || "Please follow community guidelines."}`;
+    warningOverlay.hidden = false;
+  }
+
+  function showRestrictionPopup(kind, reason, untilIso) {
+    if (!restrictionOverlay) return;
+    const isBan = kind === "banned";
+    if (restrictionTitleEl) {
+      restrictionTitleEl.textContent = isBan ? "🚫 Account Banned" : "⏸️ Account Suspended";
+    }
+    if (restrictionMsgEl) {
+      restrictionMsgEl.textContent = isBan
+        ? "Your account has been permanently banned and signed out."
+        : "Your account is temporarily suspended and has been signed out.";
+    }
+    if (restrictionReasonEl) {
+      restrictionReasonEl.textContent = reason || "Violated community guidelines.";
+    }
+    if (restrictionUntilEl) {
+      restrictionUntilEl.textContent = isBan ? "Permanent" : formatAccountDateTime(untilIso);
+    }
+    restrictionOverlay.hidden = false;
+  }
+
+  if (warningAckBtn) {
+    warningAckBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      warningAckBtn.disabled = true;
+      if (CloudLB && CloudLB.acknowledgeMyWarning) {
+        await CloudLB.acknowledgeMyWarning();
+      }
+      if (currentAccountState) {
+        currentAccountState.pending_warning_reason = null;
+      }
+      warningAckBtn.disabled = false;
+      if (warningOverlay) warningOverlay.hidden = true;
+    });
+  }
+
+  if (restrictionCloseBtn) {
+    restrictionCloseBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (restrictionOverlay) restrictionOverlay.hidden = true;
+    });
+  }
+
+  window.__getAccountState = () => currentAccountState;
 
   function syncAuthHeader() {
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    const active = Boolean(user && (!currentAccountState || isAccountActiveState(currentAccountState)));
+    const isAdmin = Boolean(user && currentAccountState && currentAccountState.role === "admin" && isAccountActiveState(currentAccountState));
     const displayName =
       (user && user.user_metadata && user.user_metadata.full_name) ||
       (user && user.email) ||
@@ -5264,11 +5365,14 @@ function initPlayerAuthUI() {
     authUserNames.forEach((el) => {
       el.textContent = user ? `👤 ${displayName}` : "";
     });
+    document.querySelectorAll(".js-admin-open-btn").forEach((btn) => {
+      btn.hidden = !isAdmin;
+    });
     document.querySelectorAll(".js-friends-open-btn").forEach((btn) => {
       const friendsEnabled = !remoteConfig.features || remoteConfig.features.friends !== false;
-      btn.hidden = !user || !friendsEnabled;
+      btn.hidden = !user || !active || !friendsEnabled;
     });
-    if (!user) {
+    if (!user || !active) {
       document.querySelectorAll(".js-friends-badge").forEach((el) => {
         el.hidden = true;
         el.textContent = "0";
@@ -5277,8 +5381,11 @@ function initPlayerAuthUI() {
     if (playerNameWrap) {
       playerNameWrap.hidden = !user;
     }
-    if (user) {
+    if (user && active) {
       hideGuestSavePrompts();
+    }
+    if (typeof window.__syncChatAuthVisibility === "function") {
+      window.__syncChatAuthVisibility();
     }
   }
 
@@ -5754,6 +5861,7 @@ function initPlayerAuthUI() {
   });
 
   function resetToGuestState() {
+    currentAccountState = null;
     const fresh = createEmptyState();
     gameState.levelScores = fresh.levelScores;
     gameState.noAssistLevels = fresh.noAssistLevels;
@@ -5780,8 +5888,20 @@ function initPlayerAuthUI() {
       window.localStorage.removeItem("formula_quest_profile_v1");
       window.localStorage.removeItem("formula_quest_leaderboard_v1");
       window.localStorage.removeItem("formula_quest_weekend_v1");
+      window.localStorage.removeItem("formula_fable_chat_today_v1");
     } catch {
       // Ignore storage errors
+    }
+    if (warningOverlay) warningOverlay.hidden = true;
+    if (reactivateOverlay) reactivateOverlay.hidden = true;
+    const profEl = document.getElementById("profile-overlay");
+    if (profEl) profEl.hidden = true;
+    const accEl = document.getElementById("account-overlay");
+    if (accEl) accEl.hidden = true;
+    const adminEl = document.getElementById("admin-panel-overlay");
+    if (adminEl) adminEl.hidden = true;
+    if (typeof window.__clearChatLogs === "function") {
+      window.__clearChatLogs();
     }
     syncAuthHeader();
     syncRealtimePresence();
@@ -5792,6 +5912,88 @@ function initPlayerAuthUI() {
     renderWorldMap();
     loadLevel(0, 0, false, false);
     if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+  }
+  window.__resetToGuestState = resetToGuestState;
+
+  async function syncAccountStatusGate() {
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (!user || !CloudLB || !CloudLB.fetchMyAccountState) {
+      currentAccountState = null;
+      syncAuthHeader();
+      return { allowed: false, status: "guest" };
+    }
+    const st = await CloudLB.fetchMyAccountState();
+    if (!st || !st.ok) {
+      syncAuthHeader();
+      return { allowed: true, status: "active" };
+    }
+    currentAccountState = st;
+
+    if (st.account_status === "banned") {
+      if (CloudLB.signOut) await CloudLB.signOut();
+      resetToGuestState();
+      showRestrictionPopup("banned", st.status_reason, null);
+      return { allowed: false, status: "banned" };
+    }
+
+    if (st.account_status === "suspended") {
+      const untilMs = st.status_until ? Date.parse(st.status_until) : NaN;
+      if (!st.status_until || (Number.isFinite(untilMs) && untilMs > Date.now())) {
+        if (CloudLB.signOut) await CloudLB.signOut();
+        resetToGuestState();
+        showRestrictionPopup("suspended", st.status_reason, st.status_until);
+        return { allowed: false, status: "suspended" };
+      }
+    }
+
+    if (st.account_status === "deactivated") {
+      syncAuthHeader();
+      if (reactivateStatusEl) reactivateStatusEl.hidden = true;
+      if (reactivateOverlay) reactivateOverlay.hidden = false;
+      return { allowed: false, status: "deactivated" };
+    }
+
+    if (reactivateOverlay) reactivateOverlay.hidden = true;
+    syncAuthHeader();
+    if (typeof window.__loadAuthedChatOnStateReady === "function") {
+      window.__loadAuthedChatOnStateReady();
+    }
+    if (st.pending_warning_reason) {
+      showWarningPopup(st.pending_warning_reason);
+    }
+    return { allowed: true, status: "active", state: st };
+  }
+  window.__syncAccountStatusGate = syncAccountStatusGate;
+
+  if (reactivateConfirmBtn) {
+    reactivateConfirmBtn.addEventListener("click", async () => {
+      if (!CloudLB || !CloudLB.reactivateOwnAccount) return;
+      playSound("playClick");
+      reactivateConfirmBtn.disabled = true;
+      const res = await CloudLB.reactivateOwnAccount();
+      reactivateConfirmBtn.disabled = false;
+      if (!res || !res.ok) {
+        if (reactivateStatusEl) {
+          reactivateStatusEl.textContent = (res && res.message) || "Could not reactivate account.";
+          reactivateStatusEl.classList.add("friends-status--error");
+          reactivateStatusEl.hidden = false;
+        }
+        return;
+      }
+      if (reactivateOverlay) reactivateOverlay.hidden = true;
+      const gate = await syncAccountStatusGate();
+      if (gate.allowed) {
+        await applyCloudProgress();
+      }
+    });
+  }
+
+  if (reactivateLogoutBtn) {
+    reactivateLogoutBtn.addEventListener("click", async () => {
+      playSound("playClick");
+      if (CloudLB && CloudLB.signOut) await CloudLB.signOut();
+      resetToGuestState();
+    });
   }
 
   authLogoutBtns.forEach((btn) => {
@@ -5847,7 +6049,10 @@ function initPlayerAuthUI() {
       }
 
       if (authOverlay) authOverlay.hidden = true;
-      await applyCloudProgress();
+      const gate = await syncAccountStatusGate();
+      if (gate.allowed) {
+        await applyCloudProgress();
+      }
     });
   }
 
@@ -5898,12 +6103,18 @@ function initPlayerAuthUI() {
     }
 
     if (callbackRes && callbackRes.user) {
-      await applyCloudProgress();
+      const gate = await syncAccountStatusGate();
+      if (gate.allowed) {
+        await applyCloudProgress();
+      }
       return;
     }
 
     if (CloudLB && CloudLB.getCurrentUser && CloudLB.getCurrentUser()) {
-      await applyCloudProgress();
+      const gate = await syncAccountStatusGate();
+      if (gate.allowed) {
+        await applyCloudProgress();
+      }
     }
   }
 
@@ -6094,6 +6305,7 @@ function initSocialAndMultiplayerUI() {
   const profileSaveNameBtn = document.getElementById("profile-save-name-btn");
   const profilePreviewPublicBtn = document.getElementById("profile-preview-public-btn");
   const profileChangePwBtn = document.getElementById("profile-change-pw-btn");
+  const profileAccountBtn = document.getElementById("profile-account-btn");
   const profileCertificateBtn = document.getElementById("profile-certificate-btn");
   const profileCloseBtn = document.getElementById("profile-close-btn");
   const profileOpenBtns = document.querySelectorAll(".js-profile-open-btn");
@@ -6150,6 +6362,7 @@ function initSocialAndMultiplayerUI() {
   const mpQuitConfirmBtn = document.getElementById("mp-quit-confirm-btn");
   const mpLiveStandings = document.getElementById("mp-live-standings");
 
+  const chatSigninFab = document.getElementById("chat-signin-fab");
   const chatFab = document.getElementById("chat-fab");
   const chatUnreadBadge = document.getElementById("chat-unread-badge");
   const chatDrawer = document.getElementById("chat-drawer");
@@ -6157,66 +6370,159 @@ function initSocialAndMultiplayerUI() {
   const chatTabGlobal = document.getElementById("chat-tab-global");
   const chatTabRoom = document.getElementById("chat-tab-room");
   const chatMessagesEl = document.getElementById("chat-messages");
+  const chatSendErrorEl = document.getElementById("chat-send-error");
+  const chatRestrictedBanner = document.getElementById("chat-restricted-banner");
   const chatForm = document.getElementById("chat-form");
   const chatInput = document.getElementById("chat-input");
+  const chatSendBtn = document.getElementById("chat-send-btn");
 
-  const CHAT_TODAY_STORAGE_KEY = "formula_fable_chat_today_v1";
   const guestTag = `Guest-${Math.floor(1000 + Math.random() * 9000)}`;
   const globalChatLog = [];
   const roomChatLog = [];
   let chatScope = "global";
   let unreadChatCount = 0;
+  let lastChatSendAtMs = 0;
+  let globalChatLoadedForUserId = null;
   let latestRoomPlayers = [];
   let latestLobbyPlayers = [];
 
-  function getStartOfDayMs() {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
+  function escapeChatHtml(raw) {
+    return String(raw || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
+
+  function isAccountActiveForSocial() {
+    if (!isPlayerLoggedIn()) return false;
+    const st = typeof window.__getAccountState === "function" ? window.__getAccountState() : null;
+    if (!st) return true;
+    if (st.account_status === "active") return true;
+    if (st.account_status === "suspended" && st.status_until) {
+      const untilMs = Date.parse(st.status_until);
+      if (Number.isFinite(untilMs) && untilMs <= Date.now()) return true;
+    }
+    return false;
+  }
+
+  function getActiveMuteExpiryIso() {
+    const st = typeof window.__getAccountState === "function" ? window.__getAccountState() : null;
+    if (!st || !st.muted_until) return null;
+    const ms = Date.parse(st.muted_until);
+    return Number.isFinite(ms) && ms > Date.now() ? st.muted_until : null;
+  }
+
+  function formatModTime(iso) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return String(iso);
+    }
+  }
+
+  function setChatSendError(msg) {
+    if (!chatSendErrorEl) return;
+    if (!msg) {
+      chatSendErrorEl.hidden = true;
+      chatSendErrorEl.textContent = "";
+      return;
+    }
+    chatSendErrorEl.textContent = msg;
+    chatSendErrorEl.hidden = false;
+  }
+
+  function syncChatAuthVisibility() {
+    const chatFeatureEnabled = !remoteConfig.features || remoteConfig.features.globalChat !== false;
+    const signedIn = isPlayerLoggedIn();
+    const active = isAccountActiveForSocial();
+    const muteIso = getActiveMuteExpiryIso();
+
+    if (!chatFeatureEnabled) {
+      if (chatFab) chatFab.hidden = true;
+      if (chatSigninFab) chatSigninFab.hidden = true;
+      if (chatDrawer) chatDrawer.hidden = true;
+      return;
+    }
+
+    if (!signedIn || !active) {
+      if (chatFab) chatFab.hidden = true;
+      if (chatDrawer) chatDrawer.hidden = true;
+      if (chatSigninFab) chatSigninFab.hidden = signedIn && !active;
+      return;
+    }
+
+    if (chatSigninFab) chatSigninFab.hidden = true;
+    if (chatFab) chatFab.hidden = false;
+
+    if (muteIso) {
+      if (chatForm) chatForm.hidden = true;
+      if (chatRestrictedBanner) {
+        chatRestrictedBanner.textContent = `You are muted until ${formatModTime(muteIso)}.`;
+        chatRestrictedBanner.hidden = false;
+      }
+    } else {
+      if (chatForm) chatForm.hidden = false;
+      if (chatRestrictedBanner) {
+        chatRestrictedBanner.hidden = true;
+        chatRestrictedBanner.textContent = "";
+      }
+    }
+  }
+  window.__syncChatAuthVisibility = syncChatAuthVisibility;
+
+  function clearChatLogs() {
+    globalChatLog.length = 0;
+    roomChatLog.length = 0;
+    unreadChatCount = 0;
+    globalChatLoadedForUserId = null;
+    setChatSendError("");
+    if (chatUnreadBadge) {
+      chatUnreadBadge.hidden = true;
+      chatUnreadBadge.textContent = "0";
+    }
+    if (chatDrawer) chatDrawer.hidden = true;
+    renderChatMessages();
+    syncChatAuthVisibility();
+  }
+  window.__clearChatLogs = clearChatLogs;
 
   function normalizeChatMsg(msg) {
     if (!msg || typeof msg.text !== "string" || !msg.text.trim()) return null;
-    const ts = Number(msg.ts) || Date.now();
-    const cleanText = msg.text.trim().slice(0, 240);
-    const cleanName = String(msg.name || "Player").trim().slice(0, 28) || "Player";
-    const tab = String(msg.tabId || "");
+    if (msg.isDeleted) return null;
+    const ts = Number(msg.ts) || (msg.created_at ? Date.parse(msg.created_at) : Date.now()) || Date.now();
+    const cleanText = msg.text.trim().slice(0, 300);
+    const cleanName = String(msg.name || msg.username || "Player").trim().slice(0, 28) || "Player";
+    const tab = String(msg.tabId || msg.tab_id || "");
     const id = String(msg.id || `${tab || cleanName}-${ts}-${cleanText.slice(0, 16)}`);
-    return { id, tabId: tab, name: cleanName, text: cleanText, ts };
-  }
-
-  function saveTodayChatCache() {
-    try {
-      const startMs = getStartOfDayMs();
-      const todayMsgs = globalChatLog.filter((m) => m.ts >= startMs).slice(-120);
-      window.localStorage.setItem(CHAT_TODAY_STORAGE_KEY, JSON.stringify(todayMsgs));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function loadTodayChatCache() {
-    try {
-      const raw = window.localStorage.getItem(CHAT_TODAY_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+    return {
+      id,
+      tabId: tab,
+      userId: msg.userId || msg.user_id || null,
+      name: cleanName,
+      text: cleanText,
+      ts,
+    };
   }
 
   function syncChatBadge(incrementUnread = 0) {
     if (!chatUnreadBadge) return;
-    if (chatDrawer && !chatDrawer.hidden) {
+    if (!isAccountActiveForSocial() || (chatDrawer && !chatDrawer.hidden)) {
       unreadChatCount = 0;
       chatUnreadBadge.hidden = true;
       chatUnreadBadge.textContent = "0";
       return;
     }
     unreadChatCount += incrementUnread;
-    const displayCount = unreadChatCount > 0 ? unreadChatCount : globalChatLog.length;
-    if (displayCount > 0) {
-      chatUnreadBadge.textContent = String(Math.min(99, displayCount));
+    if (unreadChatCount > 0) {
+      chatUnreadBadge.textContent = String(Math.min(99, unreadChatCount));
       chatUnreadBadge.hidden = false;
     } else {
       chatUnreadBadge.hidden = true;
@@ -6224,32 +6530,53 @@ function initSocialAndMultiplayerUI() {
   }
 
   function mergeGlobalChatMessages(incomingList, countAsNew = false) {
+    if (!isAccountActiveForSocial()) return 0;
     if (!Array.isArray(incomingList) || incomingList.length === 0) return 0;
-    const startMs = getStartOfDayMs();
-    const seenIds = new Set(globalChatLog.map((m) => m.id));
+    const byId = new Map(globalChatLog.map((m) => [m.id, m]));
     let added = 0;
 
     incomingList.forEach((raw) => {
+      if (raw && (raw.isDeleted || raw.is_deleted)) {
+        if (raw.id && byId.has(raw.id)) {
+          byId.delete(raw.id);
+        }
+        return;
+      }
       const clean = normalizeChatMsg(raw);
-      if (!clean || clean.ts < startMs || seenIds.has(clean.id)) return;
-      seenIds.add(clean.id);
-      globalChatLog.push(clean);
-      added += 1;
+      if (!clean) return;
+      if (!byId.has(clean.id)) added += 1;
+      byId.set(clean.id, clean);
     });
 
-    if (added > 0) {
-      globalChatLog.sort((a, b) => a.ts - b.ts);
-      while (globalChatLog.length > 120) {
-        globalChatLog.shift();
-      }
-      saveTodayChatCache();
-      syncChatBadge(countAsNew ? added : 0);
-      if (chatDrawer && !chatDrawer.hidden && chatScope === "global") {
-        renderChatMessages();
-      }
+    globalChatLog.length = 0;
+    Array.from(byId.values())
+      .sort((a, b) => a.ts - b.ts)
+      .slice(-120)
+      .forEach((m) => globalChatLog.push(m));
+
+    if (added > 0 && countAsNew) {
+      syncChatBadge(added);
+    }
+    if (chatDrawer && !chatDrawer.hidden && chatScope === "global") {
+      renderChatMessages();
     }
     return added;
   }
+
+  async function loadAuthedChatOnStateReady(force = false) {
+    if (!isAccountActiveForSocial() || !CloudLB || !CloudLB.fetchTodayGlobalChat) return;
+    const uid = getSocialUserId();
+    if (!uid) return;
+    if (!force && globalChatLoadedForUserId === uid) return;
+    globalChatLoadedForUserId = uid;
+    const rows = await CloudLB.fetchTodayGlobalChat();
+    if (Array.isArray(rows)) {
+      globalChatLog.length = 0;
+      mergeGlobalChatMessages(rows, false);
+      renderChatMessages();
+    }
+  }
+  window.__loadAuthedChatOnStateReady = loadAuthedChatOnStateReady;
 
   function getSocialPlayerName() {
     if (isPlayerLoggedIn()) {
@@ -6365,6 +6692,16 @@ function initSocialAndMultiplayerUI() {
           resetSubEl.textContent = `Set a new password for ${(user && user.email) || "your account"}.`;
         }
         resetOverlayEl.hidden = false;
+      }
+    });
+  }
+
+  if (profileAccountBtn) {
+    profileAccountBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (profileOverlay) profileOverlay.hidden = true;
+      if (typeof window.__openAccountModal === "function") {
+        window.__openAccountModal();
       }
     });
   }
@@ -6530,7 +6867,16 @@ function initSocialAndMultiplayerUI() {
     if (!chatMessagesEl) return;
     const list = chatScope === "room" ? roomChatLog : globalChatLog;
     const myTabId = Realtime ? Realtime.getTabId() : "";
+    const myUid = getSocialUserId();
     chatMessagesEl.innerHTML = "";
+
+    if (!isAccountActiveForSocial()) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty";
+      empty.textContent = "Sign in to view and participate in Live Chat.";
+      chatMessagesEl.appendChild(empty);
+      return;
+    }
 
     if (!list.length) {
       const empty = document.createElement("div");
@@ -6545,7 +6891,7 @@ function initSocialAndMultiplayerUI() {
 
     list.forEach((msg) => {
       const item = document.createElement("div");
-      const isMe = msg.tabId && msg.tabId === myTabId;
+      const isMe = (myUid && msg.userId === myUid) || (msg.tabId && msg.tabId === myTabId);
       item.className = `chat-msg${isMe ? " chat-msg--you" : ""}`;
 
       const meta = document.createElement("div");
@@ -6561,7 +6907,9 @@ function initSocialAndMultiplayerUI() {
       meta.append(author, time);
 
       const body = document.createElement("div");
-      body.textContent = msg.text || "";
+      // Text assigned strictly via textContent (+ escaped string check) so HTML cannot be injected
+      body.textContent = String(msg.text || "");
+      void escapeChatHtml;
 
       item.append(meta, body);
       chatMessagesEl.appendChild(item);
@@ -6586,18 +6934,37 @@ function initSocialAndMultiplayerUI() {
 
   function toggleChatDrawer(open) {
     if (!chatDrawer || !chatFab) return;
+    if (!isAccountActiveForSocial()) {
+      chatDrawer.hidden = true;
+      if (open && typeof window.__openAuthModal === "function") {
+        window.__openAuthModal("login", { promptText: "Sign in or register to open Live Chat." });
+      }
+      return;
+    }
     const shouldOpen = typeof open === "boolean" ? open : chatDrawer.hidden;
     chatDrawer.hidden = !shouldOpen;
     chatFab.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
     if (shouldOpen) {
+      setChatSendError("");
       unreadChatCount = 0;
       if (chatUnreadBadge) {
         chatUnreadBadge.hidden = true;
         chatUnreadBadge.textContent = "0";
       }
+      loadAuthedChatOnStateReady(true);
       renderChatMessages();
-      if (chatInput) chatInput.focus();
+      syncChatAuthVisibility();
+      if (chatInput && !getActiveMuteExpiryIso()) chatInput.focus();
     }
+  }
+
+  if (chatSigninFab) {
+    chatSigninFab.addEventListener("click", () => {
+      playSound("playClick");
+      if (typeof window.__openAuthModal === "function") {
+        window.__openAuthModal("login", { promptText: "Sign in or create an account to read and join Live Chat." });
+      }
+    });
   }
 
   if (chatFab) {
@@ -6616,32 +6983,79 @@ function initSocialAndMultiplayerUI() {
   if (chatTabRoom) chatTabRoom.addEventListener("click", () => setChatScope("room"));
 
   if (chatForm) {
-    chatForm.addEventListener("submit", (e) => {
+    chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      setChatSendError("");
+      if (!isAccountActiveForSocial()) {
+        setChatSendError("Sign in with an active account to chat.");
+        syncChatAuthVisibility();
+        return;
+      }
+      const muteIso = getActiveMuteExpiryIso();
+      if (muteIso) {
+        setChatSendError(`You are muted until ${formatModTime(muteIso)}.`);
+        syncChatAuthVisibility();
+        return;
+      }
       if (!Realtime || !chatInput) return;
       const text = chatInput.value.trim();
       if (!text) return;
+      if (text.length > 300) {
+        setChatSendError("Messages must be 300 characters or less.");
+        return;
+      }
       const nowMs = Date.now();
+      if (nowMs - lastChatSendAtMs < 2000) {
+        setChatSendError("Please wait 2 seconds between messages.");
+        return;
+      }
+      lastChatSendAtMs = nowMs;
+
       const myTabId = Realtime.getTabId();
+      const myUid = getSocialUserId();
       const payload = {
         id: `${myTabId}-${nowMs}-${Math.random().toString(36).slice(2, 6)}`,
         tabId: myTabId,
+        userId: myUid,
         name: getSocialPlayerName(),
-        text: text.slice(0, 240),
+        text,
         ts: nowMs,
       };
       if (chatScope === "room" && Realtime.getRoomCode()) {
         Realtime.sendRoomBroadcast("room_chat", payload);
-      } else {
-        mergeGlobalChatMessages([payload], false);
-        Realtime.sendGlobalChat(payload);
-        if (CloudLB && CloudLB.saveGlobalChatMessage) {
-          CloudLB.saveGlobalChatMessage(payload);
+        chatInput.value = "";
+      } else if (CloudLB && CloudLB.saveGlobalChatMessage) {
+        if (chatSendBtn) chatSendBtn.disabled = true;
+        const res = await CloudLB.saveGlobalChatMessage(payload);
+        if (chatSendBtn) chatSendBtn.disabled = false;
+        if (!res || !res.ok) {
+          lastChatSendAtMs = 0;
+          setChatSendError((res && res.message) || "Could not send message.");
+          if (typeof window.__syncAccountStatusGate === "function") {
+            window.__syncAccountStatusGate();
+          }
+          return;
         }
+        const savedRow = res.row || payload;
+        mergeGlobalChatMessages(
+          [
+            {
+              id: savedRow.id || payload.id,
+              tabId: savedRow.tab_id || payload.tabId,
+              userId: savedRow.user_id || myUid,
+              name: savedRow.username || savedRow.name || payload.name,
+              text: savedRow.text || payload.text,
+              ts: savedRow.created_at ? Date.parse(savedRow.created_at) : nowMs,
+            },
+          ],
+          false
+        );
+        chatInput.value = "";
+        renderChatMessages();
       }
-      chatInput.value = "";
     });
   }
+  syncChatAuthVisibility();
 
   // ---- Multiplayer Arena ----
   function mulberry32(seed) {
@@ -7811,18 +8225,14 @@ function initSocialAndMultiplayerUI() {
     });
   }
 
-  mergeGlobalChatMessages(loadTodayChatCache(), false);
-  if (CloudLB && CloudLB.fetchTodayGlobalChat) {
-    CloudLB.fetchTodayGlobalChat().then((rows) => {
-      if (Array.isArray(rows) && rows.length > 0) {
-        mergeGlobalChatMessages(rows, false);
-      }
-    });
+  if (isAccountActiveForSocial()) {
+    loadAuthedChatOnStateReady(true);
   }
 
   if (Realtime) {
     Realtime.onLobbyChange(renderOnlineUI);
     Realtime.onChatMessage((msg, scope) => {
+      if (!isAccountActiveForSocial()) return;
       if (scope === "room") {
         const cleanRoomMsg = normalizeChatMsg(msg);
         if (!cleanRoomMsg) return;
@@ -7835,24 +8245,7 @@ function initSocialAndMultiplayerUI() {
         }
         return;
       }
-      mergeGlobalChatMessages([msg], true);
     });
-    if (Realtime.onLobbyChatSync) {
-      Realtime.onLobbyChatSync((evName, payload) => {
-        if (evName === "chat_sync_request" && payload && payload.requesterTabId && payload.requesterTabId !== Realtime.getTabId()) {
-          if (globalChatLog.length > 0) {
-            Realtime.sendGlobalChatHistory(payload.requesterTabId, globalChatLog);
-          }
-        } else if (
-          evName === "chat_history_sync" &&
-          payload &&
-          payload.targetTabId === Realtime.getTabId() &&
-          Array.isArray(payload.messages)
-        ) {
-          mergeGlobalChatMessages(payload.messages, false);
-        }
-      });
-    }
     Realtime.onRoomPresence((snapshot) => {
       latestRoomPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
       if (quickMatchState.active && !quickMatchState.paired && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
@@ -9678,10 +10071,69 @@ function initSocialAndMultiplayerUI() {
       });
     }
 
+    if (Realtime && Realtime.onModSyncPing) {
+      Realtime.onModSyncPing(async (ping) => {
+        const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+        if (!user || !ping) return;
+        if (ping.kind === "chat") {
+          if (isAccountActiveForSocial() && typeof window.__loadAuthedChatOnStateReady === "function") {
+            await window.__loadAuthedChatOnStateReady(true);
+          }
+        } else if (ping.kind === "profile" && (!ping.targetUserId || ping.targetUserId === user.id)) {
+          if (typeof window.__syncAccountStatusGate === "function") {
+            await window.__syncAccountStatusGate();
+          }
+        }
+      });
+    }
+
     if (Realtime && Realtime.onDbChange) {
       Realtime.onDbChange(async (table, changeType, record) => {
         const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
         if (!user) return;
+
+        if (table === "profiles" && record) {
+          if (record.id === user.id && typeof window.__syncAccountStatusGate === "function") {
+            await window.__syncAccountStatusGate();
+          }
+          if (typeof window.__refreshAdminPanelIfOpen === "function") {
+            window.__refreshAdminPanelIfOpen(record.id);
+          }
+          return;
+        }
+
+        if (table === "global_chat_messages" && record) {
+          if (isAccountActiveForSocial()) {
+            if (record.is_deleted) {
+              mergeGlobalChatMessages([{ id: record.id, is_deleted: true }], false);
+            } else {
+              mergeGlobalChatMessages(
+                [
+                  {
+                    id: record.id,
+                    tabId: record.tab_id || "",
+                    userId: record.user_id || null,
+                    name: record.username || record.name || "Player",
+                    text: record.text || "",
+                    ts: record.created_at ? Date.parse(record.created_at) : Date.now(),
+                  },
+                ],
+                changeType === "INSERT" && record.user_id !== user.id
+              );
+            }
+          }
+          if (typeof window.__refreshAdminPanelIfOpen === "function") {
+            window.__refreshAdminPanelIfOpen(record.user_id || null);
+          }
+          return;
+        }
+
+        if (table === "moderation_actions") {
+          if (typeof window.__refreshAdminPanelIfOpen === "function") {
+            window.__refreshAdminPanelIfOpen(record && record.target_user_id ? record.target_user_id : null, true);
+          }
+          return;
+        }
 
         if (table === "player_progress" && record && record.user_id === user.id) {
           if (typeof window.__syncCloudProgress === "function") {
@@ -9784,6 +10236,724 @@ function initSocialAndMultiplayerUI() {
       window.__refreshFriendsAndInvites();
     } else {
       updateFriendsBadge();
+    }
+  })();
+
+  // ---- Account Management Modal (Deactivate & Permanent Delete) ----
+  (function initAccountManagementUI() {
+    const accountOverlay = document.getElementById("account-overlay");
+    const accountSub = document.getElementById("account-modal-sub");
+    const accountCloseBtn = document.getElementById("account-close-btn");
+    const accountStatusEl = document.getElementById("account-global-status");
+
+    const deactOpenBtn = document.getElementById("deactivate-open-btn");
+    const deactConfirmBox = document.getElementById("deactivate-confirm-box");
+    const deactCancelBtn = document.getElementById("deactivate-cancel-btn");
+    const deactConfirmBtn = document.getElementById("deactivate-confirm-btn");
+
+    const delForm = document.getElementById("delete-account-form");
+    const delConfirmInput = document.getElementById("delete-confirm-input");
+    const delPasswordInput = document.getElementById("delete-password-input");
+    const delStatusEl = document.getElementById("delete-account-status");
+    const delSubmitBtn = document.getElementById("delete-account-submit-btn");
+
+    function showAccountStatus(el, msg, isErr) {
+      if (!el) return;
+      if (!msg) {
+        el.hidden = true;
+        el.textContent = "";
+        el.classList.remove("friends-status--error");
+        return;
+      }
+      el.textContent = msg;
+      el.classList.toggle("friends-status--error", Boolean(isErr));
+      el.hidden = false;
+    }
+
+    function openAccountModal() {
+      const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+      if (!user) {
+        if (typeof window.__openAuthModal === "function") window.__openAuthModal("login");
+        return;
+      }
+      if (accountSub) {
+        accountSub.textContent = `${getSocialPlayerName()} (${user.email || "Signed-in Player"})`;
+      }
+      showAccountStatus(accountStatusEl, "");
+      showAccountStatus(delStatusEl, "");
+      if (deactConfirmBox) deactConfirmBox.hidden = true;
+      if (deactOpenBtn) deactOpenBtn.hidden = false;
+      if (delConfirmInput) delConfirmInput.value = "";
+      if (delPasswordInput) delPasswordInput.value = "";
+      if (delSubmitBtn) delSubmitBtn.disabled = false;
+      if (deactConfirmBtn) deactConfirmBtn.disabled = false;
+      if (accountOverlay) accountOverlay.hidden = false;
+    }
+    window.__openAccountModal = openAccountModal;
+
+    if (accountCloseBtn) {
+      accountCloseBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (accountOverlay) accountOverlay.hidden = true;
+      });
+    }
+    if (accountOverlay) {
+      accountOverlay.addEventListener("click", (e) => {
+        if (e.target === accountOverlay) accountOverlay.hidden = true;
+      });
+    }
+
+    if (deactOpenBtn) {
+      deactOpenBtn.addEventListener("click", () => {
+        playSound("playClick");
+        showAccountStatus(accountStatusEl, "");
+        if (deactConfirmBox) deactConfirmBox.hidden = false;
+        deactOpenBtn.hidden = true;
+      });
+    }
+    if (deactCancelBtn) {
+      deactCancelBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (deactConfirmBox) deactConfirmBox.hidden = true;
+        if (deactOpenBtn) deactOpenBtn.hidden = false;
+      });
+    }
+    if (deactConfirmBtn) {
+      deactConfirmBtn.addEventListener("click", async () => {
+        if (!CloudLB || !CloudLB.deactivateOwnAccount) return;
+        playSound("playClick");
+        deactConfirmBtn.disabled = true;
+        const res = await CloudLB.deactivateOwnAccount();
+        deactConfirmBtn.disabled = false;
+        if (!res || !res.ok) {
+          showAccountStatus(accountStatusEl, (res && res.message) || "Could not deactivate account.", true);
+          return;
+        }
+        if (CloudLB.signOut) await CloudLB.signOut();
+        if (accountOverlay) accountOverlay.hidden = true;
+        if (typeof window.__resetToGuestState === "function") window.__resetToGuestState();
+        if (typeof window.__openAuthModal === "function") {
+          window.__openAuthModal("login", {
+            promptText: "Your account has been deactivated. Sign in anytime to reactivate it.",
+          });
+        }
+      });
+    }
+
+    if (delForm) {
+      delForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!CloudLB || !CloudLB.deleteOwnAccount) return;
+        playSound("playClick");
+        const confirmText = delConfirmInput ? delConfirmInput.value.trim() : "";
+        const password = delPasswordInput ? delPasswordInput.value : "";
+        if (confirmText !== "DELETE") {
+          showAccountStatus(delStatusEl, 'Please type "DELETE" in all caps to confirm.', true);
+          return;
+        }
+        if (!password) {
+          showAccountStatus(delStatusEl, "Please re-enter your current password.", true);
+          return;
+        }
+        showAccountStatus(delStatusEl, "Deleting account permanently...", false);
+        if (delSubmitBtn) delSubmitBtn.disabled = true;
+
+        const res = await CloudLB.deleteOwnAccount(confirmText, password);
+        if (delSubmitBtn) delSubmitBtn.disabled = false;
+        if (!res || !res.ok) {
+          showAccountStatus(delStatusEl, (res && res.message) || "Could not delete account.", true);
+          return;
+        }
+
+        if (CloudLB.signOut) await CloudLB.signOut();
+        if (accountOverlay) accountOverlay.hidden = true;
+        if (typeof window.__resetToGuestState === "function") window.__resetToGuestState();
+        if (typeof window.__openAuthModal === "function") {
+          window.__openAuthModal("login", {
+            promptText: "Your account has been permanently deleted and your chat messages anonymized.",
+          });
+        }
+      });
+    }
+  })();
+
+  // ---- Admin Moderation Panel (Role === 'admin' Only) ----
+  (function initAdminModerationPanelUI() {
+    const adminOpenBtns = document.querySelectorAll(".js-admin-open-btn");
+    const adminOverlay = document.getElementById("admin-panel-overlay");
+    const adminCloseBtn = document.getElementById("admin-mod-close-btn");
+
+    const tabMonitorBtn = document.getElementById("mod-tab-monitor-btn");
+    const tabAuditBtn = document.getElementById("mod-tab-audit-btn");
+    const monitorView = document.getElementById("mod-monitor-view");
+    const auditView = document.getElementById("mod-audit-view");
+    const modGlobalStatus = document.getElementById("mod-global-status");
+
+    const searchForm = document.getElementById("mod-search-form");
+    const searchUserInput = document.getElementById("mod-search-user-input");
+    const searchKeywordInput = document.getElementById("mod-search-keyword-input");
+    const searchFromInput = document.getElementById("mod-search-from-input");
+    const searchToInput = document.getElementById("mod-search-to-input");
+    const includeDeletedCheckbox = document.getElementById("mod-include-deleted-checkbox");
+    const searchResetBtn = document.getElementById("mod-search-reset-btn");
+    const matchedUsersBar = document.getElementById("mod-matched-users-bar");
+    const feedTitle = document.getElementById("mod-feed-title");
+    const feedCount = document.getElementById("mod-feed-count");
+    const feedList = document.getElementById("mod-feed-list");
+
+    const userEmptyEl = document.getElementById("mod-user-empty");
+    const userDetailEl = document.getElementById("mod-user-detail");
+    const userNameEl = document.getElementById("mod-user-name");
+    const userRoleBadge = document.getElementById("mod-user-role-badge");
+    const userStatusBadge = document.getElementById("mod-user-status-badge");
+    const userMuteBadge = document.getElementById("mod-user-mute-badge");
+    const userMetaEl = document.getElementById("mod-user-meta");
+    const userSelfGuardEl = document.getElementById("mod-user-self-guard");
+    const userActionsBar = document.getElementById("mod-user-actions-bar");
+    const btnUnmute = document.getElementById("mod-btn-unmute");
+    const btnUnsuspend = document.getElementById("mod-btn-unsuspend");
+    const btnUnban = document.getElementById("mod-btn-unban");
+    const userMessagesList = document.getElementById("mod-user-messages");
+    const userActionsHistoryList = document.getElementById("mod-user-actions-history");
+
+    const confirmBox = document.getElementById("mod-action-confirm-box");
+    const confirmHeading = document.getElementById("mod-confirm-heading");
+    const durationWrap = document.getElementById("mod-duration-wrap");
+    const durationPreset = document.getElementById("mod-duration-preset");
+    const customMinsWrap = document.getElementById("mod-custom-mins-wrap");
+    const customMinsInput = document.getElementById("mod-custom-mins-input");
+    const reasonInput = document.getElementById("mod-reason-input");
+    const confirmCancelBtn = document.getElementById("mod-confirm-cancel-btn");
+    const confirmSubmitBtn = document.getElementById("mod-confirm-submit-btn");
+
+    const auditActionFilter = document.getElementById("mod-audit-action-filter");
+    const auditTargetFilter = document.getElementById("mod-audit-target-filter");
+    const auditRefreshBtn = document.getElementById("mod-audit-refresh-btn");
+    const auditListEl = document.getElementById("mod-audit-list");
+
+    const modState = {
+      activeTab: "monitor",
+      selectedUserId: null,
+      selectedUserObj: null,
+      pendingAction: null,
+      pendingMessageId: null,
+    };
+
+    function isCurrentAdminActive() {
+      const st = typeof window.__getAccountState === "function" ? window.__getAccountState() : null;
+      return Boolean(st && st.role === "admin" && st.account_status === "active");
+    }
+
+    function showModStatus(msg, isErr) {
+      if (!modGlobalStatus) return;
+      if (!msg) {
+        modGlobalStatus.hidden = true;
+        modGlobalStatus.textContent = "";
+        modGlobalStatus.classList.remove("friends-status--error");
+        return;
+      }
+      modGlobalStatus.textContent = msg;
+      modGlobalStatus.classList.toggle("friends-status--error", Boolean(isErr));
+      modGlobalStatus.hidden = false;
+    }
+
+    function fmtTs(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleString([], {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      } catch {
+        return String(iso);
+      }
+    }
+
+    function setAdminTab(tab) {
+      modState.activeTab = tab === "audit" ? "audit" : "monitor";
+      const isAudit = modState.activeTab === "audit";
+      if (tabMonitorBtn) {
+        tabMonitorBtn.classList.toggle("btn--primary", !isAudit);
+        tabMonitorBtn.classList.toggle("btn--ghost", isAudit);
+        tabMonitorBtn.setAttribute("aria-selected", isAudit ? "false" : "true");
+      }
+      if (tabAuditBtn) {
+        tabAuditBtn.classList.toggle("btn--primary", isAudit);
+        tabAuditBtn.classList.toggle("btn--ghost", !isAudit);
+        tabAuditBtn.setAttribute("aria-selected", isAudit ? "true" : "false");
+      }
+      if (monitorView) monitorView.hidden = isAudit;
+      if (auditView) auditView.hidden = !isAudit;
+      if (isAudit) loadAuditLog();
+      else loadChatMonitor();
+    }
+
+    function closeConfirmStep() {
+      modState.pendingAction = null;
+      modState.pendingMessageId = null;
+      if (confirmBox) confirmBox.hidden = true;
+      if (reasonInput) reasonInput.value = "";
+    }
+
+    function openConfirmStep(action, messageId = null) {
+      const target = modState.selectedUserObj;
+      if (action !== "delete_message" && !target) {
+        showModStatus("Select a user first.", true);
+        return;
+      }
+      modState.pendingAction = action;
+      modState.pendingMessageId = messageId;
+      showModStatus("");
+      if (confirmHeading) {
+        const label = action.replace("_", " ").toUpperCase();
+        const who = target ? target.username : "this message";
+        confirmHeading.textContent = `Confirm ${label} for ${who}`;
+      }
+      const needsDuration = action === "mute" || action === "suspend";
+      if (durationWrap) durationWrap.hidden = !needsDuration;
+      if (customMinsWrap) customMinsWrap.hidden = !(needsDuration && durationPreset && durationPreset.value === "custom");
+      if (reasonInput) reasonInput.value = "";
+      if (confirmBox) confirmBox.hidden = false;
+      if (reasonInput) reasonInput.focus();
+    }
+
+    function renderMatchedUsers(users) {
+      if (!matchedUsersBar) return;
+      matchedUsersBar.innerHTML = "";
+      if (!Array.isArray(users) || users.length === 0) {
+        matchedUsersBar.hidden = true;
+        return;
+      }
+      matchedUsersBar.hidden = false;
+      const lbl = document.createElement("span");
+      lbl.className = "pp-section-sub";
+      lbl.textContent = "Matched users:";
+      matchedUsersBar.appendChild(lbl);
+
+      users.forEach((u) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `btn btn--xs ${modState.selectedUserId === u.id ? "btn--primary" : "btn--ghost"}`;
+        btn.textContent = `${u.username} (${u.account_status})`;
+        btn.addEventListener("click", () => {
+          playSound("playClick");
+          loadUserModerationDetail(u.id);
+        });
+        matchedUsersBar.appendChild(btn);
+      });
+    }
+
+    function renderFeedMessages(messages) {
+      if (!feedList) return;
+      feedList.innerHTML = "";
+      const list = Array.isArray(messages) ? messages : [];
+      if (feedCount) feedCount.textContent = `${list.length} message${list.length === 1 ? "" : "s"}`;
+      if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "friends-empty";
+        empty.textContent = "No chat messages match the current filters.";
+        feedList.appendChild(empty);
+        return;
+      }
+
+      list.forEach((m) => {
+        const row = document.createElement("div");
+        row.className = `mod-msg-row${m.is_deleted ? " mod-msg-row--deleted" : ""}`;
+
+        const top = document.createElement("div");
+        top.className = "mod-msg-row__top";
+
+        const left = document.createElement("div");
+        if (m.user_id) {
+          const uBtn = document.createElement("button");
+          uBtn.type = "button";
+          uBtn.className = "player-link-btn";
+          uBtn.textContent = m.username || "Player";
+          uBtn.addEventListener("click", () => {
+            playSound("playClick");
+            loadUserModerationDetail(m.user_id);
+          });
+          left.appendChild(uBtn);
+        } else {
+          const span = document.createElement("strong");
+          span.textContent = m.username || "[deleted user]";
+          left.appendChild(span);
+        }
+        if (m.is_deleted) {
+          const delTag = document.createElement("span");
+          delTag.className = "mod-deleted-tag";
+          delTag.textContent = "DELETED";
+          left.appendChild(delTag);
+        }
+
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "6px";
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "pp-section-sub";
+        timeEl.textContent = fmtTs(m.created_at);
+        right.appendChild(timeEl);
+
+        if (!m.is_deleted) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn--outline-danger btn--xs";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", async () => {
+            playSound("playClick");
+            if (m.user_id) {
+              await loadUserModerationDetail(m.user_id);
+            }
+            openConfirmStep("delete_message", m.id);
+          });
+          right.appendChild(delBtn);
+        }
+
+        top.append(left, right);
+
+        const body = document.createElement("div");
+        body.className = "mod-msg-row__body";
+        body.textContent = String(m.text || "");
+
+        row.append(top, body);
+        feedList.appendChild(row);
+      });
+    }
+
+    async function loadChatMonitor() {
+      if (!isCurrentAdminActive() || !CloudLB || !CloudLB.adminSearchChatMessages) return;
+      if (feedList) {
+        feedList.innerHTML = '<div class="friends-empty">Loading chat messages...</div>';
+      }
+      const prefix = searchUserInput ? searchUserInput.value.trim() : "";
+      const kw = searchKeywordInput ? searchKeywordInput.value.trim() : "";
+      const fromVal = searchFromInput && searchFromInput.value ? `${searchFromInput.value}T00:00:00` : null;
+      const toVal = searchToInput && searchToInput.value ? `${searchToInput.value}T23:59:59` : null;
+      const includeDeleted = includeDeletedCheckbox ? Boolean(includeDeletedCheckbox.checked) : true;
+
+      if (feedTitle) {
+        feedTitle.textContent = prefix ? `Messages matching "${prefix}"` : "Recent Chat Messages";
+      }
+
+      const res = await CloudLB.adminSearchChatMessages({
+        usernamePrefix: prefix,
+        keyword: kw,
+        fromIso: fromVal ? new Date(fromVal).toISOString() : null,
+        toIso: toVal ? new Date(toVal).toISOString() : null,
+        includeDeleted,
+        limit: 120,
+      });
+
+      if (!res || !res.ok) {
+        showModStatus((res && res.message) || "Failed loading chat messages.", true);
+        if (feedList) feedList.innerHTML = "";
+        return;
+      }
+
+      renderMatchedUsers(res.matched_users || []);
+      renderFeedMessages(res.messages || []);
+      if (prefix && Array.isArray(res.matched_users) && res.matched_users.length === 1) {
+        loadUserModerationDetail(res.matched_users[0].id);
+      }
+    }
+
+    async function loadUserModerationDetail(userId) {
+      if (!isCurrentAdminActive() || !userId || !CloudLB || !CloudLB.adminGetUserModerationDetail) return;
+      modState.selectedUserId = userId;
+      closeConfirmStep();
+      if (userEmptyEl) userEmptyEl.hidden = true;
+      if (userDetailEl) userDetailEl.hidden = false;
+      if (userMetaEl) userMetaEl.textContent = "Loading user details...";
+
+      const res = await CloudLB.adminGetUserModerationDetail({ userId });
+      if (!res || !res.ok || !res.user) {
+        showModStatus((res && res.message) || "Could not load user.", true);
+        return;
+      }
+
+      const u = res.user;
+      modState.selectedUserObj = u;
+      const myUid = getSocialUserId();
+      const isProtected = (myUid && u.id === myUid) || u.role === "admin";
+      const nowMs = Date.now();
+      const isMuted = Boolean(u.muted_until && Date.parse(u.muted_until) > nowMs);
+
+      if (userNameEl) userNameEl.textContent = u.username;
+      if (userRoleBadge) userRoleBadge.textContent = `Role: ${u.role}`;
+      if (userStatusBadge) {
+        userStatusBadge.textContent = `Status: ${u.account_status}`;
+        userStatusBadge.className = `mod-status-pill${
+          u.account_status === "banned" || u.account_status === "suspended"
+            ? " mod-status-pill--danger"
+            : u.account_status === "deactivated"
+              ? " mod-status-pill--warn"
+              : ""
+        }`;
+      }
+      if (userMuteBadge) {
+        userMuteBadge.hidden = !isMuted;
+        if (isMuted) userMuteBadge.textContent = `Muted until ${fmtTs(u.muted_until)}`;
+      }
+      if (userMetaEl) {
+        const lines = [
+          `Joined: ${fmtTs(u.created_at)} · Total messages: ${Number(u.message_count) || 0}`,
+        ];
+        if (u.status_until) lines.push(`Status expires: ${fmtTs(u.status_until)}`);
+        if (u.status_reason) lines.push(`Reason: ${u.status_reason}`);
+        userMetaEl.textContent = lines.join(" | ");
+      }
+
+      if (userSelfGuardEl) {
+        if (isProtected) {
+          userSelfGuardEl.textContent =
+            myUid && u.id === myUid
+              ? "Admins cannot take moderation action against themselves."
+              : "Admins cannot take moderation action against other admins.";
+          userSelfGuardEl.hidden = false;
+        } else {
+          userSelfGuardEl.hidden = true;
+        }
+      }
+      if (userActionsBar) {
+        userActionsBar.hidden = isProtected;
+      }
+      if (btnUnmute) btnUnmute.hidden = !isMuted;
+      if (btnUnsuspend) btnUnsuspend.hidden = u.account_status !== "suspended";
+      if (btnUnban) btnUnban.hidden = u.account_status !== "banned";
+
+      if (userMessagesList) {
+        userMessagesList.innerHTML = "";
+        const msgs = Array.isArray(res.messages) ? res.messages : [];
+        if (msgs.length === 0) {
+          userMessagesList.innerHTML = '<div class="friends-empty">No messages from this user.</div>';
+        } else {
+          msgs.forEach((m) => {
+            const row = document.createElement("div");
+            row.className = `mod-msg-row${m.is_deleted ? " mod-msg-row--deleted" : ""}`;
+            const top = document.createElement("div");
+            top.className = "mod-msg-row__top";
+            const tsSpan = document.createElement("span");
+            tsSpan.className = "pp-section-sub";
+            tsSpan.textContent = `${fmtTs(m.created_at)}${m.is_deleted ? " · [DELETED]" : ""}`;
+            top.appendChild(tsSpan);
+            if (!m.is_deleted && !isProtected) {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "btn btn--outline-danger btn--xs";
+              delBtn.textContent = "Delete";
+              delBtn.addEventListener("click", () => {
+                playSound("playClick");
+                openConfirmStep("delete_message", m.id);
+              });
+              top.appendChild(delBtn);
+            }
+            const body = document.createElement("div");
+            body.className = "mod-msg-row__body";
+            body.textContent = String(m.text || "");
+            row.append(top, body);
+            userMessagesList.appendChild(row);
+          });
+        }
+      }
+
+      if (userActionsHistoryList) {
+        userActionsHistoryList.innerHTML = "";
+        const acts = Array.isArray(res.actions) ? res.actions : [];
+        if (acts.length === 0) {
+          userActionsHistoryList.innerHTML = '<div class="friends-empty">No past moderation actions.</div>';
+        } else {
+          acts.forEach((a) => {
+            const row = document.createElement("div");
+            row.className = "mod-audit-row";
+            const head = document.createElement("div");
+            head.className = "mod-msg-row__top";
+            const strong = document.createElement("strong");
+            strong.textContent = `${String(a.action || "").toUpperCase()}${a.duration ? ` (${a.duration})` : ""}`;
+            const ts = document.createElement("span");
+            ts.className = "pp-section-sub";
+            ts.textContent = fmtTs(a.created_at);
+            head.append(strong, ts);
+            const det = document.createElement("div");
+            det.className = "mod-msg-row__body";
+            det.textContent = `By ${a.admin_username || "Admin"} — Reason: ${a.reason || ""}`;
+            row.append(head, det);
+            userActionsHistoryList.appendChild(row);
+          });
+        }
+      }
+    }
+
+    async function loadAuditLog() {
+      if (!isCurrentAdminActive() || !CloudLB || !CloudLB.adminListAuditLog) return;
+      if (auditListEl) {
+        auditListEl.innerHTML = '<div class="friends-empty">Loading audit log...</div>';
+      }
+      const actionVal = auditActionFilter ? auditActionFilter.value : "";
+      const targetVal = auditTargetFilter ? auditTargetFilter.value.trim() : "";
+      const res = await CloudLB.adminListAuditLog({
+        action: actionVal,
+        targetPrefix: targetVal,
+        limit: 150,
+      });
+      if (!res || !res.ok) {
+        showModStatus((res && res.message) || "Failed loading audit log.", true);
+        if (auditListEl) auditListEl.innerHTML = "";
+        return;
+      }
+      const logs = Array.isArray(res.logs) ? res.logs : [];
+      if (!auditListEl) return;
+      auditListEl.innerHTML = "";
+      if (logs.length === 0) {
+        auditListEl.innerHTML = '<div class="friends-empty">No moderation audit entries found.</div>';
+        return;
+      }
+      logs.forEach((l) => {
+        const row = document.createElement("div");
+        row.className = "mod-audit-row";
+        const top = document.createElement("div");
+        top.className = "mod-msg-row__top";
+        const title = document.createElement("strong");
+        title.textContent = `${l.admin_username || "Admin"} → ${l.target_username || "[deleted]"} · ${String(l.action || "").toUpperCase()}${l.duration ? ` (${l.duration})` : ""}`;
+        const ts = document.createElement("span");
+        ts.className = "pp-section-sub";
+        ts.textContent = fmtTs(l.created_at);
+        top.append(title, ts);
+
+        const body = document.createElement("div");
+        body.className = "mod-msg-row__body";
+        body.textContent = `Reason: ${l.reason || ""}${l.expires_at ? ` · Expires: ${fmtTs(l.expires_at)}` : ""}`;
+        row.append(top, body);
+        auditListEl.appendChild(row);
+      });
+    }
+
+    function openAdminPanel() {
+      if (!isCurrentAdminActive()) return;
+      showModStatus("");
+      closeConfirmStep();
+      if (adminOverlay) adminOverlay.hidden = false;
+      setAdminTab("monitor");
+    }
+
+    window.__refreshAdminPanelIfOpen = (affectedUserId, isAuditEvent = false) => {
+      if (!adminOverlay || adminOverlay.hidden || !isCurrentAdminActive()) return;
+      if (modState.activeTab === "audit" || isAuditEvent) {
+        if (modState.activeTab === "audit") loadAuditLog();
+      }
+      if (modState.activeTab === "monitor") {
+        loadChatMonitor();
+        if (affectedUserId && modState.selectedUserId === affectedUserId) {
+          loadUserModerationDetail(affectedUserId);
+        }
+      }
+    };
+
+    adminOpenBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("playClick");
+        openAdminPanel();
+      });
+    });
+    if (adminCloseBtn) {
+      adminCloseBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (adminOverlay) adminOverlay.hidden = true;
+      });
+    }
+    if (adminOverlay) {
+      adminOverlay.addEventListener("click", (e) => {
+        if (e.target === adminOverlay) adminOverlay.hidden = true;
+      });
+    }
+    if (tabMonitorBtn) tabMonitorBtn.addEventListener("click", () => { playSound("playClick"); setAdminTab("monitor"); });
+    if (tabAuditBtn) tabAuditBtn.addEventListener("click", () => { playSound("playClick"); setAdminTab("audit"); });
+    if (searchForm) {
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        playSound("playClick");
+        loadChatMonitor();
+      });
+    }
+    if (searchResetBtn) {
+      searchResetBtn.addEventListener("click", () => {
+        playSound("playClick");
+        if (searchUserInput) searchUserInput.value = "";
+        if (searchKeywordInput) searchKeywordInput.value = "";
+        if (searchFromInput) searchFromInput.value = "";
+        if (searchToInput) searchToInput.value = "";
+        if (includeDeletedCheckbox) includeDeletedCheckbox.checked = true;
+        loadChatMonitor();
+      });
+    }
+    if (auditRefreshBtn) auditRefreshBtn.addEventListener("click", () => { playSound("playClick"); loadAuditLog(); });
+    if (auditActionFilter) auditActionFilter.addEventListener("change", () => loadAuditLog());
+
+    document.querySelectorAll(".js-mod-action-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound("playClick");
+        const act = btn.getAttribute("data-mod-action");
+        if (act) openConfirmStep(act, null);
+      });
+    });
+    if (durationPreset) {
+      durationPreset.addEventListener("change", () => {
+        if (customMinsWrap) customMinsWrap.hidden = durationPreset.value !== "custom";
+      });
+    }
+    if (confirmCancelBtn) {
+      confirmCancelBtn.addEventListener("click", () => {
+        playSound("playClick");
+        closeConfirmStep();
+      });
+    }
+    if (confirmSubmitBtn) {
+      confirmSubmitBtn.addEventListener("click", async () => {
+        if (!modState.pendingAction || !CloudLB || !CloudLB.adminModerateUser) return;
+        const reason = reasonInput ? reasonInput.value.trim() : "";
+        if (!reason) {
+          showModStatus("Please enter a reason before confirming.", true);
+          return;
+        }
+        let mins = null;
+        if (modState.pendingAction === "mute" || modState.pendingAction === "suspend") {
+          const presetVal = durationPreset ? durationPreset.value : "60";
+          mins = presetVal === "custom" ? Number(customMinsInput ? customMinsInput.value : 30) : Number(presetVal);
+          if (!Number.isFinite(mins) || mins < 1) {
+            showModStatus("Please enter a valid duration in minutes.", true);
+            return;
+          }
+        }
+        confirmSubmitBtn.disabled = true;
+        const res = await CloudLB.adminModerateUser({
+          targetUserId: modState.selectedUserId,
+          action: modState.pendingAction,
+          reason,
+          durationMinutes: mins,
+          messageId: modState.pendingMessageId,
+        });
+        confirmSubmitBtn.disabled = false;
+        if (!res || !res.ok) {
+          showModStatus((res && res.message) || "Moderation action failed.", true);
+          return;
+        }
+        const acted = modState.pendingAction.replace("_", " ");
+        const pingTarget = modState.selectedUserId;
+        const pingKind = modState.pendingAction === "delete_message" ? "chat" : "profile";
+        if (Realtime && Realtime.sendModSyncPing) {
+          Realtime.sendModSyncPing(pingKind, pingTarget);
+        }
+        closeConfirmStep();
+        showModStatus(`Applied "${acted}" successfully.`, false);
+        await loadChatMonitor();
+        if (modState.selectedUserId) {
+          await loadUserModerationDetail(modState.selectedUserId);
+        }
+      });
     }
   })();
 

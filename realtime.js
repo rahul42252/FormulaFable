@@ -1,6 +1,10 @@
 (function (global) {
-  const SUPABASE_URL = "https://tcxnzzggcytocposhvje.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
+  const SUPABASE_CFG = global.FORMULA_FABLE_SUPABASE || {
+    url: "https://tcxnzzggcytocposhvje.supabase.co",
+    anonKey: "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i",
+  };
+  const SUPABASE_URL = SUPABASE_CFG.url;
+  const SUPABASE_ANON_KEY = SUPABASE_CFG.anonKey;
   const LOBBY_TOPIC = "realtime:ff-lobby";
   const DB_TOPIC = "realtime:ff-user-db";
   const CONFIG_TOPIC = "realtime:ff-app-config";
@@ -34,6 +38,7 @@
   const roomEventListeners = new Set();
   const dbChangeListeners = new Set();
   const appConfigListeners = new Set();
+  const modPingListeners = new Set();
 
   function nextRef() {
     refCounter += 1;
@@ -212,7 +217,6 @@
       if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !lobbyJoined) {
         lobbyJoined = true;
         trackPresence(LOBBY_TOPIC, lobbyUserMeta);
-        requestGlobalChatSync();
         notifyLobby();
       } else if (msg.event === "presence_state") {
         lobbyPresenceState = applyPresenceState(lobbyPresenceState, msg.payload);
@@ -227,6 +231,14 @@
           chatListeners.forEach((cb) => {
             try {
               cb(evPayload, "global");
+            } catch {
+              // Ignore listener errors
+            }
+          });
+        } else if (evName === "mod_sync_ping" && evPayload) {
+          modPingListeners.forEach((cb) => {
+            try {
+              cb(evPayload);
             } catch {
               // Ignore listener errors
             }
@@ -330,6 +342,9 @@
             { event: "*", schema: "public", table: "friendships" },
             { event: "*", schema: "public", table: "duel_invites" },
             { event: "*", schema: "public", table: "player_progress" },
+            { event: "*", schema: "public", table: "global_chat_messages" },
+            { event: "*", schema: "public", table: "profiles" },
+            { event: "INSERT", schema: "public", table: "moderation_actions" },
           ],
         },
         access_token: authAccessToken,
@@ -585,6 +600,25 @@
     return () => appConfigListeners.delete(cb);
   }
 
+  function sendModSyncPing(kind, targetUserId = null) {
+    if (!ws || ws.readyState !== 1) return false;
+    return sendPacket({
+      topic: LOBBY_TOPIC,
+      event: "broadcast",
+      payload: {
+        type: "broadcast",
+        event: "mod_sync_ping",
+        payload: { kind: String(kind || "chat"), targetUserId: targetUserId || null, ts: Date.now() },
+      },
+      ref: nextRef(),
+    });
+  }
+
+  function onModSyncPing(cb) {
+    if (typeof cb === "function") modPingListeners.add(cb);
+    return () => modPingListeners.delete(cb);
+  }
+
   global.FormulaFableRealtime = {
     connect,
     getTabId,
@@ -594,6 +628,8 @@
     sendGlobalChat,
     requestGlobalChatSync,
     sendGlobalChatHistory,
+    sendModSyncPing,
+    onModSyncPing,
     joinRoom,
     updateRoomPresence,
     leaveRoom,

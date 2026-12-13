@@ -1,6 +1,14 @@
 (function (global) {
-  const SUPABASE_URL = "https://tcxnzzggcytocposhvje.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i";
+  // ============================================================================
+  // SUPABASE PUBLIC CONFIG (Single Source of Truth — Public Anon Key ONLY!)
+  // Never place any service_role key in any client file.
+  // ============================================================================
+  const SUPABASE_CONFIG = (global.FORMULA_FABLE_SUPABASE = global.FORMULA_FABLE_SUPABASE || {
+    url: "https://tcxnzzggcytocposhvje.supabase.co",
+    anonKey: "sb_publishable_CLAE0Il0hd0KGSdhDniBVQ_C6jn9F9i",
+  });
+  const SUPABASE_URL = SUPABASE_CONFIG.url;
+  const SUPABASE_ANON_KEY = SUPABASE_CONFIG.anonKey;
   const PLAYER_ID_KEY = "formula_quest_player_id_v1";
   const SESSION_KEY = "formula_quest_sb_session_v1";
 
@@ -210,6 +218,9 @@
       }
       if (data.access_token && data.user) {
         saveSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+        if (global.FormulaFableRealtime && global.FormulaFableRealtime.setAuthAccessToken) {
+          global.FormulaFableRealtime.setAuthAccessToken(data.access_token);
+        }
         await ensureOwnProfile(cleanName);
         return { ok: true, user: data.user };
       }
@@ -242,6 +253,9 @@
         return { ok: false, message: data.error_description || data.msg || "Invalid email or password." };
       }
       saveSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+      if (global.FormulaFableRealtime && global.FormulaFableRealtime.setAuthAccessToken) {
+        global.FormulaFableRealtime.setAuthAccessToken(data.access_token);
+      }
       const metaName =
         (data.user.user_metadata && data.user.user_metadata.full_name) || "";
       await ensureOwnProfile(metaName);
@@ -850,48 +864,75 @@
   }
 
   async function fetchTodayGlobalChat() {
-    if (!isConfigured()) return null;
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return [];
+    }
     try {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-      const startIso = startOfDay.toISOString();
-      const url = `${baseUrl()}/rest/v1/global_chat_messages?select=id,tab_id,name,text,created_at&created_at=gte.${encodeURIComponent(startIso)}&order=created_at.asc&limit=100`;
-      const res = await fetch(url, { headers: headers() });
+      const url = `${baseUrl()}/rest/v1/global_chat_messages?select=id,tab_id,user_id,username,name,text,created_at,is_deleted&is_deleted=eq.false&order=created_at.desc&limit=80`;
+      const res = await authedFetch(url);
       if (!res.ok) return null;
-      const rows = await res.json();
-      return Array.isArray(rows)
-        ? rows.map((r) => ({
-            id: r.id,
-            tabId: r.tab_id || "",
-            name: r.name || "Player",
-            text: r.text || "",
-            ts: r.created_at ? Date.parse(r.created_at) || Date.now() : Date.now(),
-          }))
-        : null;
+      const rows = await res.json().catch(() => []);
+      if (!Array.isArray(rows)) return null;
+      return rows
+        .slice()
+        .reverse()
+        .map((r) => ({
+          id: r.id,
+          tabId: r.tab_id || "",
+          userId: r.user_id || null,
+          name: r.username || r.name || "Player",
+          text: r.text || "",
+          isDeleted: Boolean(r.is_deleted),
+          ts: r.created_at ? Date.parse(r.created_at) || Date.now() : Date.now(),
+        }));
     } catch {
       return null;
     }
   }
 
   async function saveGlobalChatMessage(msg) {
-    if (!isConfigured() || !msg || !msg.text) return false;
     const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, message: "Sign in first to send messages." };
+    }
+    const cleanText = String((msg && msg.text) || "").trim();
+    if (!cleanText) {
+      return { ok: false, message: "Message cannot be empty." };
+    }
+    if (cleanText.length > 300) {
+      return { ok: false, message: "Messages are limited to 300 characters." };
+    }
+    const cleanUsername = String((msg && msg.name) || "Player").trim().slice(0, 28) || "Player";
     try {
-      const res = await fetch(`${baseUrl()}/rest/v1/global_chat_messages`, {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/global_chat_messages`, {
         method: "POST",
-        headers: headers({ Prefer: "resolution=ignore-duplicates" }),
+        extraHeaders: { Prefer: "return=representation" },
         body: JSON.stringify({
-          id: String(msg.id || `${msg.tabId || "tab"}-${msg.ts || Date.now()}`),
-          tab_id: String(msg.tabId || "").slice(0, 48),
-          user_id: user && user.id ? user.id : null,
-          name: String(msg.name || "Player").slice(0, 28),
-          text: String(msg.text || "").slice(0, 240),
-          created_at: new Date(msg.ts || Date.now()).toISOString(),
+          id: String((msg && msg.id) || `${(msg && msg.tabId) || "tab"}-${Date.now()}`),
+          tab_id: String((msg && msg.tabId) || "").slice(0, 48),
+          user_id: user.id,
+          username: cleanUsername,
+          name: cleanUsername,
+          text: cleanText,
+          is_deleted: false,
         }),
       });
-      return res.ok;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const rawErr = (data && (data.message || data.details || data.hint)) || "";
+        let friendly = friendlyApiError(res, data, "Could not send message.");
+        if (rawErr.toLowerCase().includes("rate limit")) {
+          friendly = "You are sending messages too quickly. Please wait 2 seconds.";
+        } else if (res.status === 403 || rawErr.toLowerCase().includes("row-level security")) {
+          friendly = "Your account cannot currently send chat messages (restricted or muted).";
+        }
+        return { ok: false, message: friendly };
+      }
+      const inserted = Array.isArray(data) ? data[0] : data;
+      return { ok: true, row: inserted || null };
     } catch {
-      return false;
+      return { ok: false, message: "Network error sending message." };
     }
   }
 
@@ -1517,6 +1558,251 @@
     }
   }
 
+  async function fetchMyAccountState() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, signed_in: false };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/get_my_account_state`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && typeof data === "object") {
+        if (data.missing_profile) {
+          await ensureOwnProfile((user.user_metadata && user.user_metadata.full_name) || "");
+          const retry = await authedFetch(`${baseUrl()}/rest/v1/rpc/get_my_account_state`, {
+            method: "POST",
+            body: JSON.stringify({}),
+          });
+          const retryData = await retry.json().catch(() => null);
+          if (retry.ok && retryData) return retryData;
+        }
+        return data;
+      }
+      // Graceful fallback if moderation SQL not yet installed
+      const pRes = await authedFetch(
+        `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username,role,account_status,status_reason,status_until,muted_until,pending_warning_reason,pending_warning_at,created_at`
+      );
+      if (pRes.ok) {
+        const rows = await pRes.json().catch(() => []);
+        if (Array.isArray(rows) && rows[0]) {
+          return { ok: true, signed_in: true, ...rows[0] };
+        }
+      }
+      return {
+        ok: true,
+        signed_in: true,
+        id: user.id,
+        role: "user",
+        account_status: "active",
+        status_reason: "",
+        status_until: null,
+        muted_until: null,
+      };
+    } catch {
+      return { ok: false, message: "Network error checking account status." };
+    }
+  }
+
+  async function acknowledgeMyWarning() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) return { ok: false };
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/acknowledge_my_warning`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      return { ok: res.ok };
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  async function deactivateOwnAccount() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Please sign in first." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/deactivate_own_account`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          message: (data && data.message) || friendlyApiError(res, data, "Could not deactivate account."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error deactivating account." };
+    }
+  }
+
+  async function reactivateOwnAccount() {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Please sign in first." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/reactivate_own_account`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          message: (data && data.message) || friendlyApiError(res, data, "Could not reactivate account."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error reactivating account." };
+    }
+  }
+
+  async function deleteOwnAccount(confirmation, password) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Please sign in first." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/functions/v1/delete-account`, {
+        method: "POST",
+        body: JSON.stringify({
+          confirmation: String(confirmation || "").trim(),
+          password: String(password || ""),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          message:
+            (data && (data.error || data.message)) ||
+            friendlyApiError(res, data, "Could not permanently delete account."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error contacting delete-account function." };
+    }
+  }
+
+  async function adminSearchChatMessages(options = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Authentication required." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/admin_search_chat_messages`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_username_prefix: String(options.usernamePrefix || "").trim(),
+          p_keyword: String(options.keyword || "").trim(),
+          p_from: options.fromIso || null,
+          p_to: options.toIso || null,
+          p_include_deleted: options.includeDeleted !== false,
+          p_limit: Math.max(1, Math.min(250, Number(options.limit) || 120)),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Unauthorized or failed loading chat monitor.") };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error loading chat monitor." };
+    }
+  }
+
+  async function adminGetUserModerationDetail(options = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Authentication required." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/admin_get_user_moderation_detail`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_user_id: options.userId || null,
+          p_username: options.username ? String(options.username).trim() : null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          message: (data && data.message) || friendlyApiError(res, data, "Could not load user details."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error loading user details." };
+    }
+  }
+
+  async function adminModerateUser(options = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Authentication required." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/admin_moderate_user`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_target_user_id: options.targetUserId || null,
+          p_action: String(options.action || "").trim().toLowerCase(),
+          p_reason: String(options.reason || "").trim(),
+          p_duration_minutes:
+            options.durationMinutes !== undefined && options.durationMinutes !== null
+              ? Number(options.durationMinutes)
+              : null,
+          p_message_id: options.messageId || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          message: (data && data.message) || friendlyApiError(res, data, "Moderation action failed."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error applying moderation action." };
+    }
+  }
+
+  async function adminListAuditLog(options = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, message: "Authentication required." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/admin_list_audit_log`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_action: String(options.action || "").trim(),
+          p_target_prefix: String(options.targetPrefix || "").trim(),
+          p_limit: Math.max(1, Math.min(300, Number(options.limit) || 150)),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, message: friendlyApiError(res, data, "Could not load audit log.") };
+      }
+      return data;
+    } catch {
+      return { ok: false, message: "Network error loading audit log." };
+    }
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -1538,6 +1824,15 @@
     submitScore,
     fetchTodayGlobalChat,
     saveGlobalChatMessage,
+    fetchMyAccountState,
+    acknowledgeMyWarning,
+    deactivateOwnAccount,
+    reactivateOwnAccount,
+    deleteOwnAccount,
+    adminSearchChatMessages,
+    adminGetUserModerationDetail,
+    adminModerateUser,
+    adminListAuditLog,
     fetchAppConfig,
     fetchProfileUsername,
     searchUsersByPrefix,
