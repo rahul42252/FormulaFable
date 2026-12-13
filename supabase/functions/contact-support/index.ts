@@ -79,7 +79,8 @@ function escapeHtml(raw: string): string {
 }
 
 function formatMessageParagraphs(text: string): string {
-  return String(text || "")
+  const safeBlocks = String(text || "")
+    .trim()
     .split(/\n{2,}/)
     .map((block) => {
       const lines = block
@@ -87,10 +88,11 @@ function formatMessageParagraphs(text: string): string {
         .map((l) => escapeHtml(l))
         .filter((l) => l.length > 0);
       if (!lines.length) return "";
-      return `<p style="margin:10px 0;color:#1f2937;line-height:1.58;">${lines.join("<br>")}</p>`;
+      return `<p style="margin:0 0 10px 0;color:#111827;font-size:15px;line-height:1.6;">${lines.join("<br>")}</p>`;
     })
     .filter(Boolean)
     .join("");
+  return safeBlocks || `<p style="margin:0;color:#111827;font-size:15px;line-height:1.6;">${escapeHtml(text)}</p>`;
 }
 
 function validateEmailSyntax(rawEmail: string): { ok: boolean; email: string; domain: string; error?: string } {
@@ -253,32 +255,39 @@ function formatUserCopyHtml(params: {
 }): string {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;background:#f0f7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-    <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #d1fae5;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(16,124,65,0.08);">
-      <div style="background:linear-gradient(135deg,#0b5d31,#107c41);padding:20px 24px;color:#ffffff;">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">Formula Fable Support · Copy of Your Request</div>
-        <h1 style="margin:6px 0 0;font-size:20px;line-height:1.3;">We received your message (${escapeHtml(params.ticketId)})</h1>
-      </div>
-      <div style="padding:22px 24px;font-size:15px;">
-        <p style="margin:0 0 14px;color:#1f2937;line-height:1.55;">
-          Hi ${escapeHtml(params.senderName || "there")}, thanks for reaching out to Formula Fable! Below is a copy of the support request you submitted. Our team will reply directly to <strong>${escapeHtml(params.senderEmail)}</strong>.
-        </p>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:14px;color:#334155;">
-          <div><strong>Ticket ID:</strong> ${escapeHtml(params.ticketId)}</div>
-          <div style="margin-top:4px;"><strong>Topic:</strong> ${escapeHtml(params.topic)}</div>
-          <div style="margin-top:4px;"><strong>Subject:</strong> ${escapeHtml(params.subject)}</div>
-        </div>
-        <div style="border-left:4px solid #107c41;padding-left:14px;margin:14px 0;">
-          ${formatMessageParagraphs(params.message)}
-        </div>
-        <div style="margin:22px 0 6px;">
-          <a href="${escapeHtml(params.gameUrl)}" style="display:inline-block;background:#107c41;color:#ffffff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:10px;">Back to Formula Fable</a>
-        </div>
-      </div>
-      <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;color:#64748b;">
-        Automatic confirmation copy · Please reply to this email if you need to add more details.
-      </div>
-    </div>
+  <body style="margin:0;padding:24px;background-color:#f0f7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #bbf7d0;border-radius:14px;overflow:hidden;">
+      <tr>
+        <td bgcolor="#107c41" style="background-color:#107c41;padding:20px 24px;color:#ffffff;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#dcfce7;">Formula Fable Support · Copy of Your Request</div>
+          <h1 style="margin:6px 0 0;font-size:20px;line-height:1.3;color:#ffffff;">We received your message (${escapeHtml(params.ticketId)})</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:22px 24px;font-size:15px;color:#111827;background-color:#ffffff;">
+          <p style="margin:0 0 16px;color:#111827;line-height:1.55;">
+            Hi ${escapeHtml(params.senderName || "there")}, thanks for contacting Formula Fable. Here is a full copy of your message. We will reply to <strong>${escapeHtml(params.senderEmail)}</strong>.
+          </p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:18px;">
+            <tr><td style="padding:10px 14px 4px;font-size:14px;color:#111827;"><strong>Ticket ID:</strong> ${escapeHtml(params.ticketId)}</td></tr>
+            <tr><td style="padding:4px 14px;font-size:14px;color:#111827;"><strong>Topic:</strong> ${escapeHtml(params.topic)}</td></tr>
+            <tr><td style="padding:4px 14px 10px;font-size:14px;color:#111827;"><strong>Subject:</strong> ${escapeHtml(params.subject)}</td></tr>
+          </table>
+          <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0b5d31;margin-bottom:8px;">Message</div>
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #107c41;border-radius:8px;padding:14px 16px;color:#111827;">
+            ${formatMessageParagraphs(params.message)}
+          </div>
+          <div style="margin:22px 0 6px;">
+            <a href="${escapeHtml(params.gameUrl)}" style="display:inline-block;background-color:#107c41;color:#ffffff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:10px;">Back to Formula Fable</a>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 24px;background-color:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;color:#475569;">
+          Automatic confirmation copy · Reply to this email anytime to add more details.
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
 }
@@ -296,26 +305,32 @@ function formatAdminTicketHtml(params: {
 }): string {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;background:#f0f7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-    <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #d1fae5;border-radius:16px;overflow:hidden;">
-      <div style="background:#0b5d31;padding:18px 24px;color:#ffffff;">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">New Support Ticket · ${escapeHtml(params.topic)}</div>
-        <h1 style="margin:6px 0 0;font-size:19px;">[${escapeHtml(params.ticketId)}] ${escapeHtml(params.subject)}</h1>
-      </div>
-      <div style="padding:20px 24px;font-size:14px;color:#1f2937;">
-        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
-          <tr><td style="padding:6px 0;color:#64748b;width:130px;">From Name:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(params.senderName || "(Not provided)")}</td></tr>
-          <tr><td style="padding:6px 0;color:#64748b;">Reply Email:</td><td style="padding:6px 0;font-weight:700;"><a href="mailto:${escapeHtml(params.senderEmail)}" style="color:#107c41;">${escapeHtml(params.senderEmail)}</a></td></tr>
-          <tr><td style="padding:6px 0;color:#64748b;">Account:</td><td style="padding:6px 0;">${escapeHtml(params.accountInfo)}</td></tr>
-          <tr><td style="padding:6px 0;color:#64748b;">Topic:</td><td style="padding:6px 0;">${escapeHtml(params.topic)}</td></tr>
-          <tr><td style="padding:6px 0;color:#64748b;">Submitted At:</td><td style="padding:6px 0;">${escapeHtml(params.submittedAt)}</td></tr>
-          <tr><td style="padding:6px 0;color:#64748b;">Origin Page:</td><td style="padding:6px 0;">${escapeHtml(params.pageUrl || "Unknown")}</td></tr>
-        </table>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #107c41;border-radius:10px;padding:14px 16px;">
-          ${formatMessageParagraphs(params.message)}
-        </div>
-      </div>
-    </div>
+  <body style="margin:0;padding:24px;background-color:#f0f7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background-color:#ffffff;border:1px solid #bbf7d0;border-radius:14px;overflow:hidden;">
+      <tr>
+        <td bgcolor="#0b5d31" style="background-color:#0b5d31;padding:18px 24px;color:#ffffff;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#dcfce7;">New Support Ticket · ${escapeHtml(params.topic)}</div>
+          <h1 style="margin:6px 0 0;font-size:19px;line-height:1.3;color:#ffffff;">[${escapeHtml(params.ticketId)}] ${escapeHtml(params.subject)}</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:20px 24px;font-size:14px;color:#111827;background-color:#ffffff;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:18px;">
+            <tr><td style="padding:6px 0;color:#475569;width:130px;vertical-align:top;">From Name:</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(params.senderName || "(Not provided)")}</td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Reply Email:</td><td style="padding:6px 0;font-weight:700;"><a href="mailto:${escapeHtml(params.senderEmail)}" style="color:#107c41;">${escapeHtml(params.senderEmail)}</a></td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Topic:</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(params.topic)}</td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Subject:</td><td style="padding:6px 0;font-weight:700;color:#111827;">${escapeHtml(params.subject)}</td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Account:</td><td style="padding:6px 0;color:#111827;">${escapeHtml(params.accountInfo)}</td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Submitted At:</td><td style="padding:6px 0;color:#111827;">${escapeHtml(params.submittedAt)}</td></tr>
+            <tr><td style="padding:6px 0;color:#475569;vertical-align:top;">Origin Page:</td><td style="padding:6px 0;color:#111827;">${escapeHtml(params.pageUrl || "Unknown")}</td></tr>
+          </table>
+          <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0b5d31;margin-bottom:8px;">Message</div>
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #107c41;border-radius:10px;padding:14px 16px;color:#111827;">
+            ${formatMessageParagraphs(params.message)}
+          </div>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
 }
