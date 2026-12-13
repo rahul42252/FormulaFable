@@ -259,7 +259,7 @@ function formatUserCopyHtml(params: {
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #bbf7d0;border-radius:14px;overflow:hidden;">
       <tr>
         <td bgcolor="#107c41" style="background-color:#107c41;padding:20px 24px;color:#ffffff;">
-          <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#dcfce7;">Formula Fable Support · Copy of Your Request</div>
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#dcfce7;">Formula Fable Support</div>
           <h1 style="margin:6px 0 0;font-size:20px;line-height:1.3;color:#ffffff;">We received your message (${escapeHtml(params.ticketId)})</h1>
         </td>
       </tr>
@@ -435,11 +435,11 @@ Deno.serve(async (req: Request) => {
   const ticketId = `FF-${submittedAt.slice(0, 10).replace(/-/g, "")}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
   const gameUrl = (Deno.env.get("GAME_URL") || "https://formulafable.itch.io/formula-fable").trim();
 
-  // 1. Send confirmation copy to user FIRST to catch bad/bouncing recipient addresses immediately
+  // 1. Send confirmation email to user FIRST to catch bad/bouncing recipient addresses immediately
   const userCopyResult = await sendEmail(mailCfg, {
     to: syntaxCheck.email,
     replyTo: mailCfg.supportInbox,
-    subject: `Copy of your Formula Fable Support Request (${ticketId})`,
+    subject: `Formula Fable Support Request (${ticketId})`,
     html: formatUserCopyHtml({
       ticketId,
       senderName,
@@ -449,7 +449,7 @@ Deno.serve(async (req: Request) => {
       message,
       gameUrl,
     }),
-    text: `Formula Fable Support - Copy of Your Request (${ticketId})\n\nTopic: ${topic}\nSubject: ${subject}\nFrom: ${senderName || "Player"} <${syntaxCheck.email}>\n\nMessage:\n${message}\n\nWe will reply to ${syntaxCheck.email} soon.`,
+    text: `Formula Fable Support Request (${ticketId})\n\nTopic: ${topic}\nSubject: ${subject}\nFrom: ${senderName || "Player"} <${syntaxCheck.email}>\n\nMessage:\n${message}\n\nWe will reply to ${syntaxCheck.email} soon.`,
   });
 
   if (!userCopyResult.ok) {
