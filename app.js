@@ -13251,7 +13251,7 @@ function initShopStoreUI() {
     const prevText = submitBtn ? submitBtn.textContent : "";
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "Verifying Email & Sending...";
+      submitBtn.textContent = "Sending...";
     }
 
     const res = await CloudLB.submitSupportRequest({
@@ -13267,7 +13267,7 @@ function initShopStoreUI() {
 
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = prevText || "Send & Email Me a Copy";
+      submitBtn.textContent = prevText || "Send Message";
     }
 
     if (!res || !res.ok) {
