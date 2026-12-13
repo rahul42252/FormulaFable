@@ -4,5 +4,7 @@
 !.env.example
 node_modules/
 paid-templates-upload/
+promo-short/
+story-reel-*/
 CLAUDE.md
 GEMINI.md
