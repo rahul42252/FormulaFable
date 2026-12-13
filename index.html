@@ -110,6 +110,9 @@
         <button id="start-practice-btn" class="btn btn--ghost btn--resume" type="button">
           Practice Mode
         </button>
+        <button id="start-shop-btn" class="btn btn--secondary btn--resume" type="button">
+          🛍️ Excel Templates Shop <span class="daily-pill">2 FREE</span>
+        </button>
         <button id="how-to-play-btn" class="btn btn--ghost btn--resume" type="button">
           How to Play
         </button>
@@ -254,6 +257,9 @@
         </button>
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
+        </button>
+        <button class="btn btn--ghost js-shop-open-btn" type="button">
+          🛍️ Shop
         </button>
         <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
           <span aria-hidden="true">🔔</span>
@@ -434,6 +440,9 @@
         </button>
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
+        </button>
+        <button class="btn btn--ghost js-shop-open-btn" type="button">
+          🛍️ Shop
         </button>
         <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
           <span aria-hidden="true">🔔</span>
@@ -705,6 +714,9 @@
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
         </button>
+        <button class="btn btn--ghost js-shop-open-btn" type="button">
+          🛍️ Shop
+        </button>
         <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
           <span aria-hidden="true">🔔</span>
           <span class="notif-badge js-notif-badge" hidden>0</span>
@@ -763,6 +775,81 @@
           <tbody id="leaderboard-body"></tbody>
         </table>
       </div>
+    </main>
+  </div>
+
+  <!-- Dedicated Excel Templates Store Screen -->
+  <div id="shop-screen" class="screen" aria-label="Excel Templates Shop" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <span class="topbar__logo" aria-hidden="true">fx</span>
+        <span class="topbar__title">Formula Fable</span>
+        <span class="topbar__world">Excel Templates Shop</span>
+      </div>
+      <div class="topbar__hud">
+        <span id="shop-owned-pill" class="online-pill-btn" hidden>
+          <span>✓</span>
+          <span id="shop-owned-count">0 Unlocked</span>
+        </span>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-badge js-notif-badge" hidden>0</span>
+        </button>
+        <button id="shop-map-btn" class="btn btn--ghost" type="button">World Map</button>
+        <button id="shop-home-btn" class="btn btn--ghost" type="button">Home</button>
+      </div>
+    </header>
+
+    <main class="shop-page-container">
+      <div id="shop-status-bar" class="friends-status" hidden></div>
+
+      <!-- Hero Anchor Bundle: Ultimate Vault (All 18 Templates) -->
+      <section id="shop-vault-hero" class="shop-vault-hero" aria-label="All 18 Templates Bundle"></section>
+
+      <!-- Free Lead Magnets ($0 Instant Download) -->
+      <section id="shop-free-section" aria-label="Free Starter Templates">
+        <div class="shop-section-head">
+          <div>
+            <h2 class="shop-section-title">🎁 Free Forever Essentials (Start Instantly)</h2>
+            <p class="shop-section-sub">Download both full Excel workbooks free—built with real formulas, How-to-Use guides, and Practice tabs.</p>
+          </div>
+        </div>
+        <div id="shop-free-grid" class="shop-catalog-grid"></div>
+      </section>
+
+      <!-- Curated Power Packs (Save up to 50%) -->
+      <section aria-label="Curated Power Packs">
+        <div class="shop-section-head">
+          <div>
+            <h2 class="shop-section-title">📦 Power Packs — Save Up to 50% vs Individual Sheets</h2>
+            <p class="shop-section-sub">Grouped by role so you get every workflow connected without paying per template.</p>
+          </div>
+        </div>
+        <div id="shop-packs-grid" class="shop-packs-grid"></div>
+      </section>
+
+      <!-- Individual Pro Templates Catalog -->
+      <section aria-label="All Individual Templates">
+        <div class="shop-section-head">
+          <div>
+            <h2 class="shop-section-title">📊 Browse Individual Templates (18 Workbooks)</h2>
+            <p class="shop-section-sub">Preview exact sheet tabs &amp; formulas inside every workbook before downloading or buying.</p>
+          </div>
+        </div>
+
+        <div class="shop-filter-bar">
+          <div class="leaderboard-tabs" role="tablist" aria-label="Template Categories">
+            <button type="button" class="btn btn--primary btn--sm js-shop-cat" data-shop-cat="all">All (18)</button>
+            <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="free">Free (2)</button>
+            <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="managers">Managers &amp; Leads (5)</button>
+            <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="business">Business &amp; Ops (6)</button>
+            <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="personal">Wealth &amp; Life (5)</button>
+          </div>
+          <input id="shop-search-input" class="practice-input" style="max-width:260px;" type="search" placeholder="Search templates or formulas..." aria-label="Search templates" />
+        </div>
+
+        <div id="shop-singles-grid" class="shop-catalog-grid"></div>
+      </section>
     </main>
   </div>
 
@@ -2130,6 +2217,33 @@
   <!-- Live Top-Right Pop-Up Toast Stack -->
   <div id="ff-toast-region" class="ff-toast-region" aria-live="polite" aria-label="Live Notifications"></div>
 
+  <!-- Shop Template Preview Modal -->
+  <div id="shop-preview-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="shop-preview-title" hidden>
+    <div class="celebration-card" style="max-width:560px;text-align:left;">
+      <div class="friends-modal-head">
+        <div>
+          <span id="shop-preview-badge" class="shop-pill"></span>
+          <h2 id="shop-preview-title" class="celebration-title" style="margin:6px 0 0;"></h2>
+        </div>
+        <button id="shop-preview-close-btn" class="btn btn--ghost btn--sm" type="button">✕ Close</button>
+      </div>
+      <p id="shop-preview-desc" class="celebration-subtitle" style="margin:8px 0 12px;"></p>
+
+      <div class="friends-section-title">Included Sheet Tabs</div>
+      <div id="shop-preview-tabs" class="shop-chip-row" style="margin-bottom:12px;"></div>
+
+      <div class="friends-section-title">Built-In Excel Formulas</div>
+      <div id="shop-preview-formulas" class="shop-chip-row" style="margin-bottom:12px;"></div>
+
+      <div id="shop-preview-upsell" class="shop-preview-upsell" hidden></div>
+
+      <div class="shop-card__footer" style="margin-top:14px;">
+        <div id="shop-preview-price-wrap" class="shop-price-inline"></div>
+        <button id="shop-preview-cta-btn" class="btn btn--primary" type="button"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Persistent Feedback / Report a Bug Button -->
   <a
     id="feedback-fab"
@@ -2145,12 +2259,13 @@
 
   <script src="./vendor/hyperformula.full.min.js"></script>
   <script src="./levels.js?v=4"></script>
+  <script src="./templates-catalog.js?v=3"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=11"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=22"></script>
+  <script src="./supabase-leaderboard.js?v=23"></script>
   <script src="./realtime.js?v=8"></script>
-  <script src="./app.js?v=60"></script>
+  <script src="./app.js?v=62"></script>
 </body>
 </html>

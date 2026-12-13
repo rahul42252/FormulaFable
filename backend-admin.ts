@@ -975,6 +975,68 @@ export function registerAdminBackend(app: Express) {
     res.json({ ok: true, users: Array.isArray(r.data) ? r.data : [] });
   });
 
+  app.get('/api/admin/shop', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin).' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_list_shop_data', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {},
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not load shop data. Ensure supabase-shop.sql is applied.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/shop/update', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin).' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_update_shop_product', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_sku: req.body?.sku || '',
+        p_price_cents: Number(req.body?.priceCents ?? 0),
+        p_compare_at_cents: req.body?.compareAtCents == null || req.body?.compareAtCents === '' ? null : Number(req.body.compareAtCents),
+        p_badge: req.body?.badge || null,
+        p_checkout_url: req.body?.checkoutUrl || null,
+        p_is_active: req.body?.isActive !== false,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not update product.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/shop/grant', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({ error: 'Sign in with a Supabase admin account (profiles.role = admin).' });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_grant_shop_entitlement', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_target_user_id: req.body?.targetUserId || null,
+        p_product_sku: req.body?.productSku || '',
+        p_note: req.body?.note || 'Granted by Admin',
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not grant template access.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
   // Optional Express-side email trigger for friend requests (used alongside Supabase Edge Function)
   app.post('/api/friends/notify-request', async (req: Request, res: Response) => {
     const resendApiKey = (process.env.RESEND_API_KEY || '').trim();

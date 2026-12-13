@@ -499,6 +499,7 @@
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="content" type="button">🧩 Levels &amp; Scenarios</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="moderation" type="button">🏆 Leaderboard &amp; Social</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="chatmod" type="button">🛡️ Chat Moderation &amp; Audit</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="shop" type="button">🛍️ Shop &amp; Templates</button>
     </nav>
 
     <!-- Tab 1: Overview -->
@@ -1145,6 +1146,92 @@
         </div>
       </div>
     </section>
+
+    <!-- Tab 7: Shop & Excel Templates -->
+    <section id="tab-shop" class="admin-panel js-admin-panel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;">Excel Templates Shop &amp; Monetization</h2>
+          <p class="subtitle" style="margin:4px 0 0;">Manage live USD pricing, external checkout URLs (Stripe Payment Links / Gumroad / Lemon Squeezy), or grant instant free access to players.</p>
+        </div>
+        <button id="shop-admin-refresh-btn" class="btn btn--ghost btn--sm" type="button">↻ Refresh Shop Data</button>
+      </div>
+
+      <div id="shop-admin-status" class="admin-status" hidden style="margin-top:12px;"></div>
+      <div id="shop-admin-kpis" class="admin-kpi-grid" style="margin-top:12px;"></div>
+
+      <h3 style="margin:16px 0 8px;">Grant Template / Vault Access to a Player</h3>
+      <form id="shop-grant-form" class="admin-actions-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;">
+        <div class="auth-field" style="flex:1 1 200px;margin:0;">
+          <label for="shop-grant-user-select">Player (signed up profile)</label>
+          <select id="shop-grant-user-select" class="practice-input"></select>
+        </div>
+        <div class="auth-field" style="flex:1 1 220px;margin:0;">
+          <label for="shop-grant-sku-select">Product / Pack / Vault</label>
+          <select id="shop-grant-sku-select" class="practice-input"></select>
+        </div>
+        <div class="auth-field" style="flex:1 1 180px;margin:0;">
+          <label for="shop-grant-note">Reason / Order Note</label>
+          <input id="shop-grant-note" class="practice-input" type="text" maxlength="160" placeholder="e.g. Manual VIP / Promo grant" value="Granted by Admin" />
+        </div>
+        <button id="shop-grant-btn" class="btn btn--primary btn--sm" type="submit">🎁 Unlock for Player</button>
+      </form>
+
+      <h3 style="margin:18px 0 8px;">Catalog Pricing &amp; Checkout Links (22 SKUs)</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>SKU / Title</th>
+              <th>Kind</th>
+              <th>Price ($)</th>
+              <th>Compare ($)</th>
+              <th>Badge</th>
+              <th>External Checkout URL (optional)</th>
+              <th>Active</th>
+              <th>Save</th>
+            </tr>
+          </thead>
+          <tbody id="shop-products-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="admin-two-col" style="margin-top:18px;">
+        <div>
+          <h3 style="margin:0 0 8px;">Recent Paid &amp; Pending Orders</h3>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User / Email</th>
+                  <th>SKU</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="shop-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;">Recent Unlocked Entitlements</h3>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>SKU</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody id="shop-entitlements-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Edit User Modal -->
@@ -1251,6 +1338,7 @@
 
   <script src="./levels.js?v=4"></script>
   <script src="./offlineScenarios.js?v=5"></script>
-  <script src="./admin.js?v=5"></script>
+  <script src="./templates-catalog.js?v=1"></script>
+  <script src="./admin.js?v=6"></script>
 </body>
 </html>

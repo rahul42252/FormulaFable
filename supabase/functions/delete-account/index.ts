@@ -164,7 +164,9 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Clean optional admin_users table if present
+  // Clean optional shop & admin tables if present
+  await adminClient.from("shop_entitlements").delete().eq("user_id", uid);
+  await adminClient.from("shop_orders").update({ user_id: null, email: "[deleted]" }).eq("user_id", uid);
   await adminClient.from("admin_users").delete().eq("user_id", uid);
 
   // Note: moderation_actions rows remain in the audit log with target_user_id set to NULL on user delete.

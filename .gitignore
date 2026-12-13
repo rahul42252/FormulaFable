@@ -3,5 +3,6 @@
 .env.*
 !.env.example
 node_modules/
+paid-templates-upload/
 CLAUDE.md
 GEMINI.md

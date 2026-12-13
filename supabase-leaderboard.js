@@ -1950,6 +1950,102 @@
     );
   }
 
+  // ---- Excel Templates Shop & Protected Downloads ----
+  async function fetchShopProducts() {
+    if (!isConfigured()) return { ok: false, products: [] };
+    try {
+      const res = await fetch(`${baseUrl()}/rest/v1/shop_products?is_active=eq.true&order=sort_order.asc`, {
+        method: "GET",
+        headers: headers({ Accept: "application/json" }),
+        cache: "no-store",
+      });
+      if (!res.ok) return { ok: false, products: [] };
+      const rows = await res.json().catch(() => []);
+      return { ok: true, products: Array.isArray(rows) ? rows : [] };
+    } catch {
+      return { ok: false, products: [] };
+    }
+  }
+
+  function fetchMyShopEntitlements() {
+    return callNotifRpc("get_my_shop_entitlements", {}, "Could not load unlocked templates.");
+  }
+
+  async function createTemplateCheckout(sku) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, auth_required: true, error: "Please sign in so purchased templates unlock on your account forever." };
+    }
+    try {
+      const returnUrl = typeof window !== "undefined" && window.location ? window.location.href : "";
+      const res = await authedFetch(`${baseUrl()}/functions/v1/create-template-checkout`, {
+        method: "POST",
+        body: JSON.stringify({ sku, returnUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          needs_payment_setup: Boolean(data && data.needs_payment_setup),
+          error: (data && (data.error || data.message)) || friendlyApiError(res, data, "Could not start checkout."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, error: "Network error starting checkout." };
+    }
+  }
+
+  async function downloadPaidTemplate(sku) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !session || !session.access_token) {
+      return { ok: false, auth_required: true, error: "Sign in to download purchased templates." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/functions/v1/download-template`, {
+        method: "POST",
+        body: JSON.stringify({ sku }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.ok) {
+        return {
+          ok: false,
+          error: (data && (data.error || data.message)) || friendlyApiError(res, data, "Could not prepare template download."),
+        };
+      }
+      return data;
+    } catch {
+      return { ok: false, error: "Network error downloading template." };
+    }
+  }
+
+  function adminListShopData() {
+    return callNotifRpc("admin_list_shop_data", {}, "Could not load shop management data.");
+  }
+
+  function adminUpdateShopProduct({ sku, priceCents, compareAtCents, badge, checkoutUrl, isActive }) {
+    return callNotifRpc(
+      "admin_update_shop_product",
+      {
+        p_sku: sku,
+        p_price_cents: Number(priceCents) || 0,
+        p_compare_at_cents: compareAtCents !== null && compareAtCents !== undefined && compareAtCents !== "" ? Number(compareAtCents) : null,
+        p_badge: badge || null,
+        p_checkout_url: checkoutUrl || null,
+        p_is_active: isActive !== false,
+      },
+      "Could not update shop product."
+    );
+  }
+
+  function adminGrantShopEntitlement({ targetUserId, sku, note }) {
+    return callNotifRpc(
+      "admin_grant_shop_entitlement",
+      { p_target_user_id: targetUserId, p_product_sku: sku, p_note: note || "Granted by Admin" },
+      "Could not grant template access."
+    );
+  }
+
   global.FormulaQuestCloudLB = {
     isConfigured,
     getPlayerId,
@@ -1997,6 +2093,13 @@
     adminResendNotification,
     adminListNotifications,
     adminGetUserNotifications,
+    fetchShopProducts,
+    fetchMyShopEntitlements,
+    createTemplateCheckout,
+    downloadPaidTemplate,
+    adminListShopData,
+    adminUpdateShopProduct,
+    adminGrantShopEntitlement,
     fetchAppConfig,
     fetchProfileUsername,
     searchUsersByPrefix,

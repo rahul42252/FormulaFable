@@ -467,6 +467,41 @@
       });
       return { ok: true, users: Array.isArray(rows) ? rows : [] };
     }
+    if (path === "/api/admin/shop" && method === "GET") {
+      const res = await sbRest("/rest/v1/rpc/admin_list_shop_data", {
+        method: "POST",
+        body: {},
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed loading shop data.");
+      return res;
+    }
+    if (path === "/api/admin/shop/update" && method === "POST") {
+      const res = await sbRest("/rest/v1/rpc/admin_update_shop_product", {
+        method: "POST",
+        body: {
+          p_sku: body.sku || "",
+          p_price_cents: Number(body.priceCents ?? 0),
+          p_compare_at_cents: body.compareAtCents == null || body.compareAtCents === "" ? null : Number(body.compareAtCents),
+          p_badge: body.badge || null,
+          p_checkout_url: body.checkoutUrl || null,
+          p_is_active: body.isActive !== false,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed updating product.");
+      return res;
+    }
+    if (path === "/api/admin/shop/grant" && method === "POST") {
+      const res = await sbRest("/rest/v1/rpc/admin_grant_shop_entitlement", {
+        method: "POST",
+        body: {
+          p_target_user_id: body.targetUserId || null,
+          p_product_sku: body.productSku || "",
+          p_note: body.note || "Granted by Admin",
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Failed granting template access.");
+      return res;
+    }
     throw new Error("This operation requires the Express backend with SUPABASE_SERVICE_ROLE_KEY.");
   }
 
@@ -2094,6 +2129,229 @@
     loadAuditLog();
   });
 
+  // --- Shop & Excel Templates Admin ---
+  const shopAdminStatus = document.getElementById("shop-admin-status");
+  const shopAdminKpis = document.getElementById("shop-admin-kpis");
+  const shopGrantForm = document.getElementById("shop-grant-form");
+  const shopGrantUserSelect = document.getElementById("shop-grant-user-select");
+  const shopGrantSkuSelect = document.getElementById("shop-grant-sku-select");
+  const shopGrantNoteInput = document.getElementById("shop-grant-note");
+  const shopGrantBtn = document.getElementById("shop-grant-btn");
+  const shopProductsTbody = document.getElementById("shop-products-tbody");
+  const shopOrdersTbody = document.getElementById("shop-orders-tbody");
+  const shopEntitlementsTbody = document.getElementById("shop-entitlements-tbody");
+  const shopRefreshBtn = document.getElementById("shop-admin-refresh-btn");
+
+  function fmtCentsUsd(cents) {
+    return `$${((Number(cents) || 0) / 100).toFixed(2)}`;
+  }
+
+  function populateShopGrantSelects(products) {
+    if (shopGrantUserSelect) {
+      const prevUser = shopGrantUserSelect.value;
+      shopGrantUserSelect.innerHTML = "";
+      const users = (cachedUsers || []).slice().sort((a, b) => String(a.username || "").localeCompare(String(b.username || "")));
+      if (!users.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No players loaded";
+        shopGrantUserSelect.appendChild(opt);
+      } else {
+        users.forEach((u) => {
+          const opt = document.createElement("option");
+          opt.value = u.id;
+          opt.textContent = `${u.username || "Player"} (${u.email || u.id})`;
+          shopGrantUserSelect.appendChild(opt);
+        });
+        if (prevUser) shopGrantUserSelect.value = prevUser;
+      }
+    }
+    if (shopGrantSkuSelect) {
+      const prevSku = shopGrantSkuSelect.value;
+      shopGrantSkuSelect.innerHTML = "";
+      const paidList = (products || []).filter((p) => (Number(p.price_cents) || 0) > 0 || (p.kind && p.kind !== "free"));
+      paidList.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.sku;
+        const priceLabel = (Number(p.price_cents) || 0) <= 0 ? "FREE" : fmtCentsUsd(p.price_cents);
+        opt.textContent = `${p.title} (${p.sku} · ${priceLabel})`;
+        shopGrantSkuSelect.appendChild(opt);
+      });
+      if (prevSku) shopGrantSkuSelect.value = prevSku;
+    }
+  }
+
+  function renderShopAdminData(data, fallbackOnly) {
+    const products = Array.isArray(data && data.products) ? data.products : [];
+    const orders = Array.isArray(data && data.orders) ? data.orders : [];
+    const entitlements = Array.isArray(data && data.entitlements) ? data.entitlements : [];
+    const metrics = (data && data.metrics) || {};
+
+    populateShopGrantSelects(products);
+
+    if (shopAdminKpis) {
+      shopAdminKpis.innerHTML = "";
+      const kpis = [
+        ["Total Revenue (Paid)", fmtCentsUsd(metrics.total_revenue_cents || 0)],
+        ["Paid Orders", Number(metrics.paid_orders_count || 0)],
+        ["Active Unlocked Access", entitlements.length],
+        ["Catalog SKUs", products.length],
+      ];
+      kpis.forEach(([label, val]) => {
+        const d = document.createElement("div");
+        d.className = "admin-kpi";
+        d.innerHTML = `<div class="admin-kpi__label">${escapeHtml(label)}</div><div class="admin-kpi__value">${escapeHtml(val)}</div>`;
+        shopAdminKpis.appendChild(d);
+      });
+    }
+
+    if (shopProductsTbody) {
+      shopProductsTbody.innerHTML = "";
+      products.forEach((p) => {
+        const tr = document.createElement("tr");
+        const priceDollars = ((Number(p.price_cents) || 0) / 100).toFixed(2);
+        const compareDollars = p.compare_at_cents != null ? ((Number(p.compare_at_cents) || 0) / 100).toFixed(2) : "";
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(p.title || p.sku)}</strong><br><small style="color:var(--muted);">${escapeHtml(p.sku)}</small></td>
+          <td>${escapeHtml(p.kind || "single")}</td>
+          <td><input class="practice-input js-sp-price" type="number" min="0" step="0.01" value="${escapeHtml(priceDollars)}" style="width:82px;" /></td>
+          <td><input class="practice-input js-sp-compare" type="number" min="0" step="0.01" value="${escapeHtml(compareDollars)}" placeholder="—" style="width:82px;" /></td>
+          <td><input class="practice-input js-sp-badge" type="text" maxlength="28" value="${escapeHtml(p.badge || "")}" placeholder="Badge" style="width:110px;" /></td>
+          <td><input class="practice-input js-sp-url" type="url" value="${escapeHtml(p.checkout_url || "")}" placeholder="https://buy.stripe.com/..." style="width:200px;" /></td>
+          <td style="text-align:center;"><input class="js-sp-active" type="checkbox" ${p.is_active !== false ? "checked" : ""} /></td>
+          <td><button class="btn btn--primary btn--sm js-sp-save" type="button"${fallbackOnly ? " disabled" : ""}>Save</button></td>
+        `;
+        const saveBtn = tr.querySelector(".js-sp-save");
+        if (saveBtn) {
+          saveBtn.addEventListener("click", async () => {
+            const priceVal = Number(tr.querySelector(".js-sp-price").value);
+            const compareRaw = tr.querySelector(".js-sp-compare").value.trim();
+            const compareCents = compareRaw === "" ? null : Math.round(Number(compareRaw) * 100);
+            const badge = tr.querySelector(".js-sp-badge").value.trim();
+            const checkoutUrl = tr.querySelector(".js-sp-url").value.trim();
+            const isActive = tr.querySelector(".js-sp-active").checked;
+            try {
+              saveBtn.disabled = true;
+              await apiReq("/api/admin/shop/update", {
+                method: "POST",
+                body: {
+                  sku: p.sku,
+                  priceCents: Math.max(0, Math.round((Number.isFinite(priceVal) ? priceVal : 0) * 100)),
+                  compareAtCents: compareCents,
+                  badge: badge || null,
+                  checkoutUrl: checkoutUrl || null,
+                  isActive,
+                },
+              });
+              setStatus(shopAdminStatus, `Saved "${p.title || p.sku}" pricing & checkout settings.`, false);
+              await loadShopAdminData();
+            } catch (err) {
+              setStatus(shopAdminStatus, err.message || "Could not update shop product.", true);
+            } finally {
+              saveBtn.disabled = false;
+            }
+          });
+        }
+        shopProductsTbody.appendChild(tr);
+      });
+    }
+
+    if (shopOrdersTbody) {
+      shopOrdersTbody.innerHTML = "";
+      if (!orders.length) {
+        shopOrdersTbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No orders recorded yet.</td></tr>`;
+      } else {
+        orders.forEach((o) => {
+          const tr = document.createElement("tr");
+          const who = o.username ? `${o.username} (${o.email || ""})` : (o.email || o.user_id || "Guest");
+          const pill = o.status === "paid" ? '<span class="admin-pill-ok">paid</span>' : `<span class="admin-pill-banned" style="background:#fef3c7;color:#92400e;">${escapeHtml(o.status || "pending")}</span>`;
+          tr.innerHTML = `
+            <td>${o.created_at ? escapeHtml(new Date(o.created_at).toLocaleString()) : "—"}</td>
+            <td>${escapeHtml(who)}</td>
+            <td><strong>${escapeHtml(o.product_sku)}</strong></td>
+            <td>${escapeHtml(fmtCentsUsd(o.amount_cents))}</td>
+            <td>${pill}</td>
+          `;
+          shopOrdersTbody.appendChild(tr);
+        });
+      }
+    }
+
+    if (shopEntitlementsTbody) {
+      shopEntitlementsTbody.innerHTML = "";
+      if (!entitlements.length) {
+        shopEntitlementsTbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No unlocked entitlements yet.</td></tr>`;
+      } else {
+        entitlements.forEach((e) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${e.created_at ? escapeHtml(new Date(e.created_at).toLocaleString()) : "—"}</td>
+            <td><strong>${escapeHtml(e.username || e.user_id || "User")}</strong></td>
+            <td>${escapeHtml(e.product_sku)}</td>
+            <td>${escapeHtml(e.note || "—")}</td>
+          `;
+          shopEntitlementsTbody.appendChild(tr);
+        });
+      }
+    }
+  }
+
+  async function loadShopAdminData() {
+    if (!shopProductsTbody) return;
+    try {
+      const res = await apiReq("/api/admin/shop");
+      setStatus(shopAdminStatus, "", false);
+      renderShopAdminData(res, false);
+    } catch (err) {
+      const catList = Array.isArray(window.FORMULA_FABLE_TEMPLATES_CATALOG) ? window.FORMULA_FABLE_TEMPLATES_CATALOG : [];
+      const fallbackProducts = catList.map((item) => ({
+        sku: item.sku,
+        kind: item.kind || "single",
+        title: item.title,
+        price_cents: item.price_cents,
+        compare_at_cents: item.compare_at_cents,
+        badge: item.badge || "",
+        checkout_url: "",
+        is_active: true,
+      }));
+      renderShopAdminData({ products: fallbackProducts, orders: [], entitlements: [], metrics: {} }, true);
+      setStatus(
+        shopAdminStatus,
+        `Shop backend preview mode (${err && err.message ? err.message : "run supabase-shop.sql in Supabase SQL Editor to enable live editing & orders"}).`,
+        true
+      );
+    }
+  }
+
+  if (shopRefreshBtn) {
+    shopRefreshBtn.addEventListener("click", loadShopAdminData);
+  }
+  if (shopGrantForm) {
+    shopGrantForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targetUserId = shopGrantUserSelect ? shopGrantUserSelect.value : "";
+      const productSku = shopGrantSkuSelect ? shopGrantSkuSelect.value : "";
+      const note = shopGrantNoteInput ? shopGrantNoteInput.value.trim() : "Granted by Admin";
+      if (!targetUserId || !productSku) {
+        setStatus(shopAdminStatus, "Choose both a player and a product SKU first.", true);
+        return;
+      }
+      try {
+        if (shopGrantBtn) shopGrantBtn.disabled = true;
+        await apiReq("/api/admin/shop/grant", {
+          method: "POST",
+          body: { targetUserId, productSku, note: note || "Granted by Admin" },
+        });
+        setStatus(shopAdminStatus, `Unlocked "${productSku}" for player and notified them.`, false);
+        await loadShopAdminData();
+      } catch (err) {
+        setStatus(shopAdminStatus, err.message || "Failed unlocking product.", true);
+      } finally {
+        if (shopGrantBtn) shopGrantBtn.disabled = false;
+      }
+    });
+  }
+
   async function loadUsersAndAnalytics() {
     const [anRes, usRes] = await Promise.all([apiReq("/api/admin/analytics"), apiReq("/api/admin/users")]);
     renderOverviewKPIs(anRes.metrics || {});
@@ -2109,6 +2367,7 @@
       renderConfigControls();
       renderGameStructureAnalysis();
       await Promise.all([loadUsersAndAnalytics(), loadModerationData(), loadChatModFeed()]);
+      await loadShopAdminData();
     } catch (err) {
       setStatus(globalStatus, err.message || "Failed loading backend data. Ensure supabase-backend-admin.sql is applied.", true);
     }

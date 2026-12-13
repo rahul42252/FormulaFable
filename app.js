@@ -595,6 +595,7 @@ const viewLeaderboardBtn = document.getElementById("view-leaderboard-btn");
 const dailyHomeBtn = document.getElementById("daily-home-btn");
 
 const leaderboardScreen = document.getElementById("leaderboard-screen");
+const shopScreen = document.getElementById("shop-screen");
 const friendsScreen = document.getElementById("friends-screen");
 const leaderboardBody = document.getElementById("leaderboard-body");
 const playerNameInput = document.getElementById("player-name-input");
@@ -1150,7 +1151,7 @@ function syncBackgroundMusic() {
     SoundFX.startMusic("celebrate");
     return;
   }
-  if (currentScreenEl === startScreen || currentScreenEl === worldMapScreen) {
+  if (currentScreenEl === startScreen || currentScreenEl === worldMapScreen || currentScreenEl === shopScreen) {
     SoundFX.startMusic("home");
     return;
   }
@@ -1162,7 +1163,7 @@ function switchScreen(activeEl) {
     stopTimedQuestionClock();
   }
   currentScreenEl = activeEl;
-  [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen, friendsScreen].forEach((screen) => {
+  [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen, shopScreen, friendsScreen].forEach((screen) => {
     if (!screen) return;
     const isTarget = screen === activeEl;
     screen.hidden = !isTarget;
@@ -11758,15 +11759,9 @@ function initSocialAndMultiplayerUI() {
           const btn = document.querySelector(".js-profile-open-btn");
           if (btn) btn.click();
         } else if (target === "shop") {
-          openWorldMap();
-          enqueueRawToast({
-            id: `shop-info-${Date.now()}`,
-            type: "system",
-            title: "Shop & Boosts",
-            body: "Themes, boosts & VIP items live in the Formula Fable Hub!",
-            priority: "normal",
-            effective_at: new Date().toISOString(),
-          });
+          if (typeof window.__openShopScreen === "function") {
+            window.__openShopScreen();
+          }
         }
         return;
       }
@@ -12493,7 +12488,595 @@ function bootFormulaFable() {
   syncBackgroundMusic();
   initPlayerAuthUI();
   initSocialAndMultiplayerUI();
+  initShopStoreUI();
   initFormulaAutocomplete();
+}
+
+function initShopStoreUI() {
+  const CloudLB = window.FormulaQuestCloudLB || null;
+  const shopStartBtn = document.getElementById("start-shop-btn");
+  const shopNavBtns = document.querySelectorAll(".js-shop-open-btn");
+  const shopMapBtn = document.getElementById("shop-map-btn");
+  const shopHomeBtn = document.getElementById("shop-home-btn");
+  const shopStatusBar = document.getElementById("shop-status-bar");
+  const shopOwnedPill = document.getElementById("shop-owned-pill");
+  const shopOwnedCount = document.getElementById("shop-owned-count");
+  const shopVaultHero = document.getElementById("shop-vault-hero");
+  const shopFreeGrid = document.getElementById("shop-free-grid");
+  const shopPacksGrid = document.getElementById("shop-packs-grid");
+  const shopSinglesGrid = document.getElementById("shop-singles-grid");
+  const shopSearchInput = document.getElementById("shop-search-input");
+  const shopCatBtns = document.querySelectorAll(".js-shop-cat");
+
+  const previewOverlay = document.getElementById("shop-preview-overlay");
+  const previewCloseBtn = document.getElementById("shop-preview-close-btn");
+  const previewBadge = document.getElementById("shop-preview-badge");
+  const previewTitle = document.getElementById("shop-preview-title");
+  const previewDesc = document.getElementById("shop-preview-desc");
+  const previewTabs = document.getElementById("shop-preview-tabs");
+  const previewFormulas = document.getElementById("shop-preview-formulas");
+  const previewUpsell = document.getElementById("shop-preview-upsell");
+  const previewPriceWrap = document.getElementById("shop-preview-price-wrap");
+  const previewCtaBtn = document.getElementById("shop-preview-cta-btn");
+
+  const localCatalog = Array.isArray(window.FORMULA_FABLE_TEMPLATES_CATALOG)
+    ? window.FORMULA_FABLE_TEMPLATES_CATALOG
+    : [];
+
+  const shopState = {
+    products: localCatalog.slice(),
+    ownedSkus: new Set(["monthly-budget-planner", "debt-payoff-planner"]),
+    category: "all",
+    query: "",
+    busySku: null,
+  };
+
+  function formatUsd(cents) {
+    const c = Number(cents) || 0;
+    if (c <= 0) return "FREE";
+    return `$${(c / 100).toFixed(2)}`;
+  }
+
+  function showShopStatus(msg, isErr) {
+    if (!shopStatusBar) return;
+    if (!msg) {
+      shopStatusBar.hidden = true;
+      shopStatusBar.textContent = "";
+      shopStatusBar.classList.remove("friends-status--error");
+      return;
+    }
+    shopStatusBar.textContent = msg;
+    shopStatusBar.classList.toggle("friends-status--error", Boolean(isErr));
+    shopStatusBar.hidden = false;
+  }
+
+  function isOwned(product) {
+    if (!product) return false;
+    if (product.is_free || product.price_cents <= 0) return true;
+    return shopState.ownedSkus.has(product.sku) || shopState.ownedSkus.has("vault-all-18");
+  }
+
+  function triggerFileDownload(url, filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || "FormulaFable_Template.xlsx";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function findBundlesForProduct(product) {
+    const pack =
+      product && product.kind === "single"
+        ? shopState.products.find(
+            (p) => p.kind === "pack" && Array.isArray(p.included_skus) && p.included_skus.includes(product.sku)
+          )
+        : null;
+    const vault = shopState.products.find((p) => p.sku === "vault-all-18") || null;
+    return { pack, vault };
+  }
+
+  function hasValidCheckoutUrl(item) {
+    return Boolean(item && item.checkout_url && /^https:\/\//i.test(item.checkout_url));
+  }
+
+  function openExternalCheckout(item, triggerLabel) {
+    window.open(item.checkout_url, "_blank", "noopener,noreferrer");
+    showShopStatus(
+      `Opened "${triggerLabel || item.title}" checkout on itch.io in a new tab—your .xlsx download unlocks immediately upon purchase.`,
+      false
+    );
+  }
+
+  async function handleProductAction(product, btnEl) {
+    if (!product || shopState.busySku) return;
+    playSound("playClick");
+    showShopStatus("");
+
+    // 1. Free lead-magnet template -> instant direct download
+    if (product.is_free || product.price_cents <= 0) {
+      const freeUrl = product.public_url || `./public/templates/${product.sku}.xlsx`;
+      triggerFileDownload(freeUrl, `${product.title.replace(/[^A-Za-z0-9_-]+/g, "_")}.xlsx`);
+      showShopStatus(`Downloading ${product.title} (.xlsx)...`, false);
+      return;
+    }
+
+    // 2. Owned single template -> fetch 60-sec signed download URL
+    if (isOwned(product)) {
+      if (product.kind !== "single") {
+        // Jump down to included individual cards so they can download any workbook in the pack
+        const singlesEl = document.getElementById("shop-singles-grid");
+        if (singlesEl) singlesEl.scrollIntoView({ behavior: "smooth" });
+        showShopStatus(`"${product.title}" is unlocked! Pick any included workbook below to download its .xlsx file.`, false);
+        return;
+      }
+      if (!CloudLB || !CloudLB.downloadPaidTemplate) return;
+      shopState.busySku = product.sku;
+      if (btnEl) btnEl.disabled = true;
+      const res = await CloudLB.downloadPaidTemplate(product.sku);
+      shopState.busySku = null;
+      if (btnEl) btnEl.disabled = false;
+      if (!res || !res.ok || !res.url) {
+        showShopStatus((res && res.error) || "Could not prepare template download.", true);
+        return;
+      }
+      triggerFileDownload(res.url, res.filename || `${product.sku}.xlsx`);
+      showShopStatus(`Downloading ${product.title} (.xlsx)...`, false);
+      return;
+    }
+
+    // 3. External Checkout Link (e.g. itch.io -> Payoneer) opens directly without extra sign-in wall
+    if (hasValidCheckoutUrl(product)) {
+      openExternalCheckout(product, product.title);
+      return;
+    }
+
+    const { pack, vault } = findBundlesForProduct(product);
+    const bundleFallback = hasValidCheckoutUrl(pack) ? pack : hasValidCheckoutUrl(vault) ? vault : null;
+
+    // 4. Server-hosted checkout (Stripe / Payoneer Checkout API) or Bundle Upsell Fallback
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (!user) {
+      if (bundleFallback) {
+        openPreviewModal(product);
+        return;
+      }
+      if (typeof window.__openAuthModal === "function") {
+        window.__openAuthModal("login", {
+          promptText: `Sign in or create a free account so "${product.title}" unlocks permanently across all your devices.`,
+        });
+      }
+      return;
+    }
+
+    if (CloudLB && CloudLB.createTemplateCheckout) {
+      shopState.busySku = product.sku;
+      const prevTxt = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Opening Checkout...";
+      }
+      const res = await CloudLB.createTemplateCheckout(product.sku);
+      shopState.busySku = null;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = prevTxt;
+      }
+
+      if (res && res.ok && res.url) {
+        window.open(res.url, "_blank", "noopener,noreferrer");
+        showShopStatus("Checkout opened in a new tab. Once payment finishes, click Refresh or reload to download!", false);
+        return;
+      }
+
+      if (res && res.needs_payment_setup && bundleFallback) {
+        openPreviewModal(product);
+        return;
+      }
+
+      showShopStatus(
+        (res && res.error) || "Online checkout is not configured yet for this item.",
+        true
+      );
+      return;
+    }
+
+    if (bundleFallback) {
+      openPreviewModal(product);
+    }
+  }
+
+  function openPreviewModal(product) {
+    if (!previewOverlay || !product) return;
+    playSound("playClick");
+    const owned = isOwned(product);
+    if (previewBadge) {
+      previewBadge.textContent = owned && !product.is_free ? "UNLOCKED" : product.badge || (product.is_free ? "FREE" : product.category.toUpperCase());
+      previewBadge.className = `shop-pill${product.is_free ? " shop-pill--free" : owned ? " shop-pill--owned" : ""}`;
+    }
+    if (previewTitle) previewTitle.textContent = product.title;
+    if (previewDesc) previewDesc.textContent = product.description || product.tagline || "";
+
+    if (previewTabs) {
+      previewTabs.innerHTML = "";
+      (Array.isArray(product.tabs) ? product.tabs : []).forEach((t) => {
+        const s = document.createElement("span");
+        s.className = "shop-mini-chip";
+        s.textContent = `📄 ${t}`;
+        previewTabs.appendChild(s);
+      });
+    }
+    if (previewFormulas) {
+      previewFormulas.innerHTML = "";
+      (Array.isArray(product.formulas) ? product.formulas : []).forEach((f) => {
+        const s = document.createElement("span");
+        s.className = "shop-mini-chip";
+        s.textContent = `fx ${f}`;
+        previewFormulas.appendChild(s);
+      });
+    }
+
+    const { pack, vault } = findBundlesForProduct(product);
+    const bundleFallback = hasValidCheckoutUrl(pack) ? pack : hasValidCheckoutUrl(vault) ? vault : null;
+
+    if (previewUpsell) {
+      if (product.kind === "single" && !product.is_free && !owned) {
+        previewUpsell.innerHTML = "";
+        const parts = [];
+        if (pack) parts.push(`${pack.title} (${formatUsd(pack.price_cents)})`);
+        if (vault) parts.push(`All-18 Ultimate Vault (${formatUsd(vault.price_cents)} · Save 66%)`);
+        if (parts.length) {
+          const msg = document.createElement("span");
+          msg.textContent = `💡 Save big: Included in ${parts.join(" and ")}. `;
+          previewUpsell.appendChild(msg);
+          if (hasValidCheckoutUrl(vault) && (!bundleFallback || bundleFallback.sku !== vault.sku)) {
+            const vLink = document.createElement("a");
+            vLink.href = vault.checkout_url;
+            vLink.target = "_blank";
+            vLink.rel = "noopener noreferrer";
+            vLink.textContent = `Unlock All 18 (${formatUsd(vault.price_cents)}) ↗`;
+            vLink.style.fontWeight = "800";
+            vLink.style.color = "var(--excel-green-dark)";
+            previewUpsell.appendChild(vLink);
+          }
+          previewUpsell.hidden = false;
+        } else {
+          previewUpsell.hidden = true;
+        }
+      } else {
+        previewUpsell.hidden = true;
+      }
+    }
+
+    if (previewPriceWrap) {
+      previewPriceWrap.innerHTML = "";
+      const nowSpan = document.createElement("span");
+      nowSpan.className = "shop-price-inline__now";
+      nowSpan.textContent = formatUsd(product.price_cents);
+      previewPriceWrap.appendChild(nowSpan);
+      if (product.compare_at_cents && product.compare_at_cents > product.price_cents) {
+        const wasSpan = document.createElement("span");
+        wasSpan.className = "shop-price-inline__was";
+        wasSpan.textContent = formatUsd(product.compare_at_cents);
+        previewPriceWrap.appendChild(wasSpan);
+      }
+    }
+
+    if (previewCtaBtn) {
+      if (product.is_free || product.price_cents <= 0) {
+        previewCtaBtn.textContent = "⬇ Download Free (.xlsx)";
+      } else if (owned) {
+        previewCtaBtn.textContent = product.kind === "single" ? "⬇ Download (.xlsx)" : "✓ Unlocked in Account";
+      } else if (!hasValidCheckoutUrl(product) && bundleFallback) {
+        previewCtaBtn.textContent = `Get ${bundleFallback.kind === "vault" ? "All-18 Vault" : "Pack"} · ${formatUsd(bundleFallback.price_cents)} ↗`;
+      } else {
+        previewCtaBtn.textContent = `Buy Now · ${formatUsd(product.price_cents)}`;
+      }
+      previewCtaBtn.onclick = () => {
+        previewOverlay.hidden = true;
+        if (!product.is_free && !owned && !hasValidCheckoutUrl(product) && bundleFallback) {
+          openExternalCheckout(bundleFallback, bundleFallback.title);
+          return;
+        }
+        handleProductAction(product, null);
+      };
+    }
+
+    previewOverlay.hidden = false;
+  }
+
+  function buildProductCard(product) {
+    const owned = isOwned(product);
+    const card = document.createElement("article");
+    card.className = `shop-card${product.is_free ? " shop-card--free" : product.kind === "pack" ? " shop-card--pack" : ""}`;
+
+    const topSection = document.createElement("div");
+
+    const topRow = document.createElement("div");
+    topRow.className = "shop-card__top";
+    const leftPill = document.createElement("span");
+    if (product.is_free) {
+      leftPill.className = "shop-pill shop-pill--free";
+      leftPill.textContent = "FREE";
+    } else if (owned) {
+      leftPill.className = "shop-pill shop-pill--owned";
+      leftPill.textContent = "UNLOCKED";
+    } else if (product.badge) {
+      leftPill.className = "shop-pill shop-pill--hot";
+      leftPill.textContent = product.badge;
+    } else {
+      leftPill.className = "shop-pill";
+      leftPill.textContent = product.kind === "pack" ? "POWER PACK" : product.category;
+    }
+
+    const tabsCountSpan = document.createElement("span");
+    tabsCountSpan.className = "pp-section-sub";
+    const tLen = Array.isArray(product.tabs) ? product.tabs.length : 0;
+    tabsCountSpan.textContent = product.kind === "pack" ? `${(product.included_skus || []).length} Sheets` : `${tLen} Tabs`;
+    topRow.append(leftPill, tabsCountSpan);
+
+    const titleEl = document.createElement("h3");
+    titleEl.className = "shop-card__title";
+    titleEl.textContent = product.title;
+
+    const taglineEl = document.createElement("p");
+    taglineEl.className = "shop-card__tagline";
+    taglineEl.textContent = product.tagline || product.description || "";
+
+    const chipsDiv = document.createElement("div");
+    chipsDiv.className = "shop-chip-row";
+    const previewList = product.kind === "pack" ? product.tabs : product.formulas;
+    (Array.isArray(previewList) ? previewList.slice(0, 4) : []).forEach((chipTxt) => {
+      const ch = document.createElement("span");
+      ch.className = "shop-mini-chip";
+      ch.textContent = product.kind === "pack" ? chipTxt : `fx ${chipTxt}`;
+      chipsDiv.appendChild(ch);
+    });
+
+    topSection.append(topRow, titleEl, taglineEl, chipsDiv);
+
+    const footer = document.createElement("div");
+    footer.className = "shop-card__footer";
+
+    const priceWrap = document.createElement("div");
+    priceWrap.className = "shop-price-inline";
+    const nowEl = document.createElement("span");
+    nowEl.className = "shop-price-inline__now";
+    nowEl.textContent = formatUsd(product.price_cents);
+    priceWrap.appendChild(nowEl);
+    if (product.compare_at_cents && product.compare_at_cents > product.price_cents) {
+      const wasEl = document.createElement("span");
+      wasEl.className = "shop-price-inline__was";
+      wasEl.textContent = formatUsd(product.compare_at_cents);
+      priceWrap.appendChild(wasEl);
+    }
+
+    const btnGroup = document.createElement("div");
+    btnGroup.style.display = "flex";
+    btnGroup.style.gap = "6px";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "btn btn--ghost btn--sm";
+    prevBtn.textContent = "Preview";
+    prevBtn.addEventListener("click", () => openPreviewModal(product));
+
+    const ctaBtn = document.createElement("button");
+    ctaBtn.type = "button";
+    if (product.is_free || product.price_cents <= 0) {
+      ctaBtn.className = "btn btn--primary btn--sm";
+      ctaBtn.textContent = "⬇ Free .xlsx";
+    } else if (owned) {
+      ctaBtn.className = "btn btn--primary btn--sm";
+      ctaBtn.textContent = product.kind === "single" ? "⬇ Download" : "✓ Unlocked";
+    } else if (!hasValidCheckoutUrl(product) && product.kind === "single") {
+      const { pack, vault } = findBundlesForProduct(product);
+      const bundleFallback = hasValidCheckoutUrl(pack) ? pack : hasValidCheckoutUrl(vault) ? vault : null;
+      ctaBtn.className = "btn btn--secondary btn--sm";
+      ctaBtn.textContent = bundleFallback ? "Get via Pack" : `Buy ${formatUsd(product.price_cents)}`;
+    } else {
+      ctaBtn.className = "btn btn--secondary btn--sm";
+      ctaBtn.textContent = `Buy ${formatUsd(product.price_cents)}`;
+    }
+    ctaBtn.addEventListener("click", () => handleProductAction(product, ctaBtn));
+
+    btnGroup.append(prevBtn, ctaBtn);
+    footer.append(priceWrap, btnGroup);
+    card.append(topSection, footer);
+    return card;
+  }
+
+  function renderShopStore() {
+    const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
+    if (shopOwnedPill && shopOwnedCount) {
+      const paidOwned = shopState.products.filter((p) => p.kind === "single" && !p.is_free && isOwned(p)).length;
+      shopOwnedPill.hidden = !user;
+      shopOwnedCount.textContent = `${paidOwned} Pro Unlocked`;
+    }
+
+    // 1. Hero Vault
+    const vault = shopState.products.find((p) => p.sku === "vault-all-18");
+    if (shopVaultHero && vault) {
+      const vaultOwned = isOwned(vault);
+      shopVaultHero.innerHTML = "";
+      const leftDiv = document.createElement("div");
+      const badgeEl = document.createElement("div");
+      badgeEl.className = "shop-vault-badge";
+      badgeEl.textContent = vaultOwned ? "✓ COMPLETE VAULT UNLOCKED" : `🔥 ${vault.badge || "BEST VALUE · SAVE 66%"}`;
+      const h1 = document.createElement("h1");
+      h1.className = "shop-vault-title";
+      h1.textContent = vault.title;
+      const pSub = document.createElement("p");
+      pSub.className = "shop-vault-sub";
+      pSub.textContent = vault.description;
+      const perks = document.createElement("div");
+      perks.className = "shop-vault-perks";
+      ["✓ 18 Real .xlsx Workbooks", "✓ Built-in Practice & Guides", "✓ Instant Download", "✓ Lifetime Access"].forEach((txt) => {
+        const sp = document.createElement("span");
+        sp.className = "shop-vault-perk";
+        sp.textContent = txt;
+        perks.appendChild(sp);
+      });
+      leftDiv.append(badgeEl, h1, pSub, perks);
+
+      const rightCard = document.createElement("div");
+      rightCard.className = "shop-vault-cta-card";
+      const stack = document.createElement("div");
+      stack.className = "shop-price-stack";
+      const now = document.createElement("span");
+      now.className = "shop-price-now";
+      now.textContent = formatUsd(vault.price_cents);
+      const was = document.createElement("span");
+      was.className = "shop-price-was";
+      was.textContent = formatUsd(vault.compare_at_cents || 8884);
+      stack.append(now, was);
+
+      const subNote = document.createElement("div");
+      subNote.className = "pp-section-sub";
+      subNote.style.marginBottom = "10px";
+      subNote.textContent = vaultOwned ? "All 18 templates unlocked for your account" : "Only $1.87 per Pro template · Save $58.85";
+
+      const buyVaultBtn = document.createElement("button");
+      buyVaultBtn.type = "button";
+      buyVaultBtn.className = "btn btn--primary btn--full";
+      buyVaultBtn.textContent = vaultOwned ? "✓ View Unlocked Templates ↓" : `⚡ Unlock All 18 for ${formatUsd(vault.price_cents)}`;
+      buyVaultBtn.addEventListener("click", () => handleProductAction(vault, buyVaultBtn));
+
+      const freeJumpBtn = document.createElement("button");
+      freeJumpBtn.type = "button";
+      freeJumpBtn.className = "btn btn--ghost btn--sm btn--full";
+      freeJumpBtn.style.marginTop = "8px";
+      freeJumpBtn.textContent = "🎁 Try 2 Free Templates First ↓";
+      freeJumpBtn.addEventListener("click", () => {
+        const fs = document.getElementById("shop-free-section");
+        if (fs) fs.scrollIntoView({ behavior: "smooth" });
+      });
+
+      rightCard.append(stack, subNote, buyVaultBtn, freeJumpBtn);
+      shopVaultHero.append(leftDiv, rightCard);
+    }
+
+    // 2. Free Lead Magnets
+    if (shopFreeGrid) {
+      shopFreeGrid.innerHTML = "";
+      shopState.products.filter((p) => p.is_free).forEach((p) => shopFreeGrid.appendChild(buildProductCard(p)));
+    }
+
+    // 3. 3 Power Packs
+    if (shopPacksGrid) {
+      shopPacksGrid.innerHTML = "";
+      shopState.products.filter((p) => p.kind === "pack").forEach((p) => shopPacksGrid.appendChild(buildProductCard(p)));
+    }
+
+    // 4. Individual Singles Catalog
+    if (shopSinglesGrid) {
+      shopSinglesGrid.innerHTML = "";
+      const q = shopState.query.trim().toLowerCase();
+      const filtered = shopState.products.filter((p) => {
+        if (p.kind !== "single") return false;
+        if (shopState.category !== "all" && p.category !== shopState.category) return false;
+        if (!q) return true;
+        const hay = `${p.title} ${p.tagline} ${(p.formulas || []).join(" ")} ${(p.tabs || []).join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (!filtered.length) {
+        shopSinglesGrid.innerHTML = '<div class="friends-empty">No templates match your search.</div>';
+      } else {
+        filtered.forEach((p) => shopSinglesGrid.appendChild(buildProductCard(p)));
+      }
+    }
+  }
+
+  async function refreshShopFromCloud() {
+    if (!CloudLB) {
+      renderShopStore();
+      return;
+    }
+    const [prodRes, entRes] = await Promise.all([
+      CloudLB.fetchShopProducts ? CloudLB.fetchShopProducts() : Promise.resolve(null),
+      CloudLB.fetchMyShopEntitlements ? CloudLB.fetchMyShopEntitlements() : Promise.resolve(null),
+    ]);
+    if (prodRes && prodRes.ok && Array.isArray(prodRes.products) && prodRes.products.length > 0) {
+      const localDefaults = new Map(
+        (Array.isArray(window.FORMULA_FABLE_TEMPLATES_CATALOG) ? window.FORMULA_FABLE_TEMPLATES_CATALOG : []).map((x) => [x.sku, x])
+      );
+      shopState.products = prodRes.products.map((row) => {
+        const def = localDefaults.get(row.sku);
+        if (!row.checkout_url && def && def.checkout_url) {
+          return { ...row, checkout_url: def.checkout_url };
+        }
+        return row;
+      });
+    }
+    const nextOwned = new Set(["monthly-budget-planner", "debt-payoff-planner"]);
+    if (entRes && entRes.ok && Array.isArray(entRes.owned_skus)) {
+      entRes.owned_skus.forEach((s) => nextOwned.add(s));
+    }
+    shopState.ownedSkus = nextOwned;
+    renderShopStore();
+  }
+
+  function openShopScreen() {
+    if (!shopScreen) return;
+    switchScreen(shopScreen);
+    renderShopStore();
+    refreshShopFromCloud();
+  }
+  window.__openShopScreen = openShopScreen;
+
+  if (shopStartBtn) shopStartBtn.addEventListener("click", () => { playSound("playClick"); openShopScreen(); });
+  shopNavBtns.forEach((btn) => btn.addEventListener("click", () => { playSound("playClick"); openShopScreen(); }));
+  if (shopMapBtn) shopMapBtn.addEventListener("click", () => { playSound("playClick"); openWorldMap(); });
+  if (shopHomeBtn) shopHomeBtn.addEventListener("click", () => { playSound("playClick"); switchScreen(startScreen); });
+
+  shopCatBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("playClick");
+      shopState.category = btn.getAttribute("data-shop-cat") || "all";
+      shopCatBtns.forEach((b) => {
+        const active = b.getAttribute("data-shop-cat") === shopState.category;
+        b.classList.toggle("btn--primary", active);
+        b.classList.toggle("btn--ghost", !active);
+      });
+      renderShopStore();
+    });
+  });
+
+  if (shopSearchInput) {
+    shopSearchInput.addEventListener("input", () => {
+      shopState.query = shopSearchInput.value || "";
+      renderShopStore();
+    });
+  }
+
+  if (previewCloseBtn) previewCloseBtn.addEventListener("click", () => { if (previewOverlay) previewOverlay.hidden = true; });
+  if (previewOverlay) {
+    previewOverlay.addEventListener("click", (e) => {
+      if (e.target === previewOverlay) previewOverlay.hidden = true;
+    });
+  }
+
+  // Handle return from Checkout (?shop_checkout=success|cancelled)
+  try {
+    const sp = new URLSearchParams(window.location.search || "");
+    const checkoutState = sp.get("shop_checkout");
+    if (checkoutState === "success") {
+      const sku = sp.get("sku") || "";
+      window.history.replaceState(null, "", window.location.pathname);
+      openShopScreen();
+      showShopStatus(`Thank you! Your purchase${sku ? ` (${sku})` : ""} is unlocking now—click Download on your templates below.`, false);
+      window.setTimeout(refreshShopFromCloud, 2500);
+    } else if (checkoutState === "cancelled") {
+      window.history.replaceState(null, "", window.location.pathname);
+      openShopScreen();
+      showShopStatus("Checkout was cancelled—no payment was charged.", false);
+    }
+  } catch {
+    // Ignore URL errors
+  }
+
+  renderShopStore();
 }
 
 function startWithFacebookInstantFallback() {
