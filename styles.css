@@ -2583,10 +2583,7 @@ body.ff-app-shell > .screen,
 /* Online Presence, Multiplayer Arena & Live Chat */
 .start-presence-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
   margin-bottom: 14px;
 }
 
@@ -2596,7 +2593,7 @@ body.ff-app-shell > .screen,
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(16, 124, 65, 0.25);
+  border: 1px solid rgba(16, 124, 65, 0.28);
   background: #ffffff;
   color: var(--excel-green-dark);
   font-family: inherit;
@@ -2615,6 +2612,48 @@ body.ff-app-shell > .screen,
 
 .social-pill-icon {
   flex: 0 0 auto;
+}
+
+.social-follow-banner {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 124, 65, 0.25);
+  background: var(--excel-green-light);
+  color: var(--excel-green-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+}
+
+.social-follow-banner:hover {
+  border-color: var(--excel-green);
+  background: #dcfce7;
+  transform: translateY(-1px);
+}
+
+.shop-social-bar {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(16, 124, 65, 0.22);
+  background: var(--excel-green-light);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.shop-social-bar__text {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--excel-green-dark);
 }
 
 .online-pill-btn {
