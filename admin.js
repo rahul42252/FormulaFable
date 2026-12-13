@@ -190,6 +190,10 @@
       ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && adminSession) {
+      saveSession(null);
+      showLogin("Session expired. Please sign in again.");
+    }
     if (!res.ok) {
       throw new Error(data.message || data.msg || data.error_description || data.error || `Error ${res.status}`);
     }
@@ -311,16 +315,84 @@
           id: `admin-${Date.now().toString(36)}`,
           tab_id: "admin-console",
           user_id: adminSession.user.id,
+          username: "Formula Fable Admin",
           name: "Formula Fable Admin",
-          text: String(opts.body.text || "").slice(0, 240),
+          text: String(opts.body.text || "").trim().slice(0, 300),
           created_at: new Date().toISOString(),
         },
       });
       return { ok: true };
     }
     if (path.startsWith("/api/admin/chat/") && opts.method === "DELETE") {
-      await sbRest(`/rest/v1/global_chat_messages?id=eq.${path.split("/").pop()}`, { method: "DELETE" });
-      return { ok: true };
+      const msgId = decodeURIComponent(path.split("/").pop());
+      const res = await sbRest("/rest/v1/rpc/admin_moderate_user", {
+        method: "POST",
+        body: {
+          p_target_user_id: (opts.body && opts.body.targetUserId) || null,
+          p_action: "delete_message",
+          p_reason: (opts.body && opts.body.reason) || "Removed from Control Backend",
+          p_duration_minutes: null,
+          p_message_id: msgId,
+        },
+      });
+      if (res && res.ok === false) throw new Error(res.message || "Could not soft-delete message.");
+      return { ok: true, data: res };
+    }
+    if (path.startsWith("/api/admin/mod/chat-search")) {
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const res = await sbRest("/rest/v1/rpc/admin_search_chat_messages", {
+        method: "POST",
+        body: {
+          p_username_prefix: q.get("prefix") || "",
+          p_keyword: q.get("keyword") || "",
+          p_from: q.get("from") || null,
+          p_to: q.get("to") || null,
+          p_include_deleted: q.get("includeDeleted") !== "false",
+          p_limit: Number(q.get("limit")) || 120,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Could not search chat messages.");
+      return res;
+    }
+    if (path.startsWith("/api/admin/mod/user")) {
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const res = await sbRest("/rest/v1/rpc/admin_get_user_moderation_detail", {
+        method: "POST",
+        body: {
+          p_user_id: q.get("userId") || null,
+          p_username: q.get("username") || null,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "User moderation profile not found.");
+      return res;
+    }
+    if (path === "/api/admin/mod/action" && opts.method === "POST") {
+      const b = opts.body || {};
+      const res = await sbRest("/rest/v1/rpc/admin_moderate_user", {
+        method: "POST",
+        body: {
+          p_target_user_id: b.targetUserId || null,
+          p_action: b.action || "",
+          p_reason: b.reason || "",
+          p_duration_minutes: b.durationMinutes ?? null,
+          p_message_id: b.messageId || null,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Moderation action failed.");
+      return res;
+    }
+    if (path.startsWith("/api/admin/mod/audit-log")) {
+      const q = new URLSearchParams(path.split("?")[1] || "");
+      const res = await sbRest("/rest/v1/rpc/admin_list_audit_log", {
+        method: "POST",
+        body: {
+          p_action: q.get("action") || "",
+          p_target_prefix: q.get("prefix") || "",
+          p_limit: Number(q.get("limit")) || 150,
+        },
+      });
+      if (!res || res.ok === false) throw new Error((res && res.message) || "Could not load audit log.");
+      return res;
     }
     throw new Error("This operation requires the Express backend with SUPABASE_SERVICE_ROLE_KEY.");
   }
@@ -395,18 +467,19 @@
   });
 
   // Tab switching
-  document.querySelectorAll(".js-admin-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      document.querySelectorAll(".js-admin-tab").forEach((b) => {
-        const active = b.dataset.tab === target;
-        b.classList.toggle("btn--primary", active);
-        b.classList.toggle("btn--ghost", !active);
-      });
-      document.querySelectorAll(".js-admin-panel").forEach((p) => {
-        p.hidden = p.id !== `tab-${target}`;
-      });
+  function switchAdminTab(target) {
+    document.querySelectorAll(".js-admin-tab").forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("btn--primary", active);
+      b.classList.toggle("btn--ghost", !active);
     });
+    document.querySelectorAll(".js-admin-panel").forEach((p) => {
+      p.hidden = p.id !== `tab-${target}`;
+    });
+  }
+
+  document.querySelectorAll(".js-admin-tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchAdminTab(btn.dataset.tab));
   });
 
   function renderGameStructureAnalysis() {
@@ -488,9 +561,15 @@
         <td><strong>${totalPts}</strong></td>
         <td>🔥 ${prog.bestStreak || 0} · 📅 ${prog.dailyState ? prog.dailyState.bestDailyStreak || 0 : 0}d</td>
         <td>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}</td>
-        <td><button class="btn btn--primary btn--sm" type="button">Edit</button></td>
+        <td class="admin-row-actions">
+          <button class="btn btn--primary btn--sm js-row-edit-btn" type="button">Edit</button>
+          <button class="btn btn--ghost btn--sm js-row-mod-btn" type="button">🛡️ Moderate</button>
+        </td>
       `;
-      tr.querySelector("button").addEventListener("click", () => openEditUserModal(u));
+      tr.querySelector(".js-row-edit-btn").addEventListener("click", () => openEditUserModal(u));
+      tr.querySelector(".js-row-mod-btn").addEventListener("click", () => {
+        openChatModerationForUser({ userId: u.id, username: u.username });
+      });
       usersTbody.appendChild(tr);
     });
   }
@@ -906,12 +985,35 @@
       const chatBody = document.getElementById("admin-chat-tbody");
       chatBody.innerHTML = "";
       (chatRes.messages || []).forEach((m) => {
+        const sender = m.username || m.name || "[deleted user]";
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(m.name)}</strong></td><td>${escapeHtml(m.text)}</td><td>${new Date(m.created_at).toLocaleString()}</td><td><button class="btn btn--danger btn--sm" type="button">Delete</button></td>`;
-        tr.querySelector("button").addEventListener("click", async () => {
-          await apiReq(`/api/admin/chat/${encodeURIComponent(m.id)}`, { method: "DELETE" });
-          await loadModerationData();
-        });
+        const statusBadge = m.is_deleted
+          ? '<span class="admin-pill-banned">Deleted</span>'
+          : '<span class="admin-pill-ok">Live</span>';
+        tr.innerHTML = `
+          <td>
+            <button class="admin-mod-user-link js-chat-sender-btn" type="button">${escapeHtml(sender)}</button>
+          </td>
+          <td>${escapeHtml(m.text)}</td>
+          <td>${statusBadge}</td>
+          <td>${new Date(m.created_at).toLocaleString()}</td>
+          <td class="admin-row-actions">
+            <button class="btn btn--ghost btn--sm js-chat-inspect-btn" type="button">Inspect</button>
+            ${m.is_deleted ? "" : '<button class="btn btn--danger btn--sm js-chat-softdel-btn" type="button">Soft Delete</button>'}
+          </td>
+        `;
+        const openSender = () => openChatModerationForUser({ userId: m.user_id, username: sender });
+        tr.querySelector(".js-chat-sender-btn").addEventListener("click", openSender);
+        tr.querySelector(".js-chat-inspect-btn").addEventListener("click", openSender);
+        const delBtn = tr.querySelector(".js-chat-softdel-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", async () => {
+            await openChatModerationForUser(
+              { userId: m.user_id, username: sender },
+              { action: "delete_message", messageId: m.id, messageText: m.text }
+            );
+          });
+        }
         chatBody.appendChild(tr);
       });
 
@@ -944,14 +1046,549 @@
     }
   }
 
+  const openChatModFromTabBtn = document.getElementById("admin-open-chatmod-from-tab-btn");
+  if (openChatModFromTabBtn) {
+    openChatModFromTabBtn.addEventListener("click", () => {
+      switchAdminTab("chatmod");
+      loadChatModFeed();
+    });
+  }
+
   document.getElementById("admin-chat-post-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("admin-chat-text-input");
     const text = input.value.trim();
     if (!text) return;
-    await apiReq("/api/admin/chat", { method: "POST", body: { text, name: "Formula Fable Admin" } });
-    input.value = "";
-    await loadModerationData();
+    try {
+      await apiReq("/api/admin/chat", { method: "POST", body: { text, name: "Formula Fable Admin" } });
+      input.value = "";
+      setStatus(globalStatus, "Admin broadcast sent to Global Chat.", false);
+      await Promise.all([loadModerationData(), loadChatModFeed()]);
+    } catch (err) {
+      setStatus(globalStatus, err.message || "Could not post admin chat message.", true);
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Integrated Chat Moderation, Account Actions & Audit Log Controller
+  // ---------------------------------------------------------------------------
+  let cmSelectedUser = null;
+  let cmPendingAction = null;
+
+  const cmStatus = document.getElementById("cm-status");
+  const cmRoleWarning = document.getElementById("cm-role-warning");
+  const cmMonitorView = document.getElementById("cm-view-monitor");
+  const cmAuditView = document.getElementById("cm-view-audit");
+  const cmSubtabMonitorBtn = document.getElementById("cm-subtab-monitor-btn");
+  const cmSubtabAuditBtn = document.getElementById("cm-subtab-audit-btn");
+  const cmRefreshBtn = document.getElementById("cm-refresh-btn");
+  const cmBroadcastForm = document.getElementById("cm-broadcast-form");
+  const cmBroadcastInput = document.getElementById("cm-broadcast-input");
+  const cmSearchForm = document.getElementById("cm-search-form");
+  const cmSearchUserInput = document.getElementById("cm-search-user-input");
+  const cmSearchKeywordInput = document.getElementById("cm-search-keyword-input");
+  const cmSearchFromInput = document.getElementById("cm-search-from-input");
+  const cmSearchToInput = document.getElementById("cm-search-to-input");
+  const cmIncludeDeletedCb = document.getElementById("cm-include-deleted-checkbox");
+  const cmMatchedUsersBar = document.getElementById("cm-matched-users-bar");
+  const cmFeedTitle = document.getElementById("cm-feed-title");
+  const cmFeedCount = document.getElementById("cm-feed-count");
+  const cmFeedList = document.getElementById("cm-feed-list");
+
+  const cmClearUserBtn = document.getElementById("cm-clear-user-btn");
+  const cmUserEmpty = document.getElementById("cm-user-empty");
+  const cmUserDetail = document.getElementById("cm-user-detail");
+  const cmUserName = document.getElementById("cm-user-name");
+  const cmUserRoleBadge = document.getElementById("cm-user-role-badge");
+  const cmUserStatusBadge = document.getElementById("cm-user-status-badge");
+  const cmUserMuteBadge = document.getElementById("cm-user-mute-badge");
+  const cmUserMeta = document.getElementById("cm-user-meta");
+  const cmUserSelfGuard = document.getElementById("cm-user-self-guard");
+  const cmUserActionsBar = document.getElementById("cm-user-actions-bar");
+  const cmBtnUnmute = document.getElementById("cm-btn-unmute");
+  const cmBtnUnsuspend = document.getElementById("cm-btn-unsuspend");
+  const cmBtnUnban = document.getElementById("cm-btn-unban");
+  const cmConfirmBox = document.getElementById("cm-action-confirm-box");
+  const cmConfirmHeading = document.getElementById("cm-confirm-heading");
+  const cmDurationWrap = document.getElementById("cm-duration-wrap");
+  const cmDurationPreset = document.getElementById("cm-duration-preset");
+  const cmCustomMinsWrap = document.getElementById("cm-custom-mins-wrap");
+  const cmCustomMinsInput = document.getElementById("cm-custom-mins-input");
+  const cmReasonInput = document.getElementById("cm-reason-input");
+  const cmConfirmCancelBtn = document.getElementById("cm-confirm-cancel-btn");
+  const cmConfirmSubmitBtn = document.getElementById("cm-confirm-submit-btn");
+  const cmUserMessages = document.getElementById("cm-user-messages");
+  const cmUserActionsHistory = document.getElementById("cm-user-actions-history");
+
+  const cmAuditActionFilter = document.getElementById("cm-audit-action-filter");
+  const cmAuditTargetInput = document.getElementById("cm-audit-target-input");
+  const cmAuditTbody = document.getElementById("cm-audit-tbody");
+
+  function cmShowRoleWarning(errMsg) {
+    if (!cmRoleWarning) return;
+    if (!errMsg) {
+      cmRoleWarning.hidden = true;
+      cmRoleWarning.innerHTML = "";
+      return;
+    }
+    const emailHint = (adminSession && adminSession.user && adminSession.user.email) || "YOUR_ADMIN_EMAIL@example.com";
+    const isAuthErr = /unauthorized|admin role required|permission denied|jwt/i.test(errMsg);
+    if (isAuthErr) {
+      cmRoleWarning.innerHTML = `
+        <strong>Admin Chat Moderation Setup Needed:</strong> Your account (${escapeHtml(emailHint)}) is signed into Control Backend (<code>admin_users</code>),
+        but server-side chat moderation RPCs require <code>public.profiles.role = 'admin'</code>.
+        Run <code>supabase-chat-moderation-account.sql</code> and this SQL in Supabase SQL Editor, then click Refresh Moderation:
+        <pre style="margin:8px 0 0;padding:8px;background:#fff;border:1px solid #fecaca;border-radius:8px;overflow-x:auto;font-size:0.78rem;">update public.profiles p set role = 'admin', updated_at = now() from auth.users u where p.id = u.id and lower(u.email) = lower('${escapeHtml(emailHint)}');</pre>
+      `;
+    } else {
+      cmRoleWarning.textContent = errMsg;
+    }
+    cmRoleWarning.hidden = false;
+  }
+
+  function cmSwitchSubtab(view) {
+    const isAudit = view === "audit";
+    cmMonitorView.hidden = isAudit;
+    cmAuditView.hidden = !isAudit;
+    cmSubtabMonitorBtn.classList.toggle("btn--primary", !isAudit);
+    cmSubtabMonitorBtn.classList.toggle("btn--ghost", isAudit);
+    cmSubtabAuditBtn.classList.toggle("btn--primary", isAudit);
+    cmSubtabAuditBtn.classList.toggle("btn--ghost", !isAudit);
+    if (isAudit) loadAuditLog();
+  }
+
+  function formatModTime(ts) {
+    if (!ts) return "—";
+    try {
+      return new Date(ts).toLocaleString();
+    } catch {
+      return String(ts);
+    }
+  }
+
+  function renderChatMessageCard(msg, { compact = false } = {}) {
+    const card = document.createElement("div");
+    card.className = `admin-mod-msg-card${msg.is_deleted ? " admin-mod-msg-card--deleted" : ""}`;
+    const uname = msg.username || msg.name || "[deleted user]";
+    const canDelete = !msg.is_deleted;
+    card.innerHTML = `
+      <div class="admin-mod-msg-head">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${compact ? `<strong>${escapeHtml(uname)}</strong>` : `<button class="admin-mod-user-link js-cm-user-btn" type="button">${escapeHtml(uname)}</button>`}
+          ${msg.is_deleted ? '<span class="admin-pill-banned">Soft Deleted</span>' : ""}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:var(--text-muted);">${escapeHtml(formatModTime(msg.created_at))}</span>
+          ${canDelete ? '<button class="btn btn--danger btn--sm js-cm-del-msg-btn" type="button" style="padding:2px 8px;font-size:0.74rem;">Delete</button>' : ""}
+        </div>
+      </div>
+      <div class="admin-mod-msg-text">${escapeHtml(msg.text)}</div>
+    `;
+    const userBtn = card.querySelector(".js-cm-user-btn");
+    if (userBtn) {
+      userBtn.addEventListener("click", () => {
+        if (msg.user_id || uname !== "[deleted user]") {
+          inspectModUser({ userId: msg.user_id || null, username: uname });
+        }
+      });
+    }
+    const delBtn = card.querySelector(".js-cm-del-msg-btn");
+    if (delBtn) {
+      delBtn.addEventListener("click", async () => {
+        let loaded = Boolean(cmSelectedUser && msg.user_id && cmSelectedUser.id === msg.user_id);
+        if (!loaded && (msg.user_id || (uname && uname !== "[deleted user]"))) {
+          loaded = await inspectModUser({ userId: msg.user_id || null, username: uname }, { silentNotFound: true });
+        }
+        if (!loaded) showDeletedProfilePlaceholder(uname);
+        stageModAction("delete_message", {
+          targetUserId: msg.user_id || null,
+          targetUsername: uname,
+          messageId: msg.id,
+          messageText: msg.text,
+        });
+      });
+    }
+    return card;
+  }
+
+  async function loadChatModFeed() {
+    if (!cmFeedList) return;
+    setStatus(cmStatus, "", false);
+    const prefix = cmSearchUserInput.value.trim();
+    const keyword = cmSearchKeywordInput.value.trim();
+    const fromVal = cmSearchFromInput.value ? new Date(`${cmSearchFromInput.value}T00:00:00`).toISOString() : "";
+    const toVal = cmSearchToInput.value ? new Date(`${cmSearchToInput.value}T23:59:59.999`).toISOString() : "";
+    const includeDeleted = cmIncludeDeletedCb.checked;
+
+    const params = new URLSearchParams();
+    if (prefix) params.set("prefix", prefix);
+    if (keyword) params.set("keyword", keyword);
+    if (fromVal) params.set("from", fromVal);
+    if (toVal) params.set("to", toVal);
+    params.set("includeDeleted", includeDeleted ? "true" : "false");
+    params.set("limit", "120");
+
+    try {
+      const res = await apiReq(`/api/admin/mod/chat-search?${params.toString()}`);
+      cmShowRoleWarning("");
+      const msgs = Array.isArray(res.messages) ? res.messages : [];
+      const matchedUsers = Array.isArray(res.matched_users) ? res.matched_users : [];
+
+      cmFeedTitle.textContent = prefix || keyword || fromVal || toVal ? "Filtered Chat Messages" : "Recent Global Chat Messages";
+      cmFeedCount.textContent = `${msgs.length} message${msgs.length === 1 ? "" : "s"}`;
+
+      if (matchedUsers.length > 0) {
+        cmMatchedUsersBar.hidden = false;
+        cmMatchedUsersBar.innerHTML = "<strong>Matched users:</strong> ";
+        matchedUsers.forEach((u) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn--ghost btn--sm";
+          btn.textContent = `${u.username} (${u.account_status})`;
+          btn.addEventListener("click", () => inspectModUser({ userId: u.id, username: u.username }));
+          cmMatchedUsersBar.appendChild(btn);
+        });
+        if (prefix && (!cmSelectedUser || !cmSelectedUser.id)) {
+          inspectModUser({ userId: matchedUsers[0].id, username: matchedUsers[0].username });
+        }
+      } else {
+        cmMatchedUsersBar.hidden = true;
+        cmMatchedUsersBar.innerHTML = "";
+      }
+
+      cmFeedList.innerHTML = "";
+      if (!msgs.length) {
+        cmFeedList.innerHTML = '<div style="font-size:0.86rem;color:var(--text-muted);padding:12px;">No messages match your current filters.</div>';
+      } else {
+        msgs.forEach((m) => cmFeedList.appendChild(renderChatMessageCard(m)));
+      }
+    } catch (err) {
+      cmShowRoleWarning(err.message || "Could not load chat moderation feed.");
+    }
+  }
+
+  function cancelStagedModAction() {
+    cmPendingAction = null;
+    if (cmConfirmBox) cmConfirmBox.hidden = true;
+    if (cmReasonInput) cmReasonInput.value = "";
+  }
+
+  function stageModAction(action, meta = {}) {
+    if (!cmConfirmBox) return;
+    const targetName = meta.targetUsername || (cmSelectedUser && cmSelectedUser.username) || "Player";
+    const targetUserId = meta.targetUserId !== undefined ? meta.targetUserId : cmSelectedUser && cmSelectedUser.id;
+    cmPendingAction = {
+      action,
+      targetUserId: targetUserId || null,
+      targetUsername: targetName,
+      messageId: meta.messageId || null,
+    };
+
+    const labels = {
+      warn: "Send Warning",
+      mute: "Mute User",
+      suspend: "Suspend Account",
+      ban: "Ban Account Permanently",
+      unmute: "Unmute User",
+      unsuspend: "Unsuspend Account",
+      unban: "Unban Account",
+      delete_message: "Soft-Delete Message",
+    };
+    cmConfirmHeading.textContent = `${labels[action] || action}: ${targetName}${meta.messageText ? ` ("${String(meta.messageText).slice(0, 60)}")` : ""}`;
+    const needsDuration = action === "mute" || action === "suspend";
+    cmDurationWrap.hidden = !needsDuration;
+    cmCustomMinsWrap.hidden = !needsDuration || cmDurationPreset.value !== "custom";
+    cmReasonInput.value = "";
+    cmConfirmBox.hidden = false;
+    cmReasonInput.focus();
+  }
+
+  function showDeletedProfilePlaceholder(uname) {
+    cmSelectedUser = null;
+    cmUserEmpty.hidden = true;
+    cmUserDetail.hidden = false;
+    cmClearUserBtn.hidden = false;
+    cmUserName.textContent = uname || "[deleted user]";
+    cmUserRoleBadge.textContent = "role: deleted";
+    cmUserStatusBadge.textContent = "deleted";
+    cmUserStatusBadge.className = "admin-pill-muted";
+    cmUserMuteBadge.hidden = true;
+    cmUserMeta.textContent = "Account has been deleted; you can still soft-delete its orphaned messages below.";
+    cmUserSelfGuard.hidden = true;
+    cmUserActionsBar.querySelectorAll(".js-cm-action-btn").forEach((b) => {
+      b.disabled = true;
+    });
+    cmBtnUnmute.hidden = true;
+    cmBtnUnsuspend.hidden = true;
+    cmBtnUnban.hidden = true;
+    cmUserMessages.innerHTML = "";
+    cmUserActionsHistory.innerHTML = "";
+  }
+
+  async function inspectModUser({ userId, username }, { silentNotFound = false } = {}) {
+    if (!userId && (!username || username === "[deleted user]")) return false;
+    cancelStagedModAction();
+    const params = new URLSearchParams();
+    if (userId) params.set("userId", userId);
+    else if (username) params.set("username", username);
+
+    try {
+      const res = await apiReq(`/api/admin/mod/user?${params.toString()}`);
+      cmShowRoleWarning("");
+      const u = res.user;
+      cmSelectedUser = u;
+      cmUserEmpty.hidden = true;
+      cmUserDetail.hidden = false;
+      cmClearUserBtn.hidden = false;
+
+      cmUserName.textContent = u.username;
+      cmUserRoleBadge.textContent = `role: ${u.role}`;
+      cmUserStatusBadge.textContent = u.account_status;
+      cmUserStatusBadge.className =
+        u.account_status === "banned" || u.account_status === "suspended"
+          ? "admin-pill-banned"
+          : u.account_status === "deactivated"
+            ? "admin-pill-muted"
+            : "admin-pill-ok";
+
+      const isMuted = Boolean(u.muted_until && Date.parse(u.muted_until) > Date.now());
+      cmUserMuteBadge.hidden = !isMuted;
+      if (isMuted) cmUserMuteBadge.textContent = `Muted until ${formatModTime(u.muted_until)}`;
+
+      const metaLines = [
+        `Joined: <strong>${escapeHtml(formatModTime(u.created_at))}</strong> · Total chat messages: <strong>${u.message_count ?? 0}</strong>`,
+      ];
+      if (u.status_until) metaLines.push(`Restriction ends: <strong>${escapeHtml(formatModTime(u.status_until))}</strong>`);
+      if (u.status_reason) metaLines.push(`Reason: <em>${escapeHtml(u.status_reason)}</em>`);
+      cmUserMeta.innerHTML = metaLines.join("<br />");
+
+      const selfId = adminSession && adminSession.user && adminSession.user.id;
+      const isProtected = u.id === selfId || u.role === "admin";
+      cmUserSelfGuard.hidden = !isProtected;
+      if (isProtected) {
+        cmUserSelfGuard.textContent = u.id === selfId ? "You cannot moderate your own account." : "Admins cannot take moderation actions against another admin.";
+      }
+
+      cmUserActionsBar.querySelectorAll(".js-cm-action-btn").forEach((b) => {
+        b.disabled = isProtected;
+      });
+      cmBtnUnmute.hidden = !isMuted;
+      cmBtnUnsuspend.hidden = u.account_status !== "suspended";
+      cmBtnUnban.hidden = u.account_status !== "banned";
+
+      cmUserMessages.innerHTML = "";
+      const msgs = Array.isArray(res.messages) ? res.messages : [];
+      if (!msgs.length) {
+        cmUserMessages.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">No messages from this user.</div>';
+      } else {
+        msgs.forEach((m) => cmUserMessages.appendChild(renderChatMessageCard(m, { compact: true })));
+      }
+
+      cmUserActionsHistory.innerHTML = "";
+      const actions = Array.isArray(res.actions) ? res.actions : [];
+      if (!actions.length) {
+        cmUserActionsHistory.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);padding:8px;">No prior moderation actions recorded.</div>';
+      } else {
+        actions.forEach((a) => {
+          const item = document.createElement("div");
+          item.className = "admin-mod-msg-card";
+          item.innerHTML = `
+            <div class="admin-mod-msg-head">
+              <span class="admin-pill-warn">${escapeHtml(a.action)}</span>
+              <span style="color:var(--text-muted);">${escapeHtml(formatModTime(a.created_at))}</span>
+            </div>
+            <div style="font-size:0.84rem;"><strong>By:</strong> ${escapeHtml(a.admin_username || "Admin")}${a.duration ? ` · <strong>Duration:</strong> ${escapeHtml(a.duration)}` : ""}</div>
+            <div style="font-size:0.84rem;margin-top:2px;"><strong>Reason:</strong> ${escapeHtml(a.reason)}</div>
+          `;
+          cmUserActionsHistory.appendChild(item);
+        });
+      }
+      return true;
+    } catch (err) {
+      if (!silentNotFound) {
+        setStatus(cmStatus, err.message || "Could not load user moderation details.", true);
+      }
+      return false;
+    }
+  }
+
+  async function openChatModerationForUser({ userId, username }, stagedActionMeta = null) {
+    switchAdminTab("chatmod");
+    cmSwitchSubtab("monitor");
+    if (username && cmSearchUserInput && username !== "[deleted user]") cmSearchUserInput.value = username;
+    await loadChatModFeed();
+    const silentNotFound = Boolean(stagedActionMeta && stagedActionMeta.action === "delete_message");
+    const loaded = await inspectModUser({ userId, username }, { silentNotFound });
+    if (!loaded && silentNotFound) showDeletedProfilePlaceholder(username);
+    if (stagedActionMeta && stagedActionMeta.action) {
+      stageModAction(stagedActionMeta.action, {
+        targetUserId: userId,
+        targetUsername: username,
+        messageId: stagedActionMeta.messageId,
+        messageText: stagedActionMeta.messageText,
+      });
+    }
+  }
+
+  async function loadAuditLog() {
+    if (!cmAuditTbody) return;
+    const params = new URLSearchParams();
+    if (cmAuditActionFilter.value) params.set("action", cmAuditActionFilter.value);
+    if (cmAuditTargetInput.value.trim()) params.set("prefix", cmAuditTargetInput.value.trim());
+    params.set("limit", "150");
+    try {
+      const res = await apiReq(`/api/admin/mod/audit-log?${params.toString()}`);
+      cmShowRoleWarning("");
+      const logs = Array.isArray(res.logs) ? res.logs : [];
+      cmAuditTbody.innerHTML = "";
+      if (!logs.length) {
+        cmAuditTbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">No moderation log entries match the current filters.</td></tr>';
+        return;
+      }
+      logs.forEach((l) => {
+        const tr = document.createElement("tr");
+        const expText = l.duration
+          ? `${l.duration}${l.expires_at ? ` (until ${formatModTime(l.expires_at)})` : ""}`
+          : "—";
+        tr.innerHTML = `
+          <td>${escapeHtml(formatModTime(l.created_at))}</td>
+          <td><span class="admin-pill-warn">${escapeHtml(l.action)}</span></td>
+          <td><strong>${escapeHtml(l.target_username)}</strong></td>
+          <td>${escapeHtml(l.admin_username || "Admin")}</td>
+          <td>${escapeHtml(expText)}</td>
+          <td>${escapeHtml(l.reason)}${l.message_id ? `<br /><code style="font-size:0.72rem;">msg: ${escapeHtml(l.message_id)}</code>` : ""}</td>
+        `;
+        cmAuditTbody.appendChild(tr);
+      });
+    } catch (err) {
+      cmShowRoleWarning(err.message || "Could not load audit log.");
+    }
+  }
+
+  if (cmSubtabMonitorBtn) cmSubtabMonitorBtn.addEventListener("click", () => cmSwitchSubtab("monitor"));
+  if (cmSubtabAuditBtn) cmSubtabAuditBtn.addEventListener("click", () => cmSwitchSubtab("audit"));
+  if (cmRefreshBtn) {
+    cmRefreshBtn.addEventListener("click", () => {
+      if (cmAuditView.hidden) loadChatModFeed();
+      else loadAuditLog();
+      if (cmSelectedUser && cmSelectedUser.id) {
+        inspectModUser({ userId: cmSelectedUser.id, username: cmSelectedUser.username });
+      }
+    });
+  }
+
+  if (cmBroadcastForm) {
+    cmBroadcastForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = cmBroadcastInput.value.trim();
+      if (!text) return;
+      try {
+        await apiReq("/api/admin/chat", { method: "POST", body: { text, name: "Formula Fable Admin" } });
+        cmBroadcastInput.value = "";
+        setStatus(cmStatus, "Global message sent.", false);
+        await Promise.all([loadChatModFeed(), loadModerationData()]);
+      } catch (err) {
+        setStatus(cmStatus, err.message || "Could not post message.", true);
+      }
+    });
+  }
+
+  if (cmSearchForm) {
+    cmSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadChatModFeed();
+    });
+  }
+  document.getElementById("cm-search-reset-btn").addEventListener("click", () => {
+    cmSearchUserInput.value = "";
+    cmSearchKeywordInput.value = "";
+    cmSearchFromInput.value = "";
+    cmSearchToInput.value = "";
+    cmIncludeDeletedCb.checked = true;
+    loadChatModFeed();
+  });
+
+  if (cmClearUserBtn) {
+    cmClearUserBtn.addEventListener("click", () => {
+      cmSelectedUser = null;
+      cancelStagedModAction();
+      cmUserDetail.hidden = true;
+      cmClearUserBtn.hidden = true;
+      cmUserEmpty.hidden = false;
+    });
+  }
+
+  if (cmUserActionsBar) {
+    cmUserActionsBar.querySelectorAll(".js-cm-action-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!cmSelectedUser) return;
+        stageModAction(btn.dataset.cmAction, {
+          targetUserId: cmSelectedUser.id,
+          targetUsername: cmSelectedUser.username,
+        });
+      });
+    });
+  }
+
+  if (cmDurationPreset) {
+    cmDurationPreset.addEventListener("change", () => {
+      cmCustomMinsWrap.hidden = cmDurationPreset.value !== "custom";
+    });
+  }
+  if (cmConfirmCancelBtn) cmConfirmCancelBtn.addEventListener("click", cancelStagedModAction);
+  if (cmConfirmSubmitBtn) {
+    cmConfirmSubmitBtn.addEventListener("click", async () => {
+      if (!cmPendingAction) return;
+      const reason = cmReasonInput.value.trim();
+      if (!reason) {
+        setStatus(cmStatus, "A moderation reason is required.", true);
+        cmReasonInput.focus();
+        return;
+      }
+      let durationMinutes = null;
+      if (cmPendingAction.action === "mute" || cmPendingAction.action === "suspend") {
+        durationMinutes = cmDurationPreset.value === "custom" ? Number(cmCustomMinsInput.value) : Number(cmDurationPreset.value);
+        if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+          setStatus(cmStatus, "Enter a valid positive duration in minutes.", true);
+          return;
+        }
+      }
+
+      try {
+        cmConfirmSubmitBtn.disabled = true;
+        await apiReq("/api/admin/mod/action", {
+          method: "POST",
+          body: {
+            targetUserId: cmPendingAction.targetUserId,
+            action: cmPendingAction.action,
+            reason,
+            durationMinutes,
+            messageId: cmPendingAction.messageId,
+          },
+        });
+        const inspectedId = cmPendingAction.targetUserId;
+        const inspectedName = cmPendingAction.targetUsername;
+        const doneAction = cmPendingAction.action;
+        cancelStagedModAction();
+        setStatus(cmStatus, `Moderation action "${doneAction}" applied to ${inspectedName} and logged.`, false);
+        await Promise.all([
+          loadChatModFeed(),
+          loadModerationData(),
+          inspectedId || inspectedName ? inspectModUser({ userId: inspectedId, username: inspectedName }) : Promise.resolve(),
+        ]);
+      } catch (err) {
+        setStatus(cmStatus, err.message || "Failed to execute moderation action.", true);
+      } finally {
+        cmConfirmSubmitBtn.disabled = false;
+      }
+    });
+  }
+
+  document.getElementById("cm-audit-apply-btn").addEventListener("click", loadAuditLog);
+  document.getElementById("cm-audit-reset-btn").addEventListener("click", () => {
+    cmAuditActionFilter.value = "";
+    cmAuditTargetInput.value = "";
+    loadAuditLog();
   });
 
   async function loadUsersAndAnalytics() {
@@ -968,7 +1605,7 @@
       cachedConfig = mergeConfig(cfgRes.config);
       renderConfigControls();
       renderGameStructureAnalysis();
-      await Promise.all([loadUsersAndAnalytics(), loadModerationData()]);
+      await Promise.all([loadUsersAndAnalytics(), loadModerationData(), loadChatModFeed()]);
     } catch (err) {
       setStatus(globalStatus, err.message || "Failed loading backend data. Ensure supabase-backend-admin.sql is applied.", true);
     }

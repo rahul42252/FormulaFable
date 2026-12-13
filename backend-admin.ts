@@ -671,7 +671,7 @@ export function registerAdminBackend(app: Express) {
   });
 
   app.post('/api/admin/chat', requireAdmin, async (req: AuthedRequest, res) => {
-    const text = String(req.body?.text || '').trim().slice(0, 240);
+    const text = String(req.body?.text || '').trim().slice(0, 300);
     const name = String(req.body?.name || 'Formula Fable Admin').trim().slice(0, 28);
     if (!text) {
       res.status(400).json({ error: 'Message text required.' });
@@ -679,12 +679,13 @@ export function registerAdminBackend(app: Express) {
     }
     const r = await sbFetch('/rest/v1/global_chat_messages', {
       method: 'POST',
-      token: adminTokenFor(req),
+      token: req.admin!.sbToken || adminTokenFor(req),
       prefer: 'return=representation',
       body: {
         id: `admin-${Date.now().toString(36)}`,
         tab_id: 'admin-console',
         user_id: req.admin!.sub !== 'env-superadmin' ? req.admin!.sub : null,
+        username: name,
         name,
         text,
         created_at: new Date().toISOString(),
@@ -698,16 +699,135 @@ export function registerAdminBackend(app: Express) {
   });
 
   app.delete('/api/admin/chat/:id', requireAdmin, async (req: AuthedRequest, res) => {
-    const id = encodeURIComponent(String(req.params.id || ''));
+    const msgId = String(req.params.id || '');
+    const reason = String(req.body?.reason || 'Removed from Control Backend').trim().slice(0, 500);
+    if (req.admin?.sbToken) {
+      const rpc = await sbFetch('/rest/v1/rpc/admin_moderate_user', {
+        method: 'POST',
+        token: req.admin.sbToken,
+        body: {
+          p_target_user_id: req.body?.targetUserId || null,
+          p_action: 'delete_message',
+          p_reason: reason || 'Removed from Control Backend',
+          p_duration_minutes: null,
+          p_message_id: msgId,
+        },
+      });
+      if (!rpc.ok || rpc.data?.ok === false) {
+        res.status(rpc.status || 400).json({ error: rpc.data?.message || 'Failed deleting chat message.' });
+        return;
+      }
+      res.json({ ok: true, data: rpc.data });
+      return;
+    }
+
+    const id = encodeURIComponent(msgId);
     const r = await sbFetch(`/rest/v1/global_chat_messages?id=eq.${id}`, {
-      method: 'DELETE',
+      method: 'PATCH',
       token: adminTokenFor(req),
+      body: { is_deleted: true, deleted_at: new Date().toISOString() },
     });
     if (!r.ok) {
       res.status(r.status || 400).json({ error: r.data?.message || 'Failed deleting chat message.' });
       return;
     }
     res.json({ ok: true });
+  });
+
+  app.get('/api/admin/mod/chat-search', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({
+        error: 'Sign in with a Supabase admin account (profiles.role = admin) to use chat moderation RPCs.',
+      });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_search_chat_messages', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_username_prefix: String(req.query.prefix || ''),
+        p_keyword: String(req.query.keyword || ''),
+        p_from: req.query.from ? String(req.query.from) : null,
+        p_to: req.query.to ? String(req.query.to) : null,
+        p_include_deleted: String(req.query.includeDeleted || 'true') !== 'false',
+        p_limit: Number(req.query.limit) || 120,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 403).json({ error: r.data?.message || 'Unauthorized: admin role required.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.get('/api/admin/mod/user', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({
+        error: 'Sign in with a Supabase admin account (profiles.role = admin) to inspect user moderation details.',
+      });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_get_user_moderation_detail', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_user_id: req.query.userId ? String(req.query.userId) : null,
+        p_username: req.query.username ? String(req.query.username) : null,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Could not load user moderation profile.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.post('/api/admin/mod/action', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({
+        error: 'Sign in with a Supabase admin account (profiles.role = admin) to perform moderation actions.',
+      });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_moderate_user', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_target_user_id: req.body?.targetUserId || null,
+        p_action: String(req.body?.action || ''),
+        p_reason: String(req.body?.reason || ''),
+        p_duration_minutes: req.body?.durationMinutes ?? null,
+        p_message_id: req.body?.messageId || null,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 400).json({ error: r.data?.message || 'Moderation action failed.' });
+      return;
+    }
+    res.json(r.data);
+  });
+
+  app.get('/api/admin/mod/audit-log', requireAdmin, async (req: AuthedRequest, res) => {
+    if (!req.admin?.sbToken) {
+      res.status(403).json({
+        error: 'Sign in with a Supabase admin account (profiles.role = admin) to read the audit log.',
+      });
+      return;
+    }
+    const r = await sbFetch('/rest/v1/rpc/admin_list_audit_log', {
+      method: 'POST',
+      token: req.admin.sbToken,
+      body: {
+        p_action: String(req.query.action || ''),
+        p_target_prefix: String(req.query.prefix || ''),
+        p_limit: Number(req.query.limit) || 150,
+      },
+    });
+    if (!r.ok || r.data?.ok === false) {
+      res.status(r.status || 403).json({ error: r.data?.message || 'Unauthorized: admin role required.' });
+      return;
+    }
+    res.json(r.data);
   });
 
   // Optional Express-side email trigger for friend requests (used alongside Supabase Edge Function)
