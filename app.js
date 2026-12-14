@@ -6152,6 +6152,45 @@ function initPlayerAuthUI() {
       const gate = await syncAccountStatusGate();
       if (gate.allowed) {
         await applyCloudProgress();
+        if (callbackRes.kind === "signup" || callbackRes.kind === "email_change") {
+          const toastRegion = document.getElementById("ff-toast-region");
+          if (toastRegion) {
+            const toast = document.createElement("div");
+            toast.className = "ff-toast";
+            toast.setAttribute("role", "status");
+            const icon = document.createElement("span");
+            icon.textContent = "✅";
+            icon.style.fontSize = "1.15rem";
+            const body = document.createElement("div");
+            body.style.flex = "1";
+            const title = document.createElement("div");
+            title.style.fontWeight = "800";
+            title.style.fontSize = "0.9rem";
+            title.style.color = "var(--excel-green-dark)";
+            title.textContent = "Email Confirmed!";
+            const msg = document.createElement("div");
+            msg.style.fontSize = "0.82rem";
+            msg.style.color = "#334155";
+            msg.style.marginTop = "2px";
+            msg.textContent = "Your Formula Fable account is verified and signed in.";
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "btn btn--ghost btn--xs";
+            closeBtn.textContent = "✕";
+            closeBtn.setAttribute("aria-label", "Dismiss");
+            closeBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              toast.remove();
+            });
+            body.appendChild(title);
+            body.appendChild(msg);
+            toast.appendChild(icon);
+            toast.appendChild(body);
+            toast.appendChild(closeBtn);
+            toastRegion.appendChild(toast);
+            window.setTimeout(() => { if (toast.parentNode) toast.remove(); }, 9000);
+          }
+        }
       }
       return;
     }

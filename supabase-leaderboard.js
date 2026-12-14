@@ -177,8 +177,24 @@
     };
   }
 
+  const PUBLIC_APP_URL = "https://rahul42252.github.io/FormulaFable/";
+
   function getAppBaseUrl() {
-    if (!global.location || !/^https?:$/i.test(global.location.protocol)) return undefined;
+    if (!global.location || !/^https?:$/i.test(global.location.protocol)) {
+      return PUBLIC_APP_URL;
+    }
+    const host = String(global.location.hostname || "").toLowerCase();
+    // itch.io serves HTML5 games inside ephemeral per-build CDN iframes (*.itch.zone / hwcdn.net);
+    // always use the permanent public URL for email confirmation & password reset redirects.
+    if (
+      host.endsWith(".itch.zone") ||
+      host === "itch.zone" ||
+      host.endsWith(".hwcdn.net") ||
+      host.endsWith(".itch.io") ||
+      host === "itch.io"
+    ) {
+      return PUBLIC_APP_URL;
+    }
     let pathname = global.location.pathname || "/";
     if (pathname.endsWith("/index.html")) {
       pathname = pathname.slice(0, -"index.html".length);
@@ -610,7 +626,9 @@
         (global.location.pathname && global.location.pathname.indexOf("reset-password") !== -1);
       return {
         kind: isRecoveryErr ? "recovery_error" : "auth_error",
-        message: `${readable}. Please request a new password reset link.`,
+        message: isRecoveryErr
+          ? `${readable}. Please request a new password reset link.`
+          : `${readable}. Please register again or sign in with your confirmed account.`,
       };
     }
 
