@@ -3413,8 +3413,11 @@ body.ff-app-shell > .screen,
   text-align: center;
   font-size: 0.88rem;
   font-weight: 700;
+  line-height: 1.45;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   background: #ecfdf5;
-  color: var(--excel-green-dark);
+  color: #07573e;
   border-bottom: 1px solid #a7f3d0;
 }
 
@@ -3425,9 +3428,27 @@ body.ff-app-shell > .screen,
 }
 
 .remote-announcement-bar--success {
-  background: var(--excel-green);
-  color: #ffffff;
-  border-bottom-color: var(--excel-green-dark);
+  background: #08663e;
+  color: #fff;
+  border-bottom-color: #064e32;
+}
+
+[data-theme=dark] .remote-announcement-bar {
+  background: #103a35;
+  color: #c2ffe3;
+  border-bottom-color: #398572;
+}
+
+[data-theme=dark] .remote-announcement-bar--warning {
+  background: #443016;
+  color: #ffe3a1;
+  border-bottom-color: #a77934;
+}
+
+[data-theme=dark] .remote-announcement-bar--success {
+  background: #08663e;
+  color: #fff;
+  border-bottom-color: #3dbb8a;
 }
 
 .maintenance-overlay {

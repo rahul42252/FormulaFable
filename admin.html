@@ -436,7 +436,57 @@
   :root[data-theme=dark]{color-scheme:dark;--bg:#0a1321;--card:#142237;--ink:#edf7ff;--muted:#b1c4d6;--accent:#77efbc;--accent-soft:#153e39;--border:#466581;--text-primary:#edf7ff;--text-secondary:#b1c4d6}
   [data-theme=dark] body {background:#0a1321;color:#edf7ff}
   .ff-theme {font:600 13px system-ui;padding:8px;border-radius:9px;color:inherit;background:var(--bg-header,var(--bg));border:1px solid var(--border-strong,var(--border))}
-  </style></head>
+    /* Admin-only palette for tables, forms and moderation states. */
+  :root[data-theme=dark] {
+    --text-muted:#bed0e2;
+    --border-subtle:#344b65;
+    --border-strong:#5a7592;
+    --admin-positive:#123c35;
+    --admin-negative:#442330;
+    --admin-caution:#43321b;
+    --admin-danger-text:#ffb9bf;
+    --admin-preview:#142f36;
+    --admin-form:#1b3047;
+  }
+  [data-theme=dark] :is(.admin-login-card,.admin-panel,.admin-modal-card) {overflow-wrap:anywhere}
+  [data-theme=dark] :is(.admin-table th,.admin-kpi,.admin-mod-pane,.admin-toggle,.admin-mod-filter-bar,.admin-level-chip,.admin-pill-muted) {
+    background:var(--bg-header);color:var(--text-main);
+  }
+  [data-theme=dark] .admin-table tbody tr:hover {background:#1b314a}
+  [data-theme=dark] :is(.admin-badge,.admin-status,.admin-pill-ok,.admin-level-chip--done,.admin-mod-matched-bar) {
+    background:var(--admin-positive);color:#a0f5ce;border-color:#358d76;
+  }
+  [data-theme=dark] :is(.admin-status--error,.admin-pill-banned,.admin-mod-msg-card--deleted) {
+    background:var(--admin-negative);color:var(--admin-danger-text);border-color:#ab5466;
+  }
+  [data-theme=dark] :is(.admin-pill-warn,.admin-mod-confirm-box) {
+    background:var(--admin-caution);color:#ffe09b;border-color:#c39546;
+  }
+  /* Generated order statuses and database help have inline backgrounds. */
+  [data-theme=dark] .admin-pill-banned[style*="#fef3c7"] {
+    background:var(--admin-caution)!important;color:#ffe09b!important;
+  }
+  [data-theme=dark] pre {
+    background:var(--bg-app)!important;color:var(--text-main);border-color:var(--border-strong)!important;
+  }
+  [data-theme=dark] :is(.practice-input,.practice-select,.admin-code-box,textarea,select,input:not([type=checkbox],[type=radio])) {
+    background:var(--admin-form);color:var(--text-main);border-color:var(--border-strong);
+  }
+  [data-theme=dark] :is(input,textarea)::placeholder {color:#b7cadc;opacity:1}
+  [data-theme=dark] :is(.admin-field label,.admin-kpi__label,.subtitle) {color:var(--text-muted)}
+  [data-theme=dark] :is(input[type=checkbox],input[type=radio]) {accent-color:#45cc99}
+  [data-theme=dark] :is(input,textarea,select,button,a):focus-visible {outline:2px solid #7bf3c2;outline-offset:2px}
+  [data-theme=dark] .btn--primary {background:#087147;color:white}
+  [data-theme=dark] .btn--primary:hover:not(:disabled) {background:#065737;color:white}
+  [data-theme=dark] .btn--secondary {background:#13473c;color:#a4ffdb;border-color:#488c7b}
+  [data-theme=dark] :is(.btn--ghost,.btn--secondary):hover:not(:disabled) {background:#27435b;color:white}
+  [data-theme=dark] .btn--danger {background:#a42a43;color:white;border-color:#dc6279}
+  [data-theme=dark] .btn--danger:hover:not(:disabled) {background:#872238}
+  [data-theme=dark] .admin-login-card code {color:#a2ebdc}
+  [data-theme=dark] .admin-login-card .ff-theme {margin-bottom:12px}
+  [data-theme=dark] .admin-shell {width:100%;min-width:0}
+  [data-theme=dark] :is(.admin-field,.admin-mod-pane,.admin-form-grid>*) {min-width:0}
+</style></head>
 <body>
   <!-- Login View -->
   <section id="admin-login-view" class="admin-login-wrap">
@@ -1068,7 +1118,7 @@
                 </div>
               </div>
 
-              <div style="border:1px dashed #86efac;background:#f4faf6;border-radius:10px;padding:10px;margin:8px 0;">
+              <div style="border:1px dashed #86efac;background:var(--admin-preview,#f4faf6);border-radius:10px;padding:10px;margin:8px 0;">
                 <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--excel-green-dark);margin-bottom:4px;">Live Toast &amp; Bell Preview</div>
                 <div id="cm-notif-preview-render" style="font-size:0.86rem;"></div>
               </div>
@@ -1193,7 +1243,7 @@
       <div id="shop-admin-kpis" class="admin-kpi-grid" style="margin-top:12px;"></div>
 
       <h3 style="margin:16px 0 8px;">Grant Template / Vault Access to a Player</h3>
-      <form id="shop-grant-form" class="admin-actions-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;">
+      <form id="shop-grant-form" class="admin-actions-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;background:var(--admin-form,#fff);border:1px solid var(--border);border-radius:12px;padding:12px;">
         <div class="auth-field" style="flex:1 1 200px;margin:0;">
           <label for="shop-grant-user-select">Player (signed up profile)</label>
           <select id="shop-grant-user-select" class="practice-input"></select>
@@ -1288,7 +1338,7 @@
         <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;font-weight:600;">
           <input id="eu-confirmed" type="checkbox" /> Email Confirmed
         </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;font-weight:600;color:#b91c1c;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;font-weight:600;color:var(--admin-danger-text,#b91c1c);">
           <input id="eu-banned" type="checkbox" /> Ban Account
         </label>
       </div>
