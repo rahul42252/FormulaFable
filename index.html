@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=47" />
+  <link rel="stylesheet" href="./styles.css?v=51" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -363,7 +363,7 @@
         <div id="map-weekend-timer" class="weekend-event-timer">Ends in --:--:--</div>
       </div>
 
-      <div class="ux-controls ux-filters"><strong>Chapters</strong><select aria-label="Filter worlds" id="ux-filter"><option>All worlds</option><option>Unlocked</option><option>Completed</option><option>Locked</option></select><select aria-label="Jump to world" id="ux-jump"><option value="">Jump to world…</option></select><button id="ux-stats">My dashboard</button></div>
+      <div class="ux-controls ux-filters"><strong>Chapters</strong><select aria-label="Filter worlds" id="ux-filter"><option>All worlds</option><option>Unlocked</option><option>Completed</option><option>Locked</option></select><select aria-label="Jump to world" id="ux-jump"><option value="">Jump to world…</option></select><button class="open-collection">🏅 Badges</button><button id="ux-stats">My dashboard</button></div>
       <div id="ux-chapters"></div>
       <div class="world-map-slider-wrap">
         <button id="world-map-prev" class="world-map-slider-btn world-map-slider-btn--prev" type="button" aria-label="Previous worlds">‹</button>
@@ -373,8 +373,8 @@
 
       <section class="badges-section" aria-label="Badges">
         <div class="badges-section__header">
-          <h2 class="badges-section__title">Badges</h2>
-          <span id="badges-count" class="badges-section__count">0 / 8 Earned</span>
+          <h2 class="badges-section__title" id="badge-preview-title">Next badges</h2>
+          <span id="badges-count" class="badges-section__count">0 / 50 Earned</span>
         </div>
         <div id="badges-grid" class="badges-grid" role="list"></div>
       </section>
@@ -393,11 +393,43 @@
       <div class="topbar__brand">
         <span class="topbar__logo" aria-hidden="true">fx</span>
         <span class="topbar__title">Formula Fable</span>
+      </div>
+      <div class="topbar__hud" aria-label="Game navigation">
+        <button id="world-map-btn" class="btn btn--ghost" type="button">
+          World Map
+        </button>
+        <button id="game-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
+          ?
+        </button>
+        <button
+          class="btn btn--ghost btn--icon js-mute-btn"
+          type="button"
+          data-mute-compact="true"
+          title="Toggle Sound"
+          aria-label="Toggle Sound"
+          aria-pressed="false"
+        >
+          🔊
+        </button>
+        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
+          🛡️ Admin
+        </button>
+        <button aria-label="Shop" title="Shop" class="btn btn--ghost js-shop-open-btn" type="button">
+          Shop
+        </button>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+
+          <span class="notif-badge js-notif-badge" hidden>0</span>
+        </button>
+        <button aria-label="Friends" title="Friends" class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+          <span>Friends</span>
+          <span class="friends-badge js-friends-badge" hidden>0</span>
+        </button>
+      </div>
+      <div class="game-metrics" role="group" aria-label="World and progress">
         <select id="world-select" class="world-select" aria-label="Select World"></select>
         <span id="world-label" class="topbar__world" hidden>Practice Mode (Gemini 3.5)</span>
-      </div>
 
-      <div class="topbar__hud" aria-label="Progress and Score">
         <div id="hud-level-group" class="hud-level">
           <span id="topbar-level" class="hud-level__text">Level 1 / 5</span>
           <div
@@ -429,37 +461,6 @@
           <span class="hud-score__label">Score</span>
           <span id="total-score" class="hud-score__value">0</span>
         </div>
-
-        <button id="game-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
-          ?
-        </button>
-        <button
-          class="btn btn--ghost btn--icon js-mute-btn"
-          type="button"
-          data-mute-compact="true"
-          title="Toggle Sound"
-          aria-label="Toggle Sound"
-          aria-pressed="false"
-        >
-          🔊
-        </button>
-        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
-          🛡️ Admin
-        </button>
-        <button class="btn btn--ghost js-shop-open-btn" type="button">
-          🛍️ Shop
-        </button>
-        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
-          <span aria-hidden="true">🔔</span>
-          <span class="notif-badge js-notif-badge" hidden>0</span>
-        </button>
-        <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
-          <span>👥 Friends</span>
-          <span class="friends-badge js-friends-badge" hidden>0</span>
-        </button>
-        <button id="world-map-btn" class="btn btn--ghost" type="button">
-          World Map
-        </button>
       </div>
     </header>
 
@@ -808,6 +809,12 @@
     </header>
 
     <main class="shop-page-container">
+      <nav class="store-jump" aria-label="Shop sections">
+        <strong>Excel templates</strong>
+        <button type="button" data-section="shop-free-section">Free templates</button>
+        <button type="button" data-section="store-packs">Power packs</button>
+        <button type="button" data-section="store-library">Browse all ↓</button>
+      </nav>
       <div id="shop-status-bar" class="friends-status" hidden></div>
 
       <!-- Hero Anchor Bundle: Ultimate Vault (All 18 Templates) -->
@@ -817,8 +824,8 @@
       <section id="shop-free-section" aria-label="Free Starter Templates">
         <div class="shop-section-head">
           <div>
-            <h2 class="shop-section-title">🎁 Free Forever Essentials (Start Instantly)</h2>
-            <p class="shop-section-sub">Download both full Excel workbooks free—built with real formulas, How-to-Use guides, and Practice tabs.</p>
+            <h2 class="shop-section-title">Free starter templates</h2>
+            <p class="shop-section-sub">Each workbook includes formulas, a guide and a practice sheet.</p>
           </div>
         </div>
         <div id="shop-free-grid" class="shop-catalog-grid"></div>
@@ -842,36 +849,37 @@
       </section>
 
       <!-- Curated Power Packs (Save up to 50%) -->
-      <section aria-label="Curated Power Packs">
+      <section id="store-packs" aria-label="Curated Power Packs">
         <div class="shop-section-head">
           <div>
-            <h2 class="shop-section-title">📦 Power Packs — Save Up to 50% vs Individual Sheets</h2>
-            <p class="shop-section-sub">Grouped by role so you get every workflow connected without paying per template.</p>
+            <h2 class="shop-section-title">Power packs</h2>
+            <p class="shop-section-sub">Choose a collection for your role.</p>
           </div>
         </div>
         <div id="shop-packs-grid" class="shop-packs-grid"></div>
       </section>
 
       <!-- Individual Pro Templates Catalog -->
-      <section aria-label="All Individual Templates">
+      <section id="store-library" aria-label="All Individual Templates">
         <div class="shop-section-head">
           <div>
-            <h2 class="shop-section-title">📊 Browse Individual Templates (18 Workbooks)</h2>
-            <p class="shop-section-sub">Preview exact sheet tabs &amp; formulas inside every workbook before downloading or buying.</p>
+            <h2 class="shop-section-title">Template library</h2>
+            <p class="shop-section-sub">Search by workbook, sheet name or formula.</p>
           </div>
         </div>
 
         <div class="shop-filter-bar">
-          <div class="leaderboard-tabs" role="tablist" aria-label="Template Categories">
+          <div class="leaderboard-tabs" role="group" aria-label="Template Categories">
             <button type="button" class="btn btn--primary btn--sm js-shop-cat" data-shop-cat="all">All (18)</button>
             <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="free">Free (2)</button>
             <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="managers">Managers &amp; Leads (5)</button>
             <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="business">Business &amp; Ops (6)</button>
             <button type="button" class="btn btn--ghost btn--sm js-shop-cat" data-shop-cat="personal">Wealth &amp; Life (5)</button>
           </div>
-          <input id="shop-search-input" class="practice-input" style="max-width:260px;" type="search" placeholder="Search templates or formulas..." aria-label="Search templates" />
+          <input id="shop-search-input" aria-label="Search templates and formulas" class="practice-input" style="max-width:260px;" type="search" placeholder="Search templates or formulas..." aria-label="Search templates" />
         </div>
 
+        <div class="store-results"><span id="store-count" role="status"></span><button type="button" id="store-reset" hidden>Clear filters</button></div>
         <div id="shop-singles-grid" class="shop-catalog-grid"></div>
       </section>
     </main>
@@ -1258,7 +1266,7 @@
         </div>
         <div class="celebration-stat">
           <span class="celebration-stat__label">Badges</span>
-          <strong id="profile-stat-badges" class="celebration-stat__value">0 / 14</strong>
+          <strong id="profile-stat-badges" class="celebration-stat__value">0 / 50</strong>
         </div>
       </div>
       <label class="card-name-field">
@@ -2384,7 +2392,20 @@
     <span>Feedback / Report a Bug</span>
   </a>
 
-  <dialog id="ux-dialog"><div class="ux-controls"><strong>Learning dashboard</strong><button id="ux-close">Close ✕</button></div><div id="ux-content"></div><label><input type="checkbox" id="ux-filo-toggle"> Show Filo, my spreadsheet guide</label></dialog>
+  <div id="badge-award" role="status" aria-live="polite" hidden></div>
+  <dialog id="badge-gallery" aria-labelledby="gallery-title">
+    <header class="medal-head">
+      <div class="ux-controls"><h2 id="gallery-title">Badge collection</h2><button id="badge-dismiss">Close ✕</button></div>
+      <p id="badge-summary"></p>
+      <progress id="badge-total" aria-label="Collection progress" max="50" value="0"></progress>
+      <div class="ux-controls">
+        <select id="badge-filter" aria-label="Badge category"><option value="">All categories</option></select>
+        <select id="badge-state" aria-label="Badge status"><option value="">All badges</option><option value="earned">Earned</option><option value="locked">Locked</option></select>
+      </div>
+    </header>
+    <div id="badge-list"></div>
+  </dialog>
+  <dialog id="ux-dialog"><div class="ux-controls"><strong>Learning dashboard</strong><button class="open-collection">🏅 Badges</button><button id="ux-close">Close ✕</button></div><div id="ux-content"></div><label><input type="checkbox" id="ux-filo-toggle"> Show Filo, my spreadsheet guide</label></dialog>
   <dialog id="ux-editor"><label for="ux-long">Edit formula</label><textarea id="ux-long" rows="6" spellcheck="false"></textarea><div class="ux-controls"><button id="ux-cancel">Cancel</button><button id="ux-apply">Apply formula</button></div></dialog>
   <script src="./vendor/hyperformula.full.min.js"></script>
   <script src="./levels.js?v=5"></script>
@@ -2395,6 +2416,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=25"></script>
   <script src="./realtime.js?v=8"></script>
-  <script src="./app.js?v=68"></script>
+  <script src="./app.js?v=70"></script>
 </body>
 </html>

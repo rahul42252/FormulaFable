@@ -925,41 +925,82 @@ function getPotentialPoints() {
   return Math.max(0, getBaseLevelPoints() - hintsUsedCount * getHintPenalty());
 }
 
-function evaluateBadges() {
-  const newlyUnlocked = [];
-  const grant = (id) => {
-    if (!gameState.unlockedBadges.has(id)) {
-      gameState.unlockedBadges.add(id);
-      const badgeObj = BADGES.find((b) => b.id === id);
-      if (badgeObj) newlyUnlocked.push(badgeObj);
+// Badge progress is derived from existing campaign and daily records.
+// Multiplayer achievements persist as earned IDs, without a separate match log.
+const chapterTitles = ["Foundations","Rules & decisions","Conditional reports","Text & dates","Time & lookups","Data analysis","Finance","Business models","Forecasts & performance","Professional challenges"];
+function registerBadge(id, name, icon, category, rarity, description, goal, progress) {
+  BADGES.push({id,name,icon,category,rarity,description,goal,progress});
+}
+function campaignCount(first,last,clean=false){
+  let count=0;
+  const source=clean ? gameState.noAssistLevels : gameState.levelScores;
+  for(const world of WORLDS.slice(first-1,last)){
+    for(const level of world.levels){
+      if(source.has(levelKey(world.worldNumber,level.levelNumber))) count++;
     }
-  };
+  }
+  return count;
+}
+const firstEightRepairs=()=>WORLDS.slice(0,8).filter(isWorldBonusCompleted).length;
+const legacyProgress=[
+  [1,getTotalCompletedCount],
+  ...WORLDS.slice(0,8).map(w=>[getWorldCoreLevels(w).length,()=>getWorldCoreCompletedCount(w)]),
+  [3,getCompletedBonusCount],[8,firstEightRepairs],
+  [3,()=>gameState.bestStreak],[5,()=>gameState.bestStreak],[5,()=>gameState.noAssistLevels.size]
+];
+BADGES.forEach((badge,i)=>{
+  const [goal,progress]=legacyProgress[i];
+  Object.assign(badge,{goal,progress,category:"Original",rarity:i===10||i===8?"Epic":i>=5?"Rare":"Common"});
+});
+chapterTitles.forEach((title,i)=>{
+  const first=i*10+1,last=first+9;
+  registerBadge("chapter-"+(i+1),title,["🌿","🧩","📋","📆","🧭","📊","💰","🏗️","🔭","🏛️"][i],
+    "Chapters",i<3?"Rare":"Epic","Complete all levels in Worlds "+first+"–"+last+".",60,()=>campaignCount(first,last));
+});
+[
+  [9,15,"Precision Pro","🎯","arithmetic"],
+  [16,22,"Logic Architect","🧠","logic"],
+  [23,30,"Criteria Expert","🔍","conditional reporting"],
+  [31,38,"Text Artisan","✂️","text"],
+  [39,46,"Calendar Wizard","🗓️","date and time"],
+  [47,55,"Lookup Navigator","🧭","lookup"],
+  [56,63,"Statistical Ace","📐","statistics"],
+  [64,70,"Finance Strategist","💼","finance"]
+].forEach(([first,last,name,icon,topic])=>registerBadge("mastery-"+first,name,icon,"Mastery","Rare",
+  "Solve 10 different "+topic+" levels unaided in Worlds "+first+"–"+last+".",10,()=>campaignCount(first,last,true)));
+[10,15,20,30,40].forEach((goal,i)=>registerBadge("streak-"+goal,
+  ["On a Roll","Quick Thinking","Blazing Trail","Full Momentum","Firestorm"][i],
+  ["🔥","⚡","☄️","🚀","🌋"][i],"Streaks",goal>=20?"Epic":"Rare",
+  "Reach a campaign streak of "+goal+".",goal,()=>gameState.bestStreak));
+[
+  ["arena","Arena Debut","🎮","Finish a match with another player.",m=>true],
+  ["victory","Duel Victor","🥇","Win a multiplayer match.",m=>m.win],
+  ["triple","Triple Threat","⚔️","Win 3 rounds in one multiplayer match.",m=>m.rounds>=3],
+  ["sweep","Clean Sweep","🧹","Win every round in a match of at least 3 rounds.",m=>m.win&&m.total>=3&&m.rounds===m.total]
+].forEach(([id,name,icon,description,test],i)=>registerBadge("duel-"+id,name,icon,"Multiplayer",["Common","Rare","Epic","Epic"][i],
+  description,1,m=>Number(Boolean(m?.opponent&&test(m)))));
+const dailyDays=()=>new Set(dailyState.completedDates||[]).size;
+const dailyBest=()=>Math.max(dailyState.bestDailyStreak||0,dailyState.dailyStreak||0);
+registerBadge("daily-first","Morning Ritual","🌤️","Daily","Common","Log your first Daily Challenge.",1,dailyDays);
+registerBadge("daily-week","Seven Days Strong","📅","Daily","Rare","Reach a 7-day Daily Challenge streak.",7,dailyBest);
+registerBadge("daily-30","Regular Visitor","📚","Daily","Rare","Log challenges on 30 different days.",30,dailyDays);
+registerBadge("daily-100","Century Club","💯","Daily","Epic","Log challenges on 100 different days.",100,dailyDays);
+registerBadge("legend","Formula Fable Legend","👑","Legendary","Legendary","Complete all 600 campaign levels.",600,()=>campaignCount(1,100));
+registerBadge("perfectionist","Perfectionist","💎","Legendary","Legendary","Solve 100 distinct campaign levels unaided.",100,()=>campaignCount(1,100,true));
+registerBadge("unbreakable","Unbreakable","🔥","Legendary","Legendary","Reach a campaign streak of 50.",50,()=>gameState.bestStreak);
+registerBadge("repair-100","Error Terminator","🛡️","Legendary","Legendary","Solve all 100 repair challenges for points.",100,
+  ()=>WORLDS.filter(w=>w.levels.some(l=>l.isBonus&&gameState.levelScores.get(levelKey(w.worldNumber,l.levelNumber))>0)).length);
+registerBadge("immortal","Excel Immortal","🏆","Legendary","Legendary","Solve all 600 levels without hints or solutions.",600,()=>campaignCount(1,100,true));
 
-  if (getTotalCompletedCount() >= 1) grant("first-formula");
-
-  const worldBadgeIds = [
-    "world-1-fundamentals",
-    "if-master",
-    "lookup-legend",
-    "analytics-ace",
-    "data-cleaner",
-    "time-lord",
-    "analysis-architect",
-    "excel-grandmaster",
-  ];
-  WORLDS.forEach((world, idx) => {
-    if (getWorldCoreCompletedCount(world) >= getWorldCoreLevels(world).length && worldBadgeIds[idx]) {
-      grant(worldBadgeIds[idx]);
+function evaluateBadges(match){
+  const earned=[];
+  for(const badge of BADGES){
+    if(!gameState.unlockedBadges.has(badge.id)&&badge.progress(match)>=badge.goal){
+      gameState.unlockedBadges.add(badge.id);
+      earned.push(badge);
     }
-  });
-
-  if (getCompletedBonusCount() >= 3) grant("bug-buster");
-  if (WORLDS.slice(0, 8).every(isWorldBonusCompleted)) grant("error-zero");
-  if (gameState.bestStreak >= 3) grant("streak-3");
-  if (gameState.bestStreak >= 5) grant("streak-5");
-  if (gameState.noAssistLevels.size >= 5) grant("purist");
-
-  return newlyUnlocked;
+  }
+  return earned;
 }
 
 function getCellId(colIndex, rowIndex) {
@@ -1187,34 +1228,73 @@ function openHowToPlay() {
   switchScreen(howToPlayScreen);
 }
 
-function renderBadgesGrid() {
-  badgesCount.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length} Earned`;
-  badgesGrid.innerHTML = "";
-
-  BADGES.forEach((badge) => {
-    const earned = gameState.unlockedBadges.has(badge.id);
-    const card = document.createElement("div");
-    card.className = `badge-card ${earned ? "badge-card--earned" : "badge-card--locked"}`;
-    card.setAttribute("role", "listitem");
-
-    const icon = document.createElement("span");
-    icon.className = "badge-card__icon";
-    icon.setAttribute("aria-hidden", "true");
-    icon.textContent = earned ? badge.icon : "🔒";
-
-    const info = document.createElement("div");
-    const name = document.createElement("span");
-    name.className = "badge-card__name";
-    name.textContent = badge.name;
-
-    const desc = document.createElement("p");
-    desc.className = "badge-card__desc";
-    desc.textContent = badge.description;
-
-    info.append(name, desc);
-    card.append(icon, info);
-    badgesGrid.appendChild(card);
-  });
+const badgeDialog=document.getElementById("badge-gallery");
+const badgeFilter=document.getElementById("badge-filter");
+const badgeState=document.getElementById("badge-state");
+const badgeList=document.getElementById("badge-list");
+for(const group of new Set(BADGES.map(b=>b.category))) badgeFilter.add(new Option(group,group));
+function badgeView(b){
+  const earned=gameState.unlockedBadges.has(b.id);
+  const count=earned?b.goal:Math.min(b.goal,b.progress());
+  return {...b,earned,count,ratio:count/b.goal};
+}
+function badgeTile(b){
+  const card=document.createElement("article");
+  card.className="medal-tile"+(b.earned?" earned":"");
+  card.dataset.rarity=b.rarity;
+  card.setAttribute("role","listitem");
+  card.innerHTML=`<div class="medal-top"><span class="medal-art" aria-hidden="true">${b.icon}</span>
+    <div><small>${b.rarity}</small><h3>${b.name}</h3></div></div>
+    <p>${b.description}</p>
+    <div class="medal-track"><progress aria-label="${b.name}" value="${b.count}" max="${b.goal}"></progress>
+    <span>${b.earned?"✓ Earned":b.count+" / "+b.goal}</span></div>`;
+  return card;
+}
+function renderCollection(){
+  const all=BADGES.map(badgeView);
+  const count=all.filter(b=>b.earned).length;
+  document.getElementById("badge-summary").textContent=count+" of "+all.length+" earned";
+  document.getElementById("badge-total").value=count;
+  const filtered=all.filter(b=>(!badgeFilter.value||b.category===badgeFilter.value)&&
+    (!badgeState.value||b.earned===(badgeState.value==="earned")));
+  badgeList.replaceChildren();
+  for(const category of new Set(filtered.map(b=>b.category))){
+    const title=document.createElement("h2");
+    title.textContent=category;
+    const row=document.createElement("div");
+    row.className="medal-row";
+    row.setAttribute("role","list");
+    row.append(...filtered.filter(b=>b.category===category).map(badgeTile));
+    badgeList.append(title,row);
+  }
+  if(!filtered.length)badgeList.textContent="No badges match these filters yet.";
+}
+badgeFilter.onchange=badgeState.onchange=()=>{renderCollection();badgeList.scrollTop=0};
+document.querySelectorAll(".open-collection").forEach(button=>button.onclick=()=>{
+  badgeFilter.value=badgeState.value="";
+  renderCollection();
+  badgeDialog.showModal();
+  badgeList.scrollTop=0;
+});
+document.getElementById("badge-dismiss").onclick=()=>badgeDialog.close();
+function renderBadgesGrid(){
+  const all=BADGES.map(badgeView);
+  const remaining=all.filter(b=>!b.earned).sort((a,b)=>b.ratio-a.ratio);
+  const items=remaining.length?remaining:all.filter(b=>b.category==="Legendary");
+  document.getElementById("badge-preview-title").textContent=remaining.length?"Next badges":"Collection complete";
+  badgesCount.textContent=(all.length-remaining.length)+" / "+all.length+" earned";
+  badgesGrid.replaceChildren(...items.slice(0,4).map(badgeTile));
+  if(badgeDialog.open)renderCollection();
+}
+function celebrateBadges(badges){
+  if(!badges.length)return;
+  const notice=document.getElementById("badge-award");
+  notice.dataset.rarity=badges[0].rarity;
+  notice.textContent=badges[0].icon+"  "+badges[0].name+" unlocked"+(badges.length>1?"  +"+(badges.length-1)+" more":"");
+  notice.hidden=false;
+  clearTimeout(celebrateBadges.timer);
+  if(motionAllowed())notice.animate([{opacity:0,transform:"translateY(-18px) scale(.92)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:460,easing:"cubic-bezier(.2,.95,.35,1.35)"});
+  celebrateBadges.timer=setTimeout(()=>notice.hidden=true,3500);
 }
 
 // Short-lived effects use the actual score delta and never block the next input.
@@ -3810,6 +3890,7 @@ function finishDailyQuestion(isSolution, displayResult) {
   const weekendMult = !isSolution && ev.isLive && ev.bonusOnDailyChallenge ? ev.multiplier : 1;
   const earned = Math.round(baseEarned * weekendMult);
   const outcome = Extras.recordDailyCompletion(dailyState, todayKey, earned);
+  celebrateBadges(evaluateBadges());
   const dailyBonusForAccount = Math.max(0, earned - baseEarned);
   const dailyClaimTag = `${ev.eventKey}:daily-${todayKey}`;
   if (!outcome.alreadySolvedToday && weekendMult > 1) {
@@ -4618,6 +4699,7 @@ showSolutionBtn.addEventListener("click", () => {
   unlockNextWorldIfEligible(world, level);
 
   const newlyUnlockedBadges = evaluateBadges();
+  celebrateBadges(newlyUnlockedBadges);
   saveState();
 
   renderLevelDots();
@@ -5093,6 +5175,7 @@ function completeCampaignLevel(level, detailPrefix) {
 
   unlockNextWorldIfEligible(world, level);
   const newlyUnlockedBadges = evaluateBadges();
+  celebrateBadges(newlyUnlockedBadges);
   saveState();
   if (isPlayerLoggedIn() && CloudLB && CloudLB.createSelfNotification) {
     if (Array.isArray(newlyUnlockedBadges) && newlyUnlockedBadges.length > 0) {
@@ -5869,6 +5952,7 @@ function initPlayerAuthUI() {
         if (Extras) Extras.saveDailyState(dailyState);
       }
 
+      if (evaluateBadges().length) localHasMore = true;
       if (changedFromCloud || localHasMore || pendingCloudSave) {
         saveState({ syncCloud: Boolean(localHasMore || pendingCloudSave) });
       }
@@ -7811,6 +7895,16 @@ function initSocialAndMultiplayerUI() {
 
     if (mpRun && !mpRun.resultsCelebrated) {
       mpRun.resultsCelebrated = true;
+      const medals = evaluateBadges({
+        opponent: Boolean(runnerUp),
+        win: winnerIsMe && !isTie,
+        rounds: mpRun.roundWins,
+        total: mpRun.totalRounds
+      });
+      if (medals.length) {
+        saveState();
+        celebrateBadges(medals);
+      }
       playSound(!isTie && winnerIsMe ? "playWorldComplete" : "playLevelUp");
     }
     maybeRecordCompletedDuelResult();
@@ -12599,6 +12693,7 @@ let hasBootedFormulaFable = false;
 function bootFormulaFable() {
   if (hasBootedFormulaFable) return;
   hasBootedFormulaFable = true;
+  if (evaluateBadges().length) saveState({syncCloud:false});
   syncViewportMetrics();
   buildGrid();
   syncMuteButtons();
@@ -13101,6 +13196,15 @@ function initShopStoreUI() {
         const hay = `${p.title} ${p.tagline} ${(p.formulas || []).join(" ")} ${(p.tabs || []).join(" ")}`.toLowerCase();
         return hay.includes(q);
       });
+      const all = shopState.products.filter(p => p.kind === "single");
+      shopCatBtns.forEach(btn => {
+        const key = btn.dataset.shopCat;
+        const count = key === "all" ? all.length : all.filter(p => p.category === key).length;
+        btn.textContent = btn.textContent.replace(/\(\d+\)$/, "(" + count + ")");
+        btn.setAttribute("aria-pressed", String(key === shopState.category));
+      });
+      document.getElementById("store-count").textContent = filtered.length + " of " + all.length + " templates";
+      document.getElementById("store-reset").hidden = !q && shopState.category === "all";
       if (!filtered.length) {
         shopSinglesGrid.innerHTML = '<div class="friends-empty">No templates match your search.</div>';
       } else {
@@ -13164,6 +13268,19 @@ function initShopStoreUI() {
     });
   });
 
+  document.querySelectorAll(".store-jump button").forEach(button => {
+    button.onclick = () => {
+      const section = document.getElementById(button.dataset.section);
+      section.tabIndex = -1;
+      section.focus({preventScroll:true});
+      section.scrollIntoView({behavior: motionAllowed() ? "smooth" : "instant"});
+    };
+  });
+  document.getElementById("store-reset").onclick = () => {
+    shopSearchInput.value = shopState.query = "";
+    document.querySelector('[data-shop-cat="all"]').click();
+    shopSearchInput.focus();
+  };
   if (shopSearchInput) {
     shopSearchInput.addEventListener("input", () => {
       shopState.query = shopSearchInput.value || "";
@@ -13616,7 +13733,7 @@ startWithFacebookInstantFallback();
   ui("dashboard").onclick=ui("stats").onclick=dashboard;
   ui("close").onclick=()=>ui("dialog").close();
   home();
-  const chapters=["Foundations","Rules & decisions","Conditional reports","Text & dates","Time & lookups","Data analysis","Finance","Business models","Forecasts & performance","Professional challenges"];
+  const chapters=chapterTitles;
   const jump=ui("jump"), filter=ui("filter");
   WORLDS.forEach(w=>jump.add(new Option(w.worldNumber+" · "+w.title,w.worldNumber)));
   function chapterMap(target){
