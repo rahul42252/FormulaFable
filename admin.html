@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable · Backend Admin Control</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=46" />
   <style>
     body {
-      background: #f3f7f4;
+      background: var(--bg-app);
       color: var(--text-primary);
       min-height: 100vh;
       height: auto;
@@ -27,7 +27,7 @@
 
     .admin-login-card {
       width: min(460px, 100%);
-      background: #fff;
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 18px;
       padding: 28px;
@@ -46,7 +46,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #fff;
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       padding: 14px 18px;
@@ -81,7 +81,7 @@
     }
 
     .admin-panel {
-      background: #fff;
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       padding: 20px;
@@ -100,7 +100,7 @@
       padding: 14px 16px;
       border-radius: 14px;
       border: 1px solid var(--border-subtle);
-      background: #f8fafc;
+      background: var(--bg-app);
     }
 
     .admin-kpi__label {
@@ -139,7 +139,7 @@
     }
 
     .admin-table th {
-      background: #f8fafc;
+      background: var(--bg-app);
       font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -179,7 +179,7 @@
       padding: 10px 12px;
       border: 1px solid var(--border-subtle);
       border-radius: 10px;
-      background: #f8fafc;
+      background: var(--bg-app);
       font-size: 0.88rem;
       font-weight: 600;
     }
@@ -241,7 +241,7 @@
       padding: 6px 8px;
       border-radius: 8px;
       border: 1px solid var(--border-subtle);
-      background: #f8fafc;
+      background: var(--bg-app);
       font-size: 0.74rem;
       cursor: pointer;
       display: flex;
@@ -295,7 +295,7 @@
       padding: 12px;
       border-radius: 12px;
       border: 1px solid var(--border-subtle);
-      background: #f8fafc;
+      background: var(--bg-app);
     }
 
     .admin-mod-filter-bar .practice-input,
@@ -335,7 +335,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
       padding: 14px;
-      background: #fbfdfb;
+      background: var(--bg-app);
     }
 
     .admin-mod-pane__head {
@@ -359,7 +359,7 @@
     }
 
     .admin-mod-msg-card {
-      background: #fff;
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 10px;
       padding: 10px 12px;
@@ -432,11 +432,15 @@
       font-weight: 700;
     }
   </style>
-</head>
+<style>
+  :root[data-theme=dark]{color-scheme:dark;--bg:#0a1321;--card:#142237;--ink:#edf7ff;--muted:#b1c4d6;--accent:#77efbc;--accent-soft:#153e39;--border:#466581;--text-primary:#edf7ff;--text-secondary:#b1c4d6}
+  [data-theme=dark] body {background:#0a1321;color:#edf7ff}
+  .ff-theme {font:600 13px system-ui;padding:8px;border-radius:9px;color:inherit;background:var(--bg-header,var(--bg));border:1px solid var(--border-strong,var(--border))}
+  </style></head>
 <body>
   <!-- Login View -->
   <section id="admin-login-view" class="admin-login-wrap">
-    <div class="admin-login-card">
+    <div class="admin-login-card"><div style="text-align:right"><select aria-label="Color theme" class="ff-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       <div class="admin-brand" style="margin-bottom: 10px;">
         <span class="topbar__logo" aria-hidden="true">fx</span>
         <div>
@@ -472,7 +476,7 @@
 
   <!-- Authenticated Admin Console -->
   <div id="admin-app-view" class="admin-shell" hidden>
-    <header class="admin-header">
+    <header class="admin-header"><div style="text-align:right"><select aria-label="Color theme" class="ff-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       <div class="admin-brand">
         <span class="topbar__logo" aria-hidden="true">fx</span>
         <div>
@@ -615,7 +619,7 @@
         </div>
       </div>
       <div class="admin-toggle" style="margin-top:6px;max-width:360px;">
-        <span>🔓 Unlock All 8 Campaign Worlds Globally</span>
+        <span>🔓 Unlock All 100 Campaign Worlds Globally</span>
         <input id="cfg-unlock-all-worlds" type="checkbox" />
       </div>
 
@@ -637,7 +641,7 @@
         <div class="admin-field">
           <label for="cfg-we-world">Featured Sprint World</label>
           <select id="cfg-we-world" class="practice-select">
-            <option value="0">Auto-Rotate by Week (Worlds 1–8)</option>
+            <option value="0">Auto-Rotate by Week (Worlds 1–100)</option>
             <option value="1">World 1: Fundamentals</option>
             <option value="2">World 2: Logic &amp; Conditions</option>
             <option value="3">World 3: Lookups</option>
@@ -1292,8 +1296,8 @@
       <h3 style="margin-bottom:6px;">Player Progress &amp; Unlocks</h3>
       <div class="admin-form-grid">
         <div class="admin-field">
-          <label for="eu-highest-world">Highest Unlocked World (1–8)</label>
-          <input id="eu-highest-world" class="practice-input" type="number" min="1" max="8" />
+          <label for="eu-highest-world">Highest Unlocked World (1–100)</label>
+          <input id="eu-highest-world" class="practice-input" type="number" min="1" max="100" />
         </div>
         <div class="admin-field">
           <label for="eu-best-streak">Best Streak</label>
@@ -1364,9 +1368,28 @@
     </nav>
   </footer>
 
-  <script src="./levels.js?v=4"></script>
+  <script src="./levels.js?v=5"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./templates-catalog.js?v=1"></script>
-  <script src="./admin.js?v=7"></script>
-</body>
+  <script src="./admin.js?v=8"></script>
+<script>
+  (() => {
+    const controls=document.querySelectorAll('.ff-theme');
+    const system=matchMedia('(prefers-color-scheme: dark)');
+    let mode='auto';
+    try { mode=localStorage.getItem('ff-ui:theme')||mode } catch {}
+    function apply(){
+      document.documentElement.dataset.theme=mode==='auto'?(system.matches?'dark':'light'):mode;
+      controls.forEach(c=>c.value=mode);
+    }
+    controls.forEach(c=>c.onchange=()=>{
+      mode=c.value;
+      try {localStorage.setItem('ff-ui:theme',mode)} catch {}
+      apply();
+    });
+    system.addEventListener('change',apply);
+    window.addEventListener('storage',e=>{if(e.key==='ff-ui:theme'){mode=e.newValue||'auto';apply()}});
+    apply();
+  })();
+  </script></body>
 </html>

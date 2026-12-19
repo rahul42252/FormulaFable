@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=47" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -60,6 +60,7 @@
       </button>
     </div>
     <section class="start-card">
+      <div class="ux-controls"><button id="ux-dashboard">My dashboard ↗</button><select aria-label="Color theme" id="ux-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       <div class="brand-badge" aria-hidden="true">
         <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="3" y="4" width="30" height="28" rx="5" fill="#107C41" />
@@ -71,7 +72,7 @@
       <p class="start-subtitle">
         Learn and practice Microsoft Excel formulas in an interactive spreadsheet workspace.
       </p>
-      <div class="start-presence-row">
+      <div id="ux-player"></div><div class="start-presence-row">
         <button id="home-online-btn" class="online-pill-btn js-online-btn" type="button" title="Open Multiplayer Lobby">
           <span class="online-dot" aria-hidden="true"></span>
           <span class="js-online-count">1 Online</span>
@@ -94,9 +95,9 @@
           </button>
         </div>
       </div>
-      <div class="start-actions">
+      <div class="start-actions"><button class="btn btn--secondary" id="ux-timed">⏱ Timed Sprint</button>
         <button id="play-btn" class="btn btn--primary btn--lg" type="button">
-          Play
+          ▶ PLAY NOW
         </button>
         <button id="resume-btn" class="btn btn--ghost btn--resume" type="button" hidden>
           Resume
@@ -108,7 +109,7 @@
           📅 Daily Challenge <span id="daily-streak-pill" class="daily-pill">🔥 0</span>
         </button>
         <button id="start-practice-btn" class="btn btn--ghost btn--resume" type="button">
-          Practice Mode
+          🎯 Practice Mode
         </button>
         <button id="start-shop-btn" class="btn btn--secondary btn--resume" type="button">
           🛍️ Shop <span class="daily-pill">2 FREE</span>
@@ -117,6 +118,7 @@
           How to Play
         </button>
       </div>
+      <section id="ux-missions" aria-label="Daily missions"></section>
     </section>
   </main>
 
@@ -185,9 +187,9 @@
 
         <article class="guide-card">
           <span class="guide-card__step">5</span>
-          <h2 class="guide-card__title">Unlock All 8 Worlds (48 Levels)</h2>
+          <h2 class="guide-card__title">Unlock All 100 Worlds (600 Levels)</h2>
           <p class="guide-card__text">
-            Complete all 5 core levels plus the <strong>Fix the Error</strong> bonus level in each world to unlock the next—from <strong>Fundamentals</strong> through <strong>Data Cleaning</strong>, <strong>Dates &amp; Time</strong>, <strong>Analysis Tools</strong>, and <strong>Advanced Formulas</strong>—to earn your <strong>Completion Certificate</strong>.
+            Complete all 5 core levels plus the <strong>Fix the Error</strong> bonus level in each world to unlock the next—from <strong>Fundamentals</strong> through <strong>Excel Championship</strong>—to earn your <strong>Completion Certificate</strong>.
           </p>
         </article>
 
@@ -240,7 +242,14 @@
         <span class="topbar__title">Formula Fable</span>
         <span class="topbar__world">World Map</span>
       </div>
-
+      <nav class="map-links" aria-label="Main navigation">
+        <button id="map-home-btn" class="btn btn--ghost" type="button">
+          Home
+        </button>
+        <button class="btn btn--ghost js-shop-open-btn" type="button">
+          Shop
+        </button>
+      </nav>
       <div class="topbar__hud">
         <button id="map-how-to-play-btn" class="btn btn--ghost btn--icon" type="button" title="How to Play" aria-label="How to Play">
           ?
@@ -258,9 +267,6 @@
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
           🛡️ Admin
         </button>
-        <button class="btn btn--ghost js-shop-open-btn" type="button">
-          🛍️ Shop
-        </button>
         <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
           <span aria-hidden="true">🔔</span>
           <span class="notif-badge js-notif-badge" hidden>0</span>
@@ -270,15 +276,12 @@
           <span class="friends-badge js-friends-badge" hidden>0</span>
         </button>
         <button class="btn btn--ghost js-auth-open-btn" type="button">
-          Login / Register
+          Log in / Sign up
         </button>
         <div class="auth-user-pill js-auth-user-pill" hidden>
           <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="Edit Profile &amp; View Stats"></button>
           <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
         </div>
-        <button id="map-home-btn" class="btn btn--ghost" type="button">
-          Home
-        </button>
       </div>
     </header>
 
@@ -287,18 +290,18 @@
         <div class="map-hero-card__left">
           <h1 class="map-title map-hero-card__title">🗺️ Campaign World Map</h1>
           <p class="map-subtitle map-hero-card__subtitle">
-            Complete all 5 core levels in each world to unlock the next, or tackle Fix-the-Error bonus levels.
+            Finish five challenges and repair a formula to unlock the next world.
           </p>
           <div class="map-hero-stats">
             <div class="hud-level">
-              <span id="map-progress-text" class="hud-level__text">0 / 48 Levels</span>
+              <span id="map-progress-text" class="hud-level__text">0 / 600 Levels</span>
               <div
                 id="map-progress-bar"
                 class="progress-bar"
                 role="progressbar"
                 aria-label="Campaign progress"
                 aria-valuemin="0"
-                aria-valuemax="48"
+                aria-valuemax="600"
                 aria-valuenow="0"
               >
                 <div id="map-progress-fill" class="progress-bar__fill"></div>
@@ -337,7 +340,7 @@
             ⚡ Timed Mode
           </button>
           <button id="map-practice-btn" class="btn btn--secondary" type="button">
-            Practice Mode
+            🎯 Practice Mode
           </button>
           <button id="map-leaderboard-btn" class="btn btn--ghost" type="button">
             🏆 Leaderboard
@@ -360,6 +363,8 @@
         <div id="map-weekend-timer" class="weekend-event-timer">Ends in --:--:--</div>
       </div>
 
+      <div class="ux-controls ux-filters"><strong>Chapters</strong><select aria-label="Filter worlds" id="ux-filter"><option>All worlds</option><option>Unlocked</option><option>Completed</option><option>Locked</option></select><select aria-label="Jump to world" id="ux-jump"><option value="">Jump to world…</option></select><button id="ux-stats">My dashboard</button></div>
+      <div id="ux-chapters"></div>
       <div class="world-map-slider-wrap">
         <button id="world-map-prev" class="world-map-slider-btn world-map-slider-btn--prev" type="button" aria-label="Previous worlds">‹</button>
         <div id="world-map-grid" class="world-map-grid" role="list"></div>
@@ -462,6 +467,7 @@
       <!-- Left: Formula Bar + Spreadsheet Grid -->
       <section class="sheet-panel" aria-label="Spreadsheet Workspace">
         <div class="formula-bar-wrap">
+          <div class="ux-controls ux-tools"><button id="ux-expand" aria-expanded="false">Expand ƒx</button><button id="ux-focus" aria-pressed="false">Focus</button><button id="ux-task">Hide task</button><input id="ux-split" aria-label="Spreadsheet panel width" title="Spreadsheet width" type="range" min="44" max="68" value="60"></div>
           <form id="formula-form" class="formula-bar" autocomplete="off">
             <div class="name-box" title="Selected cell" aria-live="polite">
               <span id="active-cell-ref">B6</span>
@@ -482,6 +488,7 @@
           <div id="formula-autocomplete" class="formula-autocomplete" role="listbox" hidden></div>
         </div>
 
+        <div id="ux-keys"></div><div id="ux-ref" hidden></div><div id="ux-syntax" hidden></div>
         <div class="grid-wrapper" role="region" aria-label="Spreadsheet Grid A1 to F10">
           <table id="spreadsheet-grid" class="spreadsheet" role="grid">
             <thead>
@@ -741,7 +748,7 @@
       <div class="map-header">
         <h1 class="map-title">🏆 Top Scores &amp; Timed Sprint Leaderboard</h1>
         <p class="map-subtitle">
-          Beat the clock in Timed Mode (up to +50 speed bonus per challenge) or climb the ranks across all 8 campaign worlds.
+          Beat the clock in Timed Mode (up to +50 speed bonus per challenge) or climb the ranks across all 100 campaign worlds.
         </p>
       </div>
 
@@ -1012,7 +1019,7 @@
                   </div>
                   <div class="celebration-stat">
                     <span class="celebration-stat__label">Levels Solved</span>
-                    <strong id="inline-pp-levels-done" class="celebration-stat__value">0 / 48</strong>
+                    <strong id="inline-pp-levels-done" class="celebration-stat__value">0 / 600</strong>
                   </div>
                   <div class="celebration-stat">
                     <span class="celebration-stat__label">Best Streak</span>
@@ -1212,7 +1219,7 @@
     <div class="celebration-card celebration-card--wide">
       <h2 id="certificate-title" class="celebration-title">🎓 Certificate of Mastery</h2>
       <p id="certificate-subtitle" class="celebration-subtitle">
-        You completed all 8 Worlds (48 Levels) of Formula Fable!
+        You completed all 100 Worlds (600 Levels) of Formula Fable!
       </p>
       <label class="card-name-field">
         <span class="practice-label">Recipient Name</span>
@@ -1243,7 +1250,7 @@
         </div>
         <div class="celebration-stat">
           <span class="celebration-stat__label">Levels</span>
-          <strong id="profile-stat-levels" class="celebration-stat__value">0 / 48</strong>
+          <strong id="profile-stat-levels" class="celebration-stat__value">0 / 600</strong>
         </div>
         <div class="celebration-stat">
           <span class="celebration-stat__label">Daily Streak</span>
@@ -1294,12 +1301,13 @@
   <!-- Login / Register Modal -->
   <div id="auth-overlay" class="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
     <div class="celebration-card">
+      <div style="text-align:right"><select aria-label="Color theme" class="ff-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       <h2 id="auth-modal-title" class="celebration-title">Player Account</h2>
       <div id="auth-context-banner" class="auth-context-banner" role="status" hidden></div>
       <p class="celebration-subtitle">Create a free account in 10 seconds (or log in) to keep everything synced:</p>
       <div class="auth-perks-card" aria-label="Account benefits">
         <ul class="auth-perks-list">
-          <li><strong>🔓 Unlock Worlds 3–8:</strong> VLOOKUP, SUMIFS, Data Cleaning &amp; Advanced Formulas</li>
+          <li><strong>🔓 Unlock Worlds 3–100:</strong> VLOOKUP, SUMIFS, Data Cleaning &amp; Advanced Formulas</li>
           <li><strong>☁️ Cross-Device Sync:</strong> Keep scores &amp; streaks synced across laptop and mobile</li>
           <li><strong>👥 Friends &amp; 1v1 Duels:</strong> Add friends, climb leaderboards &amp; track W–L records</li>
         </ul>
@@ -1697,7 +1705,7 @@
             </div>
             <div class="celebration-stat">
               <span class="celebration-stat__label">Levels Solved</span>
-              <strong id="pp-levels-done" class="celebration-stat__value">0 / 48</strong>
+              <strong id="pp-levels-done" class="celebration-stat__value">0 / 600</strong>
             </div>
             <div class="celebration-stat">
               <span class="celebration-stat__label">Best Streak</span>
@@ -2376,8 +2384,10 @@
     <span>Feedback / Report a Bug</span>
   </a>
 
+  <dialog id="ux-dialog"><div class="ux-controls"><strong>Learning dashboard</strong><button id="ux-close">Close ✕</button></div><div id="ux-content"></div><label><input type="checkbox" id="ux-filo-toggle"> Show Filo, my spreadsheet guide</label></dialog>
+  <dialog id="ux-editor"><label for="ux-long">Edit formula</label><textarea id="ux-long" rows="6" spellcheck="false"></textarea><div class="ux-controls"><button id="ux-cancel">Cancel</button><button id="ux-apply">Apply formula</button></div></dialog>
   <script src="./vendor/hyperformula.full.min.js"></script>
-  <script src="./levels.js?v=4"></script>
+  <script src="./levels.js?v=5"></script>
   <script src="./templates-catalog.js?v=3"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./gemini.js?v=6"></script>
@@ -2385,6 +2395,6 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=25"></script>
   <script src="./realtime.js?v=8"></script>
-  <script src="./app.js?v=64"></script>
+  <script src="./app.js?v=68"></script>
 </body>
 </html>

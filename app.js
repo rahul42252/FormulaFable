@@ -455,7 +455,7 @@ const BADGES = [
     id: "error-zero",
     name: "Error Zero",
     icon: "🛡️",
-    description: "Solve all 8 Fix-the-Error bonus levels.",
+    description: "Solve the first 8 Fix-the-Error bonus levels.",
   },
   {
     id: "streak-3",
@@ -954,7 +954,7 @@ function evaluateBadges() {
   });
 
   if (getCompletedBonusCount() >= 3) grant("bug-buster");
-  if (WORLDS.length > 0 && getCompletedBonusCount() >= WORLDS.length) grant("error-zero");
+  if (WORLDS.slice(0, 8).every(isWorldBonusCompleted)) grant("error-zero");
   if (gameState.bestStreak >= 3) grant("streak-3");
   if (gameState.bestStreak >= 5) grant("streak-5");
   if (gameState.noAssistLevels.size >= 5) grant("purist");
@@ -1131,6 +1131,7 @@ function updateStartResumeButton() {
     resumeBtn.hidden = true;
   }
   updateStartExtrasUI();
+  window.dispatchEvent(new Event("ff:home"));
 }
 
 function syncBackgroundMusic() {
@@ -1163,6 +1164,7 @@ function switchScreen(activeEl) {
     stopTimedQuestionClock();
   }
   currentScreenEl = activeEl;
+  window.dispatchEvent(new Event("ff:screen"));
   [startScreen, howToPlayScreen, worldMapScreen, gameScreen, leaderboardScreen, shopScreen, friendsScreen].forEach((screen) => {
     if (!screen) return;
     const isTarget = screen === activeEl;
@@ -1215,6 +1217,62 @@ function renderBadgesGrid() {
   });
 }
 
+// Short-lived effects use the actual score delta and never block the next input.
+const motionAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const chapterColors = ["#107c41","#296acc","#7847bb","#c75e1e","#008aa0","#c93d56","#ad7912","#4948ae","#bd3584","#a9700d"];
+function shakeFeedback(el) {
+  if (!el || !motionAllowed()) return;
+  el.animate([0,-4,4,-3,3,0].map(x => ({translate: x+"px", backgroundColor:x?"#ffe1de":""})), 320);
+}
+function rewardCell(points, clean) {
+  const cell = gridBody.querySelector(".cell--target");
+  if (!cell || !motionAllowed()) return;
+  const r = cell.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  cell.animate([{backgroundColor:"#91efb8",boxShadow:"0 0 0 0 #0ab975"},
+    {boxShadow:"0 0 0 16px #0ab97500"}],650);
+  hudStreak.animate([{scale:1},{scale:1.14},{scale:1}],400);
+  if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return;
+  function emit(style, frames, duration, text = "") {
+    const node = document.createElement("span");
+    node.setAttribute("aria-hidden","true");
+    node.className = "ff-fx" + (text ? " ff-points" : "");
+    node.textContent = text;
+    Object.assign(node.style,{left:x+"px",top:y+"px"},style);
+    document.body.appendChild(node);
+    const animation = node.animate(frames,{duration,easing:"ease-out",fill:"both"});
+    animation.onfinish = animation.oncancel = () => node.remove();
+  }
+  const count = clean ? 16 : 9;
+  for (let i=0; i<count; i++) {
+    const a = 2*Math.PI*i/count, radius = i%2 ? 51 : 77;
+    const dx = radius*Math.cos(a), dy = radius*Math.sin(a);
+    emit({width:"7px",height:"7px",background: clean && i%3===0 ? "#f3ab11" : i%2?"#10945a":"#47d799",
+      borderRadius:i%2?"50%":"1px"}, [
+      {transform:"scale(.4)"},{transform:`translate(${dx*.8}px,${dy*.8}px) rotate(135deg)`,opacity:1,offset:.55},
+      {transform:`translate(${dx}px,${dy+22}px) rotate(240deg)`,opacity:0}
+    ],700+i*12);
+  }
+  if (points>0) emit({left:Math.min(innerWidth-62,Math.max(62,x))+"px"},[
+    {transform:"translate(-50%,-50%) scale(.6)",opacity:0},
+    {transform:"translate(-50%,-42px) scale(1.1)",opacity:1,offset:.24},
+    {transform:"translate(-50%,-55px)",opacity:1,offset:.74},
+    {transform:"translate(-50%,-72px)",opacity:0}
+  ],1150,"+"+points+" pts");
+}
+let scoreFrame;
+function revealWorldScore(score, max) {
+  cancelAnimationFrame(scoreFrame);
+  if (!motionAllowed()) return;
+  const start = performance.now();
+  function draw(now) {
+    const t = Math.max(0,Math.min(1,(now-start)/950));
+    celebrationScore.textContent = Math.round(score*(1-(1-t)**3)) + " / " + max;
+    if(t<1) scoreFrame = requestAnimationFrame(draw);
+  }
+  draw(start);
+}
+
 function renderWorldMap() {
   const totalCompleted = getTotalCompletedCount();
   const totalLevels = getTotalLevelCount();
@@ -1257,6 +1315,7 @@ function renderWorldMap() {
   }
 
   worldMapGrid.innerHTML = "";
+  let markedCurrent = false;
   updateStartExtrasUI();
 
   const weekendState = getWeekendEventState();
@@ -1278,6 +1337,12 @@ function renderWorldMap() {
 
     const card = document.createElement("article");
     card.className = "world-card";
+    card.style.setProperty("--chapter",chapterColors[Math.floor(worldIndex/10) % chapterColors.length]);
+    if (world.worldNumber % 10 === 0) card.classList.add("world-card--milestone");
+    if (!markedCurrent && unlocked && !isCompleted) {
+      markedCurrent = true;
+      card.classList.add("world-card--focus");
+    }
     card.setAttribute("role", "listitem");
     if (!unlocked) card.classList.add("world-card--locked");
     if (isCompleted) card.classList.add("world-card--completed");
@@ -1382,7 +1447,7 @@ function renderWorldMap() {
           playSound("playClick");
           openAuthPromptModal(
             "register",
-            `🔓 Register free in 10 seconds to unlock World ${world.worldNumber}–8 and keep all your progress!`
+            `🔓 Register free in 10 seconds to unlock World ${world.worldNumber}–100 and keep all your progress!`
           );
         });
       } else {
@@ -1409,10 +1474,16 @@ function renderWorldMap() {
     }
 
     card.appendChild(actionBtn);
+    if (!unlocked) card.addEventListener("click", () => shakeFeedback(statusEl));
     worldMapGrid.appendChild(card);
+    if (worldIndex < 5 && motionAllowed()) {
+      card.animate([{opacity:0,translate:"0 12px"},{opacity:1,translate:"0 0"}],
+        {duration:380,delay:worldIndex*65,easing:"ease-out",fill:"backwards"});
+    }
   });
 
   renderBadgesGrid();
+  window.dispatchEvent(new Event("ff:map"));
 }
 
 function renderLevelDots() {
@@ -1471,6 +1542,7 @@ function syncWorldSelect() {
 }
 
 function updateHud() {
+  hudStreak.toggleAttribute("data-hot", currentMode === "campaign" && gameState.currentStreak >= 3);
   const mpLiveBar = document.getElementById("mp-live-bar");
   if (mpLiveBar) mpLiveBar.hidden = currentMode !== "multiplayer";
 
@@ -2372,8 +2444,8 @@ function openCelebration(world, newlyUnlockedBadges) {
         ? `🎉 ${worldScore} World pts (${totalPts} total) earned!`
         : `🎉 You just earned ${worldScore} pts!`;
     const earnedMsg =
-      "Save your score to the Global Leaderboard, sync across laptop & mobile, and unlock Worlds 3–8.";
-    pendingAuthContextPrompt = `${earnedTitle} Register free in 10 seconds to save your score and unlock Worlds 3–8.`;
+      "Save your score to the Global Leaderboard, sync across laptop & mobile, and unlock Worlds 3–100.";
+    pendingAuthContextPrompt = `${earnedTitle} Register free in 10 seconds to save your score and unlock Worlds 3–100.`;
     if (celebrationGuestPromptTitle) celebrationGuestPromptTitle.textContent = earnedTitle;
     if (celebrationGuestPromptText) celebrationGuestPromptText.textContent = earnedMsg;
     if (celebrationGuestPrompt) celebrationGuestPrompt.hidden = false;
@@ -2382,12 +2454,15 @@ function openCelebration(world, newlyUnlockedBadges) {
     celebrationGuestPrompt.hidden = true;
   }
 
+  celebrationOverlay.classList.toggle("is-milestone",world.worldNumber % 10 === 0);
   celebrationOverlay.hidden = false;
+  revealWorldScore(worldScore,maxWorldScore);
   syncBackgroundMusic();
   startConfetti();
 }
 
 function closeCelebration() {
+  cancelAnimationFrame(scoreFrame);
   celebrationOverlay.hidden = true;
   stopConfetti();
   syncBackgroundMusic();
@@ -3128,7 +3203,7 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
   if (worldIndex >= 2 && !isPlayerLoggedIn()) {
     openAuthPromptModal(
       "register",
-      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–8 and keep all your progress!`
+      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
     );
     return;
   }
@@ -4101,7 +4176,7 @@ function openWorldLevel(worldIndex, levelIndex) {
   if (worldIndex >= 2 && !isPlayerLoggedIn()) {
     openAuthPromptModal(
       "register",
-      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–8 and keep all your progress!`
+      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
     );
     return;
   }
@@ -4337,7 +4412,7 @@ function openWorldLevel(worldIndex, levelIndex) {
         certificateCanvas,
         "formula-fable-certificate.png",
         "Formula Fable Completion Certificate",
-        `I completed all 8 Worlds of Formula Fable and earned the title "${title}"!`,
+        `I completed all 100 Worlds of Formula Fable and earned the title "${title}"!`,
         certificateStatus
       );
     });
@@ -4481,6 +4556,7 @@ hintBtn.addEventListener("click", () => {
 
   playSound("playClick");
   hintsUsedCount += 1;
+  window.dispatchEvent(new Event("ff:hint"));
   renderHints();
   updateAssistControls();
 });
@@ -4953,6 +5029,8 @@ formulaInput.addEventListener("change", () => {
 });
 
 function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") {
+  window.dispatchEvent(new Event("ff:miss"));
+  shakeFeedback(gridBody.querySelector(".cell--target") || formulaInput);
   playSound("playError");
 
   if (currentMode === "campaign") {
@@ -5007,6 +5085,7 @@ function completeCampaignLevel(level, detailPrefix) {
     earnedPoints = promoTarget;
   }
   gameState.levelScores.set(key, Math.max(prevScore, baseEarnedPoints));
+  window.dispatchEvent(new CustomEvent("ff:solve", {detail:{key,clean:!hintsUsedCount && !solutionShown}}));
 
   if (hintsUsedCount === 0 && !solutionShown) {
     gameState.noAssistLevels.add(key);
@@ -5078,6 +5157,7 @@ function completeCampaignLevel(level, detailPrefix) {
   if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
     openCelebration(world, newlyUnlockedBadges);
   } else {
+    rewardCell(earnedPoints, hintsUsedCount === 0 && !solutionShown);
     playSound("playSuccess");
   }
 }
@@ -6255,6 +6335,7 @@ function initFormulaAutocomplete() {
   ];
 
   let acMatches = [];
+  window.ffSyntax = new Map(CATALOG);
   let acIndex = 0;
 
   function hideAc() {
@@ -7697,6 +7778,7 @@ function initSocialAndMultiplayerUI() {
       modalSubText = "Dead heat! Play Again to break the tie.";
       detailText = `${winner.name || "Player"} & ${runnerUp.name || "Opponent"} both finished with ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts.`;
     } else if (winnerIsMe && winner) {
+      if (runnerUp) window.dispatchEvent(new Event("ff:win"));
       bannerVariant = "win";
       emoji = "🏆";
       titleText = "You Won the Match!";
@@ -13378,3 +13460,292 @@ function startWithFacebookInstantFallback() {
 }
 
 startWithFacebookInstantFallback();
+
+// Local learning tools. Progress and points remain owned by the campaign.
+;(() => {
+  const el = id => document.getElementById(id);
+  const ui = name => el("ux-"+name);
+  const on = (name, fn) => window.addEventListener("ff:"+name,fn);
+  const read = key => {try { return localStorage.getItem("ff-ui:"+key) } catch {return null}};
+  const write = (key,value) => {try {localStorage.setItem("ff-ui:"+key,value)} catch {}};
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const theme = ui("theme");
+  theme.value = read("theme") || "auto";
+  function colors(){
+    document.documentElement.dataset.theme = theme.value==="auto" ? (system.matches?"dark":"light") : theme.value;
+  }
+  for (const bar of document.querySelectorAll(".topbar__hud, .ux-tools")) {
+    const picker=theme.cloneNode(true);
+    picker.removeAttribute("id");
+    picker.className="ff-theme";
+    bar.append(picker);
+  }
+  const pickers=document.querySelectorAll("#ux-theme,.ff-theme");
+  function selectTheme(value){
+    for (const picker of pickers) picker.value=value;
+    colors();
+  }
+  for(const picker of pickers)picker.onchange=()=>{
+    write("theme",picker.value);
+    selectTheme(picker.value);
+  };
+  window.addEventListener("storage",e=>{if(e.key==="ff-ui:theme")selectTheme(e.newValue||"auto")});
+  selectTheme(theme.value);
+  system.addEventListener("change",colors);
+  colors();
+
+  const day = (ago=0) => {
+    const d=new Date(); d.setDate(d.getDate()-ago);
+    return [d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");
+  };
+  let account, stats, today, dateKey;
+  function sync(){
+    const id="learning:"+ (CloudLB?.getCurrentUser?.()?.id || "guest");
+    if(id!==account){
+      account=id;
+      try {stats=JSON.parse(read(account))} catch {stats=null}
+      if(!stats?.days) stats={days:{},skills:{},seconds:0,xp:0};
+    }
+    dateKey=day();
+    today=stats.days[dateKey] ||= {wins:0,levels:[],clean:false,correct:0};
+  }
+  function save(){write(account,JSON.stringify(stats))}
+  const missions=()=>[
+    ["Solve 3 different campaign levels",Math.min(3,today.levels.length),3,50],
+    ["Solve a campaign level without hints",+today.clean,1,75],
+    ["Win a multiplayer match",+!!today.wins,1,100]
+  ];
+  function missionCard(){
+    return '<div class="ux-row"><b>Daily missions</b><strong>'+stats.xp+' XP</strong></div>'+
+      missions().map(([title,n,max,xp])=>'<div class="ux-row '+(n===max?'done':'')+'"><span>'+(n===max?'✓ ':n+'/'+max+' · ')+title+'</span><b>+'+xp+'</b></div>').join("")+
+      '<small>Local XP · Missions reset at midnight</small>';
+  }
+  const filo=document.createElement("span");
+  filo.id="ux-filo";
+  filo.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="9" width="54" height="49" rx="14" fill="#087552"/><path d="M6 23H58M23 10V23M41 10V23" stroke="#96f5bf" stroke-width="2"/><g fill="white"><circle cx="21" cy="34" r="4"/><circle cx="43" cy="34" r="4"/></g><path d="M25 44Q32 51 39 44" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="42" r="3" fill="#f5ab85"/><circle cx="52" cy="42" r="3" fill="#f5ab85"/></svg><span></span>';
+  const toggle=ui("filo-toggle");
+  toggle.checked=read("filo")!=="off";
+  let hideFilo;
+  function guide(message,home=false){
+    clearTimeout(hideFilo);
+    filo.hidden=!toggle.checked;
+    filo.lastChild.textContent=message;
+    (home?ui("player"):document.querySelector(".task-card")).prepend(filo);
+    if(!home)hideFilo=setTimeout(()=>filo.hidden=true,3600);
+    if(toggle.checked && motionAllowed())filo.firstChild.animate([{rotate:"-9deg",scale:.8},{rotate:"8deg",scale:1.1},{rotate:"0deg",scale:1}],440);
+  }
+  toggle.onchange=()=>{write("filo",toggle.checked?"on":"off");filo.hidden=!toggle.checked};
+  function learn(result,data){
+    sync();
+    const before=missions();
+    if(result==="win") today.wins=1;
+    else if(currentMode==="campaign"){
+      const level=getCurrentLevel();
+      const skill=level?.solution?.match(/[A-Z][A-Z.]+(?=\()/)?.[0] || "References";
+      const entry=stats.skills[skill] ||= {attempts:0,solved:0};
+      entry.attempts++;
+      if(result==="solve"){
+        entry.solved++;today.correct++;
+        if(!today.levels.includes(data.key))today.levels.push(data.key);
+        today.clean ||= data.clean;
+      }
+    }
+    let gained=0;
+    missions().forEach(([,n,max,xp],i)=>{if(n===max&&before[i][1]<max)gained+=xp});
+    stats.xp+=gained;
+    save();
+    if(result!=="win")guide(gained?"Mission complete! +"+gained+" XP":result==="solve"?"Nice work! Formula solved.":"Check your ranges and brackets.");
+  }
+  on("solve",e=>learn("solve",e.detail));
+  on("miss",()=>learn("miss"));
+  on("win",()=>learn("win"));
+  on("hint",()=>guide("Look for the highlighted target cell."));
+  let lastActivity=Date.now();
+  for(const event of ["keydown","pointerdown","input"])document.addEventListener(event,()=>lastActivity=Date.now(),{passive:true});
+  setInterval(()=>{
+    if(document.hidden)return;
+    if(!startScreen.hidden && (dateKey!==day()||account!=="learning:"+(CloudLB?.getCurrentUser?.()?.id||"guest")))home();
+    if(!gameScreen.hidden&&!levelFinished&&Date.now()-lastActivity<60000){
+      sync();stats.seconds+=5;save();
+    }
+  },5000);
+  function home(){
+    sync();
+    ui("player").replaceChildren();
+    const summary=document.createElement("strong");
+    summary.textContent=(CloudLB?.getCurrentUser?.()?.user_metadata?.username || playerProfile?.playerName || "Explorer")+" · "+getTotalScore()+" pts · 🔥 "+gameState.currentStreak;
+    ui("player").append(summary);
+    guide(gameState.levelScores.size?"Welcome back!":"Hi, I’m Filo!",true);
+    ui("missions").innerHTML=missionCard();
+    playBtn.textContent=resumeBtn.hidden?"▶ PLAY NOW":"Explore all worlds";
+    if(!resumeBtn.hidden && gameState.lastPlayed){
+      const {worldIndex,levelIndex}=gameState.lastPlayed;
+      const location=document.createElement("small");
+      location.textContent="World "+(worldIndex+1)+" · Level "+(levelIndex+1);
+      resumeBtn.replaceChildren("▶ CONTINUE PLAYING",location);
+    }
+  }
+  on("home",home);
+  const syncTimed=()=>ui("timed").hidden=mapTimedBtn.hidden;
+  new MutationObserver(syncTimed).observe(mapTimedBtn,{attributes:true,attributeFilter:["hidden"]});
+  syncTimed();
+  ui("timed").onclick=()=>{if(!mapTimedBtn.hidden)mapTimedBtn.click()};
+  const eventCard=el("weekend-event-card");
+  const fold=document.createElement("button");
+  fold.id="ux-fold";fold.type="button";
+  eventCard.prepend(fold);
+  function foldEvent(collapsed){
+    eventCard.classList.toggle("ux-folded",collapsed);
+    fold.textContent=collapsed?"Show event ＋":"Hide event −";
+    fold.setAttribute("aria-expanded",String(!collapsed));
+  }
+  foldEvent(read("event")!=="open");
+  fold.onclick=()=>{const expand=eventCard.classList.contains("ux-folded");foldEvent(!expand);write("event",expand?"open":"closed")};
+  function dashboard(){
+    sync();
+    const days=Array.from({length:84},(_,i)=>day(83-i));
+    const count=d=>stats.days[d]?.correct||0;
+    const skills=Object.entries(stats.skills).sort((a,b)=>a[1].solved/a[1].attempts-b[1].solved/b[1].attempts);
+    const recent=[...gameState.unlockedBadges].reverse().slice(0,4).map(id=>BADGES.find(b=>b.id===id)).filter(Boolean);
+    const peak=Math.max(1,...days.slice(-7).map(count));
+    ui("content").innerHTML='<h2>'+gameState.levelScores.size+' levels · '+Math.floor(stats.seconds/60)+' min active</h2><b>Last 7 days · campaign solves</b><div class="ux-chart">'+days.slice(-7).map(d=>'<div><b>'+count(d)+'</b><i style="height:'+(3+count(d)*54/peak)+'px"></i>'+d.split("-").pop()+'</div>').join("")+'</div><b>Last 12 weeks</b><div class="ux-heat">'+days.map(d=>'<i title="'+d+' · '+count(d)+' solved" style="opacity:'+Math.min(1,.12+.2*count(d))+'"></i>').join("")+'</div><h3>Campaign accuracy</h3>'+
+      (skills.length?'<p>Review '+skills[0][0]+' first. Strongest skill · '+skills.at(-1)[0]+'</p>'+skills.map(([name,v])=>'<div class="ux-row"><span>'+name+'</span><progress value="'+v.solved+'" max="'+v.attempts+'"></progress>'+Math.round(v.solved/v.attempts*100)+'%</div>').join(""):'Submit a campaign answer to start tracking accuracy.')+
+      '<h3>Recent badges</h3>'+ (recent.map(b=>b.icon+" "+b.name).join(" · ")||"Complete a level to get started.")+'<hr>'+missionCard()+'<p>Activity and accuracy are tracked on this device from now on. XP stays separate from leaderboard points.</p>';
+    ui("dialog").showModal();
+  }
+  ui("dashboard").onclick=ui("stats").onclick=dashboard;
+  ui("close").onclick=()=>ui("dialog").close();
+  home();
+  const chapters=["Foundations","Rules & decisions","Conditional reports","Text & dates","Time & lookups","Data analysis","Finance","Business models","Forecasts & performance","Professional challenges"];
+  const jump=ui("jump"), filter=ui("filter");
+  WORLDS.forEach(w=>jump.add(new Option(w.worldNumber+" · "+w.title,w.worldNumber)));
+  function chapterMap(target){
+    const cards=[...worldMapGrid.children];
+    if(!cards.length)return;
+    const selected=target||cards.findIndex(c=>c.classList.contains("world-card--focus"))+1||1;
+    const groups=ui("chapters");
+    groups.replaceChildren();
+    let opened=false;
+    chapters.forEach((title,i)=>{
+      const all=cards.slice(i*10,i*10+10);
+      const visible=all.filter(c=>filter.selectedIndex===0 || (filter.selectedIndex===1?!c.classList.contains("world-card--locked"):c.classList.contains(filter.selectedIndex===2?"world-card--completed":"world-card--locked")));
+      if(!visible.length)return;
+      const group=document.createElement("details");
+      group.style.setProperty("--accent",chapterColors[i]);
+      const done=all.filter(c=>c.classList.contains("world-card--completed")).length;
+      group.innerHTML='<summary><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><small>'+done+'/10</small></summary><div class="ux-cards" role="list"></div>';
+      visible.forEach(c=>group.lastChild.append(c));
+      if(visible.includes(cards[selected-1])){group.open=true;opened=true}
+      groups.append(group);
+    });
+    if(!groups.children.length)groups.textContent="No matching worlds yet. Try All worlds.";
+    else if(!opened)groups.firstChild.open=true;
+    if(target)cards[target-1].scrollIntoView({block:"center",behavior:motionAllowed()?"smooth":"instant"});
+    else if(selected>1)requestAnimationFrame(()=>{
+      if(!worldMapScreen.hidden && cards[selected-1]?.closest("details[open]")){
+        cards[selected-1].scrollIntoView({block:"nearest",inline:"center"});
+      }
+    });
+  }
+  // Keep the original buttons, listeners and lock decisions on every card.
+  function regroup(target){
+    const cards=[...ui("chapters").querySelectorAll(".world-card"),...worldMapGrid.children];
+    cards.sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));
+    worldMapGrid.replaceChildren(...cards);
+    chapterMap(target);
+  }
+  on("map",()=>{
+    filter.selectedIndex=0;
+    [...worldMapGrid.children].forEach((c,i)=>c.dataset.order=i);
+    jump.value="";chapterMap();
+  });
+  filter.onchange=()=>{jump.value="";regroup()};
+  jump.onchange=()=>{if(jump.value){filter.selectedIndex=0;regroup(+jump.value)}};
+  if(worldMapGrid.children.length){[...worldMapGrid.children].forEach((c,i)=>c.dataset.order=i);chapterMap()}
+  const workspace=document.querySelector(".workspace");
+  const prompt=document.createElement("div");
+  prompt.id="ux-mobile";
+  const heading=document.createElement("strong"),description=document.createElement("span");
+  prompt.append(heading,description);
+  document.querySelector(".sheet-panel").prepend(prompt);
+  function refreshPrompt(){
+    heading.textContent=taskTitle.textContent;
+    description.textContent=taskDescription.textContent;
+    references(formulaInput.value);
+  }
+  new MutationObserver(refreshPrompt).observe(taskDescription,{childList:true,subtree:true});
+  on("solve",()=>taskMode(false));
+  on("miss",()=>taskMode(false));
+  new MutationObserver(()=>{
+    if(levelFinished)taskMode(false);
+  }).observe(el("feedback-box"),{childList:true});
+  ui("split").oninput=()=>workspace.style.setProperty("--sheet",ui("split").value+"%");
+  function focusMode(v){
+    gameScreen.classList.toggle("ux-focus",v);
+    ui("focus").textContent=v?"Exit focus":"Focus";
+    ui("focus").setAttribute("aria-pressed",String(v));
+  }
+  ui("focus").onclick=()=>focusMode(!gameScreen.classList.contains("ux-focus"));
+  function taskMode(v){
+    workspace.classList.toggle("ux-sheet-only",v);
+    ui("task").textContent=v?"Show task":"Hide task";
+    ui("task").setAttribute("aria-expanded",String(!v));
+  }
+  ui("task").onclick=()=>taskMode(!workspace.classList.contains("ux-sheet-only"));
+  on("screen",()=>{focusMode(false);taskMode(false);filo.hidden=true;ui("ref").hidden=ui("syntax").hidden=true});
+  const long=ui("long");
+  ui("expand").onclick=()=>{
+    long.value=formulaInput.value;long.readOnly=formulaInput.readOnly;
+    ui("apply").disabled=long.readOnly;
+    ui("editor").showModal();long.focus();ui("expand").setAttribute("aria-expanded","true");
+  };
+  ui("editor").onclose=()=>ui("expand").setAttribute("aria-expanded","false");
+  ui("cancel").onclick=()=>ui("editor").close();
+  function insert(value,start,end){
+    if(formulaInput.readOnly||formulaInput.disabled)return;
+    formulaInput.focus();
+    formulaInput.setRangeText(value,start,end,"end");
+    formulaInput.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  ui("apply").onclick=()=>{ui("editor").close();insert(long.value.replace(/[\r\n]+/g," "),0,formulaInput.value.length)};
+  for(const key of ["=","(",")",":",",","$","+","-","*","/"]){
+    const button=document.createElement("button");button.textContent=key;
+    button.onmousedown=e=>e.preventDefault();
+    button.onclick=()=>insert(key,formulaInput.selectionStart,formulaInput.selectionEnd);
+    ui("keys").append(button);
+  }
+  const examples={SUM:"SUM(B2:B5)",IF:'IF(B2>10,"Yes","No")',VLOOKUP:"VLOOKUP(E2,A2:C5,2,0)",ROUND:"ROUND(B2,2)",COUNTIF:'COUNTIF(B2:B5,">5")',SUMIF:'SUMIF(A2:A5,"East",B2:B5)',INDEX:"INDEX(B2:B5,2)",MATCH:"MATCH(E2,A2:A5,0)",AVERAGE:"AVERAGE(B2:B5)"};
+  function references(value){
+    const ref=ui("ref"),tip=ui("syntax");
+    ref.replaceChildren();ref.hidden=tip.hidden=true;
+    gridBody.querySelectorAll(".ux-source").forEach(c=>{c.classList.remove("ux-source");c.style.removeProperty("--ref")});
+    if(!value?.startsWith("="))return;
+    const name=[...value.matchAll(/([a-z.]+)\(/gi)].at(-1)?.[1].toUpperCase();
+    const signature=window.ffSyntax?.get(name);
+    if(signature){
+      tip.textContent=signature+(examples[name]?"  ·  e.g. ="+examples[name]:"");
+      tip.hidden=false;
+    }
+    const ranges=new Set(value.toUpperCase().replace(/"[^"]*"/g,"").replaceAll("$","").match(/\b[A-F](?:10|[1-9])(?::[A-F](?:10|[1-9]))?\b/g));
+    for(const range of ranges){
+      const color=["#2781e8","#b36be9","#e78a22","#09aa82"][ref.childElementCount%4];
+      const [a,b=a]=range.split(":");
+      const chip=document.createElement("strong");
+      chip.textContent=range;chip.style.setProperty("--ref",color);ref.append(chip);ref.hidden=false;
+      const x=a.charCodeAt(0),y=b.charCodeAt(0),r=+a.slice(1),s=+b.slice(1);
+      for(let c=Math.min(x,y);c<=Math.max(x,y);c++)for(let n=Math.min(r,s);n<=Math.max(r,s);n++){
+        const cell=gridBody.querySelector('[data-cell-id="'+String.fromCharCode(c)+n+'"]');
+        if(cell){cell.classList.add("ux-source");cell.style.setProperty("--ref",color)}
+      }
+    }
+  }
+  formulaInput.addEventListener("input",()=>references(formulaInput.value));
+  gridBody.addEventListener("mouseover",e=>{
+    const id=e.target.closest("td")?.dataset.cellId;
+    if(!id||document.activeElement===formulaInput)return;
+    const value=getCellRawInput(id.charCodeAt(0)-65,+id.slice(1)-1);
+    references(typeof value==="string"?value:"");
+  });
+  gridBody.addEventListener("mouseleave",()=>references(formulaInput.value));
+  new MutationObserver(()=>references(formulaInput.value)).observe(gridBody,{childList:true});
+})();

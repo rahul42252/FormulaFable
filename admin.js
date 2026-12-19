@@ -665,7 +665,7 @@
         <td><strong>${escapeHtml(u.username || "Player")}</strong></td>
         <td>${escapeHtml(u.email || "—")}</td>
         <td>${statusHtml}</td>
-        <td>${doneCount} / 48 lvls (W${(Number(prog.highestUnlockedWorldIndex) || 0) + 1})</td>
+        <td>${doneCount} / 600 lvls (W${(Number(prog.highestUnlockedWorldIndex) || 0) + 1})</td>
         <td><strong>${totalPts}</strong></td>
         <td>🔥 ${prog.bestStreak || 0} · 📅 ${prog.dailyState ? prog.dailyState.bestDailyStreak || 0 : 0}d</td>
         <td>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}</td>
@@ -782,7 +782,7 @@
     if (!editingUser) return;
     try {
       const parsedProg = JSON.parse(euRawProgress.value || "{}");
-      parsedProg.highestUnlockedWorldIndex = Math.max(0, Math.min(7, (Number(euHighestWorld.value) || 1) - 1));
+      parsedProg.highestUnlockedWorldIndex = Math.max(0, Math.min(WORLDS.length - 1, (Number(euHighestWorld.value) || 1) - 1));
       parsedProg.bestStreak = Math.max(0, Number(euBestStreak.value) || 0);
       if (!parsedProg.dailyState) parsedProg.dailyState = buildEmptyProgress().dailyState;
       parsedProg.dailyState.dailyStreak = Math.max(0, Number(euDailyStreak.value) || 0);
@@ -883,7 +883,14 @@
     };
     document.getElementById("cfg-we-schedule").value = we.scheduleMode || "auto_weekend";
     document.getElementById("cfg-we-title").value = we.title || "Weekend Sprint";
-    document.getElementById("cfg-we-world").value = String(we.featuredWorldNumber ?? 0);
+    const featuredSelect = document.getElementById("cfg-we-world");
+    for (const world of WORLDS.slice(8)) {
+      const value = String(world.worldNumber);
+      if (!featuredSelect.querySelector(`option[value="${value}"]`)) {
+        featuredSelect.add(new Option(`World ${value}: ${world.title}`, value));
+      }
+    }
+    featuredSelect.value = String(we.featuredWorldNumber ?? 0);
     document.getElementById("cfg-we-multiplier").value = String(we.multiplier ?? 2);
     document.getElementById("cfg-we-starts").value = toLocalInput(we.startsAt);
     document.getElementById("cfg-we-ends").value = toLocalInput(we.endsAt);
