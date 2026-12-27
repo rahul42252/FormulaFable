@@ -6007,3 +6007,395 @@ input.practice-input::placeholder,.auth-form input::placeholder {color:var(--tex
 #shop-screen .shop-vault-hero>div {min-width:0}
 #shop-screen .shop-vault-cta-card button {white-space:normal}
 #shop-screen .shop-card__footer .btn {white-space:normal}
+
+/* Phone navigation: keep account controls and action buttons in normal flow.
+   The desktop navigation stays unchanged. */
+@media (max-width: 900px) {
+  #start-screen {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  #start-screen .start-top-right {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: 548px;
+    margin: 0 auto;
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  #start-screen .start-top-right > .btn {
+    position: relative;
+    inset: auto;
+    flex: 1 1 64px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 5px;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-header);
+    color: var(--text-main);
+    font-size: clamp(11px, 3.05vw, 13px);
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    box-shadow: none;
+  }
+
+  #start-screen .start-top-right > .js-auth-open-btn {
+    order: -1;
+    flex-grow: 2;
+    flex-basis: 128px;
+    background: #08764a;
+    border-color: #08764a;
+    color: #fff;
+  }
+
+  #start-screen .start-top-right > .notif-nav-btn::after {
+    content: "Alerts";
+  }
+
+  #start-screen .start-top-right > .notif-nav-btn,
+  #start-screen .start-top-right > .friends-nav-btn {
+    padding-inline-end: 10px;
+  }
+
+  #start-screen .start-top-right > .notif-nav-btn:has(.notif-badge:not([hidden])),
+  #start-screen .start-top-right > .friends-nav-btn:has(.friends-badge:not([hidden])) {
+    padding-inline-end: 20px;
+  }
+
+  #start-screen .start-top-right .auth-user-pill {
+    order: -2;
+    flex: 1 0 100%;
+  }
+
+  #start-screen .start-card {
+    width: 100%;
+    max-width: 548px;
+    min-width: 0;
+    margin: 0 auto;
+  }
+
+  #start-screen .ux-controls {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  #start-screen .ux-controls :is(button, select) {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Compact, touch-friendly account row shared by Home and the Campaign map. */
+@media (max-width: 900px) {
+  :is(#start-screen, #world-map-screen) .auth-user-pill {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px 4px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 11px;
+    color: var(--text-main);
+    background: var(--excel-green-light);
+  }
+
+  :is(#start-screen, #world-map-screen) .auth-user-pill .js-auth-user-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    line-height: 1.25;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  :is(#start-screen, #world-map-screen) .auth-user-pill .auth-signout-btn {
+    flex: 0 0 auto;
+    min-width: 72px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: 12px;
+    line-height: 1.15;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+
+  :is(.start-top-right, .topbar__hud) :is(.notif-nav-btn, .friends-nav-btn) {
+    position: relative;
+  }
+
+  :is(.start-top-right, .topbar__hud) :is(.notif-badge, .friends-badge) {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 17px;
+  }
+}
+
+@media (max-width: 665px) {
+  /* The brand is a stable first row; navigational actions wrap without clipping. */
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 10px 12px;
+    min-width: 0;
+  }
+
+  .topbar__brand {
+    min-width: 0;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .topbar__brand .topbar__logo {
+    flex: 0 0 30px;
+  }
+
+  .topbar__brand .topbar__title {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .topbar__hud {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .topbar__hud > :is(.btn, .ff-theme) {
+    flex: 1 1 58px;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    border-radius: 9px;
+  }
+
+  .topbar__hud > .ff-theme {
+    flex: 1 1 85px;
+    font-size: 13px;
+  }
+
+  .topbar__hud > .notif-nav-btn {
+    flex-basis: 44px;
+  }
+
+  /* Campaign: brand + primary links above a separate, wrapping control group. */
+  #world-map-screen .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #world-map-screen .topbar__brand {
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  #world-map-screen .topbar__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+  }
+
+  #world-map-screen .topbar__world {
+    display: none;
+  }
+
+  #world-map-screen .map-links {
+    margin: 0;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+
+  #world-map-screen .map-links .btn {
+    min-height: 44px;
+    min-width: 44px;
+    height: auto;
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 4px;
+    background: var(--bg-header);
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+  }
+
+  #world-map-screen .topbar__hud {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    gap: 6px;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 8px;
+  }
+
+  #world-map-screen .topbar__hud > :is(.btn, .ff-theme) {
+    order: 0;
+    flex: 1 1 48px;
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+    padding: 6px;
+    margin: 0;
+    background: var(--bg-header);
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  #world-map-screen .topbar__hud > .btn--icon {
+    font-size: 0;
+    width: auto;
+  }
+
+  #world-map-screen .topbar__hud > .ff-theme {
+    flex-basis: 82px;
+    font-size: 13px;
+  }
+
+  #world-map-screen .topbar__hud > .auth-user-pill {
+    flex: 1 0 100%;
+    order: -2;
+  }
+
+  #world-map-screen .topbar__hud > .js-auth-open-btn {
+    order: -2;
+    flex-basis: 100%;
+    background: #08764a;
+    border-color: #08764a;
+    color: #fff;
+  }
+
+  /* Gameplay: flexible controls instead of the old rigid seven-column grid. */
+  #game-screen .topbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  #game-screen .topbar__hud {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+  }
+
+  #game-screen .topbar__hud > :is(.btn, .ff-theme) {
+    flex: 1 1 44px;
+    order: 0;
+    min-width: 44px;
+    width: auto;
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 5px 6px;
+    background: var(--bg-header);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+  }
+
+  #game-screen .topbar__hud #world-map-btn {
+    flex: 2 1 96px;
+    width: auto;
+    min-width: 84px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  #game-screen .topbar__hud:has(.admin-nav-btn:not([hidden])) #world-map-btn {
+    font-size: 12px;
+  }
+
+  #game-screen .topbar__hud #world-map-btn::before {
+    display: block;
+  }
+
+  #game-screen .topbar__hud > .ff-theme {
+    flex: 1 1 82px;
+    font-size: 13px;
+  }
+
+  #game-screen .topbar__hud > .admin-nav-btn {
+    flex-basis: 55px;
+  }
+
+  #game-screen .game-metrics {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  #game-screen .game-metrics .hud-level {
+    flex: 1 1 120px;
+    min-width: 96px;
+  }
+
+  #game-screen .game-metrics .world-select {
+    flex: 1 0 100%;
+    min-height: 44px;
+  }
+
+  :is(.start-top-right, .topbar__hud, .map-links) :is(button, select):focus-visible {
+    outline: 2px solid var(--excel-green);
+    outline-offset: 2px;
+  }
+}
