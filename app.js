@@ -6654,6 +6654,7 @@ function initSocialAndMultiplayerUI() {
   let globalChatLoadedForUserId = null;
   let latestRoomPlayers = [];
   let latestLobbyPlayers = [];
+  let latestLobbySnapshot = null;
 
   function escapeChatHtml(raw) {
     return String(raw || "")
@@ -7099,18 +7100,20 @@ function initSocialAndMultiplayerUI() {
     return span;
   }
 
-  function renderOnlineUI(snapshot) {
-    const count = snapshot && typeof snapshot.count === "number" ? snapshot.count : 1;
-    latestLobbyPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
+  function renderOnlineUI(snapshot = latestLobbySnapshot) {
+    latestLobbySnapshot = snapshot;
+    const connected = Boolean(snapshot && snapshot.connected);
+    const count = connected && typeof snapshot.count === "number" ? snapshot.count : 0;
+    latestLobbyPlayers = connected && Array.isArray(snapshot.players) ? snapshot.players : [];
     onlineCountEls.forEach((el) => {
-      el.textContent = `${count} Online`;
+      el.textContent = connected ? `${count} Online` : snapshot ? "Reconnecting…" : "Connecting…";
     });
 
     if (mpOnlineList) {
       mpOnlineList.innerHTML = "";
       const list = latestLobbyPlayers.length
         ? latestLobbyPlayers
-        : [{ name: getSocialPlayerName(), status: "Online", isLoggedIn: isPlayerLoggedIn(), userId: getSocialUserId() }];
+        : [{ name: getSocialPlayerName(), status: connected ? "Online" : snapshot ? "Reconnecting…" : "Connecting…", isLoggedIn: isPlayerLoggedIn(), userId: getSocialUserId() }];
       list.forEach((p) => {
         const icon = p.isLoggedIn ? "🟢" : "⚪";
         const label = `${icon} ${p.name || "Player"}${p.status ? ` · ${p.status}` : ""}`;
@@ -7498,6 +7501,7 @@ function initSocialAndMultiplayerUI() {
   function showMpOverlayView(viewName) {
     if (!mpOverlay) return;
     if (mpSetupView) mpSetupView.hidden = viewName !== "setup";
+    if (viewName === "setup") renderOnlineUI();
     if (mpQuickMatchView) mpQuickMatchView.hidden = viewName !== "quickmatch";
     if (mpRoomView) mpRoomView.hidden = viewName !== "room";
     if (mpResultsView) mpResultsView.hidden = viewName !== "results";
@@ -8509,6 +8513,7 @@ function initSocialAndMultiplayerUI() {
     loadAuthedChatOnStateReady(true);
   }
 
+  renderOnlineUI();
   if (Realtime) {
     Realtime.onLobbyChange(renderOnlineUI);
     Realtime.onChatMessage((msg, scope) => {
