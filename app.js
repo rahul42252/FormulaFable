@@ -871,18 +871,36 @@ function getCompletedBonusCount() {
   return WORLDS.filter((w) => isWorldBonusCompleted(w)).length;
 }
 
+function requiresWorldLogin(worldIndex) {
+  const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
+  return reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn();
+}
+
 function isWorldUnlocked(worldIndex) {
   const worldNum = worldIndex + 1;
   if ((remoteConfig.disabledWorlds || []).includes(worldNum)) return false;
   if (remoteConfig.rules && remoteConfig.rules.unlockAllWorlds) return true;
   if (worldIndex <= 0) return true;
-  const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
-  if (reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()) return false;
+  if (requiresWorldLogin(worldIndex)) return false;
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
   return Boolean(
     prevWorld && getWorldCompletedCount(prevWorld) >= prevWorld.levels.length
   );
+}
+
+// Keep completion messages consistent with the map and Continue button.
+function getNextWorldCompletionMessage(worldIndex) {
+  const nextWorldIndex = worldIndex + 1;
+  const nextWorld = WORLDS[nextWorldIndex];
+  if (!nextWorld) return "";
+  if (isWorldUnlocked(nextWorldIndex)) {
+    return `World ${nextWorld.worldNumber} is now unlocked!`;
+  }
+  if (!(remoteConfig.disabledWorlds || []).includes(nextWorld.worldNumber) && requiresWorldLogin(nextWorldIndex)) {
+    return `Create a free account or sign in to continue to World ${nextWorld.worldNumber}.`;
+  }
+  return "";
 }
 
 function unlockNextWorldIfEligible(world, level) {
@@ -2484,8 +2502,9 @@ function openCelebration(world, newlyUnlockedBadges) {
 
   celebrationPill.textContent = `World ${world.worldNumber} Complete`;
   celebrationTitle.textContent = `${world.title} Mastered!`;
-  celebrationSubtitle.textContent = hasNextWorld
-    ? `You completed all ${world.levels.length} levels and unlocked World ${world.worldNumber + 1}: ${WORLDS[currentWorldIndex + 1].title}.`
+  const nextWorldMessage = getNextWorldCompletionMessage(currentWorldIndex);
+  celebrationSubtitle.textContent = nextWorldMessage
+    ? `World ${world.worldNumber} complete! ${nextWorldMessage}`
     : allWorldsDone
       ? `Incredible work! You completed all ${WORLDS.length} worlds of Formula Fable with ${getTotalScore()} total points.`
       : `You completed World ${world.worldNumber}: ${world.title} with ${worldScore} points!`;
@@ -4692,7 +4711,6 @@ showSolutionBtn.addEventListener("click", () => {
   const world = getCurrentWorld();
   const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
-  const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   gameState.currentStreak = 0;
   gameState.levelScores.set(levelKey(world.worldNumber, level.levelNumber), 0);
@@ -4712,8 +4730,9 @@ showSolutionBtn.addEventListener("click", () => {
 
   let detail = "0 pts awarded for this level. Streak reset to 0.";
   if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
-    detail = hasNextWorld
-      ? `0 pts awarded. World ${world.worldNumber + 1} is now unlocked!`
+    const nextWorldMessage = getNextWorldCompletionMessage(currentWorldIndex);
+    detail = nextWorldMessage
+      ? `0 pts awarded. World ${world.worldNumber} complete! ${nextWorldMessage}`
       : allWorldsDone
         ? `0 pts awarded. All ${WORLDS.length} Worlds complete! Total score: ${getTotalScore()} pts.`
         : `0 pts awarded. World ${world.worldNumber} complete!`;
@@ -5146,7 +5165,6 @@ function completeCampaignLevel(level, detailPrefix) {
   const key = levelKey(world.worldNumber, level.levelNumber);
   const wasWorldAlreadyComplete = getWorldCompletedCount(world) >= world.levels.length;
   const isLastLevel = currentLevelIndex === world.levels.length - 1;
-  const hasNextWorld = currentWorldIndex < WORLDS.length - 1;
 
   gameState.currentStreak += 1;
   gameState.bestStreak = Math.max(gameState.bestStreak, gameState.currentStreak);
@@ -5225,8 +5243,9 @@ function completeCampaignLevel(level, detailPrefix) {
       : "";
   let detail = `${detailPrefix} (+${earnedPoints} pts${weekendTag}).`;
   if (isLastLevel || (isWorldNowComplete && !wasWorldAlreadyComplete)) {
-    detail = hasNextWorld
-      ? `${detail} World ${world.worldNumber + 1} is now unlocked!`
+    const nextWorldMessage = getNextWorldCompletionMessage(currentWorldIndex);
+    detail = nextWorldMessage
+      ? `${detail} World ${world.worldNumber} complete! ${nextWorldMessage}`
       : allWorldsComplete
         ? `${detail} All ${WORLDS.length} Worlds complete — Final score: ${getTotalScore()} pts!`
         : `${detail} World ${world.worldNumber} complete!`;
