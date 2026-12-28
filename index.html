@@ -6,6 +6,7 @@
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=57" />
+  <link rel="stylesheet" href="./public/ui-map.css?v=1" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
   <link rel="stylesheet" href="./study.css?v=2">
   <link rel="stylesheet" href="./tutorial.css">
@@ -361,9 +362,10 @@
     <main class="map-container">
       <section class="map-hero-card" aria-label="Campaign Overview">
         <div class="map-hero-card__left">
-          <h1 class="map-title map-hero-card__title">🗺️ Campaign World Map</h1>
+          <span class="map-hero-eyebrow">YOUR LEARNING JOURNEY</span>
+          <h1 class="map-title map-hero-card__title">Campaign World Map</h1>
           <p class="map-subtitle map-hero-card__subtitle">
-            Finish five challenges and repair a formula to unlock the next world.
+            Explore 100 worlds of Excel mastery. Finish five challenges and repair a formula to unlock the next world.
           </p>
           <div class="map-hero-stats">
             <div class="hud-level">
@@ -436,7 +438,10 @@
         <div id="map-weekend-timer" class="weekend-event-timer">Ends in --:--:--</div>
       </div>
 
-      <div class="ux-controls ux-filters"><strong>Chapters</strong><select aria-label="Filter worlds" id="ux-filter"><option>All worlds</option><option>Unlocked</option><option>Completed</option><option>Locked</option></select><select aria-label="Jump to world" id="ux-jump"><option value="">Jump to world…</option></select><button class="open-collection">🏅 Badges</button><button class="club-open">🏆 Rewards</button><button id="ux-stats">My dashboard</button></div>
+      <section class="map-explore" aria-label="Find a chapter or world">
+        <div class="map-section-heading"><span class="map-section-eyebrow">CAMPAIGN</span><h2>Choose your chapter</h2><p>Earn a chapter badge by completing all ten worlds.</p></div>
+        <div class="ux-controls ux-filters"><select aria-label="Filter worlds" id="ux-filter"><option>All worlds</option><option>Unlocked</option><option>Completed</option><option>Locked</option></select><select aria-label="Jump to world" id="ux-jump"><option value="">Jump to world…</option></select><button class="open-collection">🏅 Badges</button><button class="club-open">🏆 Rewards</button><button id="ux-stats">My dashboard</button></div>
+      </section>
       <div id="ux-chapters"></div>
       <div class="world-map-slider-wrap">
         <button id="world-map-prev" class="world-map-slider-btn world-map-slider-btn--prev" type="button" aria-label="Previous worlds">‹</button>

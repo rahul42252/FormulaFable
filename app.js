@@ -1427,7 +1427,6 @@ function renderWorldMap() {
     const isCompleted = completedCount >= totalInWorld;
     const bonusDone = isWorldBonusCompleted(world);
     const worldScore = getWorldScore(world);
-    const worldPct = Math.round((completedCount / totalInWorld) * 100);
     const isWeekendFeatured =
       weekendState.isLive &&
       weekendState.bonusOnFeaturedWorld &&
@@ -1512,13 +1511,29 @@ function renderWorldMap() {
 
     const miniBar = document.createElement("div");
     miniBar.className = "world-mini-bar";
-    const miniFill = document.createElement("div");
-    miniFill.className = "world-mini-bar__fill";
-    miniFill.style.width = `${worldPct}%`;
-    miniBar.appendChild(miniFill);
+    miniBar.setAttribute("role", "progressbar");
+    miniBar.setAttribute("aria-label", `World ${world.worldNumber} progress`);
+    miniBar.setAttribute("aria-valuemin", "0");
+    miniBar.setAttribute("aria-valuemax", String(totalInWorld));
+    miniBar.setAttribute("aria-valuenow", String(completedCount));
+    world.levels.forEach(level => {
+      const step = document.createElement("span");
+      step.className = "world-progress-step";
+      if (level.isBonus) step.classList.add("world-progress-step--bonus");
+      if (gameState.levelScores.has(levelKey(world.worldNumber, level.levelNumber))) step.classList.add("is-done");
+      step.setAttribute("aria-hidden", "true");
+      miniBar.appendChild(step);
+    });
 
     statsEl.append(progressRow, scoreRow, miniBar);
-    card.append(header, titleEl, subtitleEl, topicsEl, statsEl);
+    card.append(header);
+    if (world.worldNumber % 10 === 0) {
+      const finale = document.createElement("span");
+      finale.className = "world-card__milestone";
+      finale.textContent = "◆ Chapter finale";
+      card.appendChild(finale);
+    }
+    card.append(titleEl, subtitleEl, topicsEl, statsEl);
 
     if (!unlocked) {
       const lockNote = document.createElement("p");
@@ -1530,6 +1545,17 @@ function renderWorldMap() {
           ? `Log in or register to unlock World ${world.worldNumber}`
           : `Complete World ${world.worldNumber - 1} to unlock`;
       card.appendChild(lockNote);
+    } else {
+      const readyNote = document.createElement("p");
+      readyNote.className = "world-card__ready-note";
+      readyNote.textContent = isCompleted
+        ? "All levels complete. Replay anytime."
+        : isCoreCompleted
+          ? "Fix the final error to finish this world."
+          : completedCount > 0
+            ? `${totalInWorld - completedCount} levels remaining.`
+            : `${totalInWorld} levels, including the final repair.`;
+      card.appendChild(readyNote);
     }
 
     const actionBtn = document.createElement("button");
@@ -14098,6 +14124,18 @@ startWithFacebookInstantFallback();
   ui("close").onclick=()=>ui("dialog").close();
   home();
   const chapters=chapterTitles;
+  const chapterDescriptions=[
+    "Build confidence with cells, totals and essential arithmetic.",
+    "Master comparisons, logic and formula-driven choices.",
+    "Turn criteria into accurate reports and useful summaries.",
+    "Clean up text, work with calendars and handle dates.",
+    "Navigate tables, find information and calculate time.",
+    "Explore patterns, statistics and data-driven insights.",
+    "Solve practical money, budgeting and financial problems.",
+    "Build models for real business decisions and operations.",
+    "Measure results and look ahead with forecasting tools.",
+    "Put your spreadsheet skills to the professional test."
+  ];
   const jump=ui("jump"), filter=ui("filter");
   WORLDS.forEach(w=>jump.add(new Option(w.worldNumber+" · "+w.title,w.worldNumber)));
   // Keep each chapter as a single horizontal, independently navigable rail on every screen size.
@@ -14152,8 +14190,16 @@ startWithFacebookInstantFallback();
       if(!visible.length)return;
       const group=document.createElement("details");
       group.style.setProperty("--accent",chapterColors[i]);
+      group.dataset.chapter=String(i+1);
       const done=all.filter(c=>c.classList.contains("world-card--completed")).length;
-      group.innerHTML='<summary><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><small>'+done+'/10</small></summary><div class="ux-rail-controls"><span class="ux-rail-range" role="status"></span><div class="ux-rail-arrows"><button class="ux-rail-prev btn btn--ghost" type="button">‹</button><button class="ux-rail-next btn btn--ghost" type="button">›</button></div></div><div class="ux-cards" role="list"></div>';
+      const complete=done===all.length;
+      group.innerHTML=`<summary class="map-chapter-summary">
+        <span class="map-chapter-art" aria-hidden="true"><svg viewBox="0 0 84 72" focusable="false"><use href="./public/ui-map-chapters.svg#chapter-${i+1}"></use></svg></span>
+        <span class="map-chapter-copy"><span class="map-chapter-kicker">CHAPTER ${String(i+1).padStart(2,"0")} · WORLDS ${i*10+1}–${(i+1)*10}</span><strong>${title}</strong><span class="map-chapter-description">${chapterDescriptions[i]}</span></span>
+        <span class="map-chapter-progress"><span class="map-chapter-metric"><strong>${done}/10</strong> worlds completed</span>
+        <span class="map-chapter-track" role="progressbar" aria-label="Chapter ${i+1} worlds completed" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${done}"><i style="width:${done*10}%"></i></span>
+        <span class="map-chapter-reward${complete?' is-earned':''}">${complete?'★ Chapter badge earned':'◇ Chapter badge reward'}</span></span>
+        </summary><div class="ux-rail-controls"><span class="ux-rail-range" role="status"></span><div class="ux-rail-arrows"><button class="ux-rail-prev btn btn--ghost" type="button">‹</button><button class="ux-rail-next btn btn--ghost" type="button">›</button></div></div><div class="ux-cards" role="list"></div>`;
       visible.forEach(c=>group.lastChild.append(c));
       if(visible.includes(cards[selected-1])){group.open=true;opened=true}
       groups.append(group);
