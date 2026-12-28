@@ -14055,12 +14055,15 @@ startWithFacebookInstantFallback();
     const pending=reviews()[0]?.[1];
     guide(pending?"Let’s revisit "+WORLDS[pending.world].title+"!":gameState.levelScores.size?"Welcome back!":"Hi, I’m Filo!",true);
     ui("missions").innerHTML=missionCard();
-    playBtn.textContent=resumeBtn.hidden?"▶ PLAY NOW":"Explore all worlds";
+    el("home-world-count").textContent=WORLDS.length;
+    el("home-level-count").textContent=getTotalLevelCount();
+    el("home-badge-count").textContent=BADGES.length;
+    playBtn.textContent=resumeBtn.hidden?"Start playing":"Explore all worlds";
     if(!resumeBtn.hidden && gameState.lastPlayed){
       const {worldIndex,levelIndex}=gameState.lastPlayed;
       const location=document.createElement("small");
       location.textContent="World "+(worldIndex+1)+" · Level "+(levelIndex+1);
-      resumeBtn.replaceChildren("▶ CONTINUE PLAYING",location);
+      resumeBtn.replaceChildren("Continue playing",location);
     }
   }
   on("home",home);

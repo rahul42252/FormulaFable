@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./public/career.css?v=2">
   <link rel="stylesheet" href="./public/feedback.css?v=2">
   <link rel="stylesheet" href="./public/ui-core.css?v=1">
+  <link rel="stylesheet" href="./public/ui-home.css?v=1">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
@@ -37,103 +38,122 @@
   <!-- Start Screen -->
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
-    <div class="start-top-right" role="navigation" aria-label="Account and quick controls">
-      <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>
-        🛡️ Admin
-      </button>
-      <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
-        <span aria-hidden="true">🔔</span>
-        <span class="notif-badge js-notif-badge" hidden>0</span>
-      </button>
-      <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
-        <span>👥 Friends</span>
-        <span class="friends-badge js-friends-badge" hidden>0</span>
-      </button>
-      <button id="open-auth-btn" class="btn btn--ghost js-auth-open-btn" type="button">
-        Login / Register
-      </button>
-      <div class="auth-user-pill js-auth-user-pill" hidden>
-        <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="Edit Profile &amp; View Stats"></button>
-        <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
+    <header class="home-header">
+      <div class="home-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="3" width="30" height="30" rx="8" fill="#117D4C"/>
+            <path d="M4 14H32M13 14V32M23 14V32M4 23H32" stroke="#DFF6E9" stroke-width="1.3"/>
+            <text x="18" y="11" text-anchor="middle" fill="#FFF" font-size="7.5" font-weight="800" font-family="system-ui,sans-serif">fx</text>
+          </svg>
+        </div>
+        <div><strong>Formula Fable</strong><small>The Excel learning game</small></div>
       </div>
-      <button
-        id="start-mute-btn"
-        class="btn btn--ghost start-mute-btn js-mute-btn"
-        type="button"
-        aria-pressed="false"
-      >
-        🔊 Sound On
-      </button>
-    </div>
-    <section class="start-card">
-      <div class="ux-controls"><button id="ux-dashboard">My stats ↗</button><button class="club-open">🏆 Rewards</button><select aria-label="Color theme" id="ux-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
-      <div class="brand-badge" aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="3" y="4" width="30" height="28" rx="5" fill="#107C41" />
-          <path d="M3 12H33M13 12V32M23 12V32M3 22H33" stroke="#E8F5EE" stroke-width="1.8" />
-          <text x="18" y="10" text-anchor="middle" fill="#FFFFFF" font-size="6.5" font-weight="700" font-family="system-ui, sans-serif">fx</text>
-        </svg>
-      </div>
-      <h1 class="start-title">Formula Fable</h1>
-      <p class="start-subtitle">
-        Learn Excel. Level up. Every day.
-      </p>
-      <div id="ux-player"></div><div class="start-presence-row">
-        <button id="home-online-btn" class="online-pill-btn js-online-btn" type="button" title="Open Multiplayer Lobby">
-          <span class="online-dot" aria-hidden="true"></span>
-          <span class="js-online-count">1 Online</span>
+      <div class="start-top-right" role="navigation" aria-label="Account and quick controls">
+        <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>🛡️ Admin</button>
+        <button class="btn btn--ghost notif-nav-btn js-notif-open-btn" type="button" title="Notifications" aria-label="Notifications" hidden>
+          <span aria-hidden="true">🔔</span><span class="notif-badge js-notif-badge" hidden>0</span>
         </button>
+        <button class="btn btn--ghost friends-nav-btn js-friends-open-btn" type="button" hidden>
+          <span>👥 Friends</span><span class="friends-badge js-friends-badge" hidden>0</span>
+        </button>
+        <button id="open-auth-btn" class="btn btn--ghost js-auth-open-btn" type="button">Login / Register</button>
+        <div class="auth-user-pill js-auth-user-pill" hidden>
+          <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="Edit Profile &amp; View Stats"></button>
+          <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
+        </div>
+        <button id="start-mute-btn" class="btn btn--ghost start-mute-btn js-mute-btn" type="button" aria-pressed="false">🔊 Sound On</button>
       </div>
-      <div class="study-grid">
-        <div>
+    </header>
+    <section class="start-card">
+      <section class="home-hero" aria-labelledby="home-headline">
+        <div class="home-hero-copy">
+          <p class="home-eyebrow"><span aria-hidden="true">✦</span> Level up your spreadsheet skills</p>
+          <h1 id="home-headline" class="start-title">Learn Excel.<br>Build real skills.</h1>
+          <p class="start-subtitle">Solve real-life formula challenges and progress from your first SUM to advanced Excel. Play at your own pace.</p>
+          <div class="home-launch-actions">
+            <button id="play-btn" class="btn btn--primary btn--lg" type="button">Start playing</button>
+            <button id="resume-btn" class="btn btn--ghost btn--resume" type="button" hidden>Continue playing</button>
+          </div>
+          <div class="home-facts" aria-label="Campaign content">
+            <span><strong id="home-world-count">100</strong> worlds</span>
+            <span><strong id="home-level-count">600</strong> challenges</span>
+            <span><strong id="home-badge-count">50</strong> badges</span>
+          </div>
+        </div>
+        <div class="home-hero-visual">
+          <div class="home-sheet-demo" aria-hidden="true">
+            <div class="home-sheet-header"><span class="home-demo-dot"></span><span>Formula challenge</span><span class="home-sheet-fx">fx</span></div>
+            <div class="home-formula-preview"><span>B5</span><strong>=SUM(B2:B4)</strong></div>
+            <div class="home-preview-grid">
+              <span></span><span>A</span><span>B</span>
+              <span>1</span><span>Item</span><span>Sales</span>
+              <span>2</span><span>Apples</span><span>45</span>
+              <span>3</span><span>Oranges</span><span>30</span>
+              <span>4</span><span>Bananas</span><span>25</span>
+              <span>5</span><span class="home-total-label">Total</span><strong class="home-cell-selected">100</strong>
+            </div>
+            <div class="home-demo-result"><span>✓</span> Formula solved <small>Example challenge</small></div>
+          </div>
           <section class="study-next" aria-label="Campaign progress">
+            <div class="home-progress-heading"><span>Your campaign</span></div>
             <small id="study-location"></small>
             <h2 id="study-title"></h2>
-            <div id="study-steps"></div>
+            <div id="study-steps" role="presentation"></div>
           </section>
-      <div id="weekend-event-card" class="weekend-event-card" hidden>
-        <div class="weekend-event-top">
-          <span id="weekend-event-badge" class="weekend-event-badge">🔥 LIVE WEEKEND EVENT</span>
-          <span id="weekend-event-mult" class="weekend-event-mult">⚡ 2x PTS</span>
         </div>
-        <div id="weekend-event-title" class="weekend-event-title">Weekend Sprint</div>
-        <div id="weekend-event-subtitle" class="weekend-event-subtitle">Featured World &amp; Bonus Daily Challenge Streak</div>
-        <div id="weekend-event-timer" class="weekend-event-timer">Ends in --:--:--</div>
-        <div id="weekend-event-actions" class="weekend-event-actions">
-          <button id="weekend-sprint-play-btn" class="btn btn--primary btn--sm" type="button">
-            ⚡ Play Sprint World
-          </button>
-          <button id="weekend-leaderboard-btn" class="btn btn--ghost btn--sm" type="button">
-            🏆 Live Ranks
-          </button>
+      </section>
+
+      <div class="home-meta">
+        <div class="home-player-meta">
+          <div id="ux-player"></div>
+          <div class="start-presence-row">
+            <button id="home-online-btn" class="online-pill-btn js-online-btn" type="button" title="Open Multiplayer Lobby">
+              <span class="online-dot" aria-hidden="true"></span><span class="js-online-count">1 Online</span>
+            </button>
+          </div>
         </div>
+        <div class="ux-controls"><button id="ux-dashboard">My stats ↗</button><button class="club-open">🏆 Rewards</button><select aria-label="Color theme" id="ux-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       </div>
-      <div class="start-actions"><button class="btn btn--secondary" id="ux-timed">⏱ Timed Sprint</button>
-        <button id="play-btn" class="btn btn--primary btn--lg" type="button">
-          ▶ PLAY NOW
-        </button>
-        <button id="resume-btn" class="btn btn--ghost btn--resume" type="button" hidden>
-          Resume
-        </button>
-        <button id="start-multiplayer-btn" class="btn btn--secondary btn--resume" type="button">
-          ⚔️ Multiplayer Duel
-        </button>
-        <button id="daily-challenge-btn" class="btn btn--secondary btn--resume" type="button">
-          📅 Daily Challenge <span id="daily-streak-pill" class="daily-pill">🔥 0</span>
-        </button>
-        <button id="review-open" class="btn btn--ghost" type="button">Practice my mistakes</button>
-        <button id="start-practice-btn" class="btn btn--ghost btn--resume" type="button">
-          🎯 Practice Mode
-        </button>
-        <button id="start-shop-btn" class="btn btn--secondary btn--resume" type="button">
-          🛍️ Shop <span class="daily-pill">2 FREE</span>
-        </button>
-        <button id="how-to-play-btn" class="btn btn--ghost btn--resume" type="button">
-          How to Play
-        </button>
-      </div>
+
+      <div class="study-grid">
+        <div class="home-modes">
+          <div class="home-section-heading"><div><h2>Ways to play</h2><p>Build confidence, beat your best and challenge friends.</p></div></div>
+          <div class="start-actions" aria-label="Game modes">
+            <button id="start-practice-btn" class="btn btn--ghost btn--resume home-mode" type="button" data-home-icon="target">
+              <span class="home-mode-icon" aria-hidden="true"></span><span class="home-mode-text"><strong>Practice mode</strong><small>Train a specific Excel skill</small></span><span class="home-mode-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button id="daily-challenge-btn" class="btn btn--secondary btn--resume home-mode" type="button" data-home-icon="calendar">
+              <span class="home-mode-icon" aria-hidden="true"></span><span class="home-mode-text"><strong>Daily challenge</strong><small>A fresh puzzle every day</small><span id="daily-streak-pill" class="daily-pill">🔥 0</span></span><span class="home-mode-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="btn btn--secondary home-mode" id="ux-timed" type="button" data-home-icon="clock">
+              <span class="home-mode-icon" aria-hidden="true"></span><span class="home-mode-text"><strong>Timed Sprint</strong><small>Race against the clock</small></span><span class="home-mode-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button id="start-multiplayer-btn" class="btn btn--secondary btn--resume home-mode" type="button" data-home-icon="duel">
+              <span class="home-mode-icon" aria-hidden="true"></span><span class="home-mode-text"><strong>Multiplayer Duel</strong><small>Compete with other players</small></span><span class="home-mode-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="home-resource-actions" aria-label="Learning resources">
+            <button id="review-open" class="btn btn--ghost" type="button">Practice my mistakes</button>
+            <button id="how-to-play-btn" class="btn btn--ghost btn--resume" type="button">How to play</button>
+            <button id="start-shop-btn" class="btn btn--secondary btn--resume" type="button">Templates shop <span class="daily-pill">2 FREE</span></button>
+          </div>
+          <div id="weekend-event-card" class="weekend-event-card" hidden>
+            <div class="weekend-event-top">
+              <span id="weekend-event-badge" class="weekend-event-badge">🔥 LIVE WEEKEND EVENT</span>
+              <span id="weekend-event-mult" class="weekend-event-mult">⚡ 2x PTS</span>
+            </div>
+            <div id="weekend-event-title" class="weekend-event-title">Weekend Sprint</div>
+            <div id="weekend-event-subtitle" class="weekend-event-subtitle">Featured World &amp; Bonus Daily Challenge Streak</div>
+            <div id="weekend-event-timer" class="weekend-event-timer">Ends in --:--:--</div>
+            <div id="weekend-event-actions" class="weekend-event-actions">
+              <button id="weekend-sprint-play-btn" class="btn btn--primary btn--sm" type="button">⚡ Play Sprint World</button>
+              <button id="weekend-leaderboard-btn" class="btn btn--ghost btn--sm" type="button">🏆 Live Ranks</button>
+            </div>
+          </div>
         </div>
-        <div>
+        <div class="home-learning">
+          <div class="home-section-heading"><div><h2>Your learning plan</h2><p>Small steps add up.</p></div></div>
           <section class="study-panel">
             <div class="study-row">
               <div class="study-ring"><strong id="study-min"></strong><small>MIN</small></div>
@@ -151,7 +171,7 @@
           <section id="ux-missions" aria-label="Daily missions"></section>
         </div>
       </div>
-<aside id="analytics-consent" class="analytics-consent" data-ff-analytics-consent hidden>
+      <aside id="analytics-consent" class="analytics-consent" data-ff-analytics-consent hidden>
         <div class="analytics-consent-copy"><strong>Help us improve the game</strong><p>Share anonymous statistics about which challenges players start and complete and which tools they use. It's entirely optional and won't affect your gameplay.</p><a class="analytics-privacy-link" href="https://rahul42252.github.io/FormulaFable/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></div>
         <div class="analytics-choice-row"><button type="button" class="btn btn--ghost btn--sm" data-analytics-choice="on">Share anonymous stats</button><button type="button" class="btn btn--ghost btn--sm" data-analytics-choice="off">No thanks</button></div>
       </aside>
