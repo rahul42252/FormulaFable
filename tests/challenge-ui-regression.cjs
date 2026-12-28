@@ -23,13 +23,18 @@ const root=process.cwd(),base='https://rahul42252.github.io/FormulaFable/';
   assert.equal(await p.locator('#formula-input').inputValue(),'=SUM(B2:B5)');await p.click('#submit-btn');
   await p.locator('#feedback-box.feedback-box--success').waitFor({state:'visible'});assert.match(await p.locator('#feedback-box').innerText(),/Correct!/);
   assert.equal(await p.locator('#total-score').innerText(),'100');
+  await p.locator('#challenge-mobile-feedback.challenge-reward').waitFor({state:'visible'});
+  assert.equal(await p.locator('.challenge-reward-points strong').innerText(),'+100 pts');
+  assert.match(await p.locator('.challenge-reward-result').innerText(),/B6 evaluated to 1500/);
+  assert.equal(await p.locator('#challenge-mobile-feedback').evaluate(e=>e.classList.contains('challenge-reward-arrive')),false);
+  if(screenshotDir) await p.screenshot({path:path.join(screenshotDir,`reward-${width}-${theme}.png`)});
   if(width<1000){assert(await p.locator('#challenge-mobile-feedback').isVisible());await p.getByRole('button',{name:'View result ↓',exact:true}).click();assert(await p.locator('#next-level-btn').isVisible());}
-  await p.click('#next-level-btn');if(await p.locator('#lesson-skip').isVisible())await p.click('#lesson-skip');assert.match(await p.locator('#topbar-level').innerText(),/Level 2/);
+  await p.locator('.challenge-reward-continue').click();if(await p.locator('#lesson-skip').isVisible())await p.click('#lesson-skip');assert.match(await p.locator('#topbar-level').innerText(),/Level 2/);assert.equal(await p.locator('#challenge-mobile-feedback').isVisible(),false);
   // Practice entry and actual offline scenario solve; setup jump still targets original controls.
   await p.click('#world-map-btn');await p.click('#map-practice-btn');
   if(await p.locator('#lesson-skip').isVisible())await p.click('#lesson-skip');await p.locator('#practice-controls').waitFor({state:'visible'});
   if(width<1000){await p.getByRole('button',{name:'Practice setup',exact:true}).click();assert(await p.locator('#practice-fn-select').isVisible());}
-  const title=await p.locator('#task-title').innerText();const formula=await p.evaluate(t=>Object.values(window.OFFLINE_SCENARIOS).flat().find(x=>x.title===t)?.solution,title);assert(formula,`No offline scenario found: ${title}`);await p.locator('#formula-input').fill(formula);await p.click('#submit-btn');await p.locator('#feedback-box.feedback-box--success').waitFor({state:'visible'});assert.match(await p.locator('#feedback-box').innerText(),/Correct!/);
+  const title=await p.locator('#task-title').innerText();const formula=await p.evaluate(t=>Object.values(window.OFFLINE_SCENARIOS).flat().find(x=>x.title===t)?.solution,title);assert(formula,`No offline scenario found: ${title}`);await p.locator('#formula-input').fill(formula);await p.click('#submit-btn');await p.locator('#feedback-box.feedback-box--success').waitFor({state:'visible'});assert.match(await p.locator('#feedback-box').innerText(),/Correct!/);await p.locator('#challenge-mobile-feedback.challenge-reward').waitFor({state:'visible'});assert.equal(await p.locator('.challenge-reward-points').isVisible(),false);assert.match(await p.locator('.challenge-reward-kicker').innerText(),/practice solved/i);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);assert.deepEqual(errors,[]);console.log('CHALLENGE UI PASS',width,theme,visible,'tutorial, formula solve 100 points, mobile help/result, next level, practice setup and solve');await p.close();
  }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -283,3 +283,72 @@
   #game-screen .spreadsheet td.cell--target,#game-screen .spreadsheet td.cell--selected{outline:2px solid Highlight!important;outline-offset:-2px;}
   #game-screen #submit-btn{border:2px solid ButtonText;}
 }
+
+/* Earned completion: in-flow, never a modal/toast or a layer over the workbook. */
+#game-screen .workspace:not(.ux-sheet-only) #challenge-mobile-feedback.challenge-reward:not([hidden]){
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  margin:0;padding:13px 14px;background:linear-gradient(105deg,var(--cg-highlight),var(--cg-panel));
+  border-bottom:1px solid var(--cg-outline);color:var(--cg-ink);overflow:hidden;
+}
+#game-screen .challenge-reward-content{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 13px;align-items:center;flex:1 1 250px;min-width:0;}
+#game-screen .challenge-reward-title{display:flex;gap:10px;align-items:center;min-width:0;}
+#game-screen .challenge-reward-mark{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#087447;color:#fff;font-size:1.25rem;font-weight:900;border:2px solid #27985e;box-shadow:0 3px 9px rgba(8,116,71,.18);}
+#game-screen .challenge-reward-copy{min-width:0;display:grid;gap:3px;}
+#game-screen .challenge-reward-kicker{color:var(--cg-accent);font-size:.68rem;font-weight:850;letter-spacing:.075em;text-transform:uppercase;line-height:1.2;}
+#game-screen #challenge-mobile-feedback .challenge-reward-result{display:block;font-size:.96rem;line-height:1.35;font-weight:800;overflow-wrap:anywhere;color:var(--cg-ink);}
+#game-screen .challenge-reward-points{background:var(--cg-gold-bg);border:1px solid var(--cg-gold-border);border-radius:12px;padding:8px 12px;text-align:center;color:var(--cg-gold);min-width:86px;}
+#game-screen #challenge-mobile-feedback .challenge-reward-points strong{display:block;font-size:1.2rem;line-height:1.1;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--cg-gold);white-space:nowrap;}
+#game-screen .challenge-reward-points small{display:block;font-size:.65rem;font-weight:750;line-height:1.25;margin-top:3px;color:var(--cg-gold);}
+#game-screen .challenge-reward-milestones{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+#game-screen .challenge-reward-milestones span{font:750 .7rem/1.3 system-ui,sans-serif;border:1px solid var(--cg-grid);border-radius:999px;background:var(--cg-panel);color:var(--cg-accent);padding:4px 8px;overflow-wrap:anywhere;}
+#game-screen .challenge-reward-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;flex:none;min-width:0;}
+#game-screen .challenge-reward-continue{background:#087447;border:1px solid #087447;color:white;border-radius:10px;min-height:44px;font-weight:850;padding:9px 14px;}
+#game-screen .challenge-reward .challenge-jump{min-height:44px;background:var(--cg-panel);color:var(--cg-accent);border:1px solid var(--cg-outline);border-radius:9px;padding:7px 10px;font:750 .78rem/1.25 system-ui,sans-serif;cursor:pointer;}
+#game-screen #badge-award{position:relative;inset:auto;margin:0 0 10px;width:100%;max-width:100%;padding:10px 12px;box-shadow:none;font-size:.82rem;overflow-wrap:anywhere;border-radius:11px;z-index:auto;}
+#game-screen .new-badges-banner{background:var(--cg-gold-bg);color:var(--cg-gold);border-color:var(--cg-gold-border);border-radius:12px;font-weight:750;}
+@media(max-width:665px){
+  #game-screen .workspace:not(.ux-sheet-only) #challenge-mobile-feedback.challenge-reward:not([hidden]){padding:11px 10px;gap:8px;}
+  #game-screen .challenge-reward-content{flex-basis:100%;gap:7px;}
+  #game-screen .challenge-reward-mark{width:35px;height:35px;font-size:1.05rem;}
+  #game-screen .challenge-reward-title{gap:7px;}
+  #game-screen #challenge-mobile-feedback .challenge-reward-result{font-size:.82rem;line-height:1.35;}
+  #game-screen .challenge-reward-points{padding:7px 8px;min-width:72px;}
+  #game-screen #challenge-mobile-feedback .challenge-reward-points strong{font-size:1.06rem;}
+  #game-screen .challenge-reward-milestones span{font-size:.65rem;padding:3px 7px;}
+  #game-screen .challenge-reward .challenge-reward-actions{flex-basis:100%;}
+  #game-screen .challenge-reward .challenge-reward-actions button{flex:1 1 100px;}
+}
+@media(prefers-reduced-motion:no-preference){
+  #game-screen .challenge-reward-arrive .challenge-reward-mark{animation:challenge-reward-check .42s cubic-bezier(.18,.9,.4,1.25) both;}
+  #game-screen .challenge-reward-arrive .challenge-reward-points{animation:challenge-reward-points .52s .09s cubic-bezier(.2,.82,.35,1.05) both;}
+  #game-screen .challenge-reward-arrive .challenge-reward-milestones{animation:challenge-reward-reveal .38s .13s ease-out both;}
+  @keyframes challenge-reward-check{from{opacity:.3;transform:scale(.75) rotate(-8deg)}65%{opacity:1;transform:scale(1.08)}to{opacity:1;transform:scale(1) rotate(0)}}
+  @keyframes challenge-reward-points{from{opacity:.2;transform:translateY(4px) scale(.95)}to{opacity:1;transform:none}}
+  @keyframes challenge-reward-reveal{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){#game-screen .challenge-reward-arrive *{animation:none!important;transition:none!important;}}
+
+/* Existing world-completion moment: emphasize actual score and prominent continuation. */
+#celebration-overlay .celebration-card{border-radius:24px;max-width:480px;border:1px solid #b8d6c4;border-top:5px solid #117d4c;padding:clamp(18px,4vw,28px);background:radial-gradient(ellipse at 50% 0,#d9f4e3,transparent 51%),#fff;color:#0d3226;}
+#celebration-overlay .celebration-title{font-size:clamp(1.42rem,5.5vw,1.95rem);font-weight:900;letter-spacing:-.055em;line-height:1.15;}
+#celebration-overlay .celebration-trophy{width:74px;height:74px;border-radius:23px;display:grid;place-items:center;margin:0 auto 12px;background:#fff3d4;font-size:2.5rem;border:1px solid #e5c171;animation:none;}
+#celebration-overlay .celebration-trophy::before,#celebration-overlay .celebration-trophy::after{display:none;}
+#celebration-overlay .celebration-stat{border-radius:13px;background:#edf5ef;border-color:#c8dbd0;}
+#celebration-overlay .celebration-stat__label{font-size:.72rem;font-weight:750;letter-spacing:.025em;text-transform:uppercase;}
+#celebration-overlay .celebration-stat__value{font-size:clamp(1.15rem,4vw,1.45rem);font-weight:900;}
+#celebration-overlay .celebration-badge-pill{background:#fff3d4;color:#754b09;border-color:#dfbf73;}
+#celebration-overlay .celebration-actions .btn{min-height:44px;white-space:normal;border-radius:11px;}
+#celebration-overlay #celebration-next-world-btn{order:-2;font-size:.96rem;font-weight:850;min-height:48px;background:#087447;color:white;}
+[data-theme=dark] #celebration-overlay .celebration-card{background:radial-gradient(ellipse at 50% 0,#174139,transparent 55%),#142437;color:#eaf5f3;border-color:#507785;border-top-color:#5cce9c;}
+[data-theme=dark] #celebration-overlay .celebration-trophy{background:#392f20;border-color:#806234;}
+[data-theme=dark] #celebration-overlay .celebration-stat{background:#1b3043;border-color:#507785;}
+[data-theme=dark] #celebration-overlay .celebration-badge-pill{background:#392f20;border-color:#806234;color:#ffda87;}
+@media(max-width:420px){#celebration-overlay .celebration-stat{padding:9px 6px;}#celebration-overlay .celebration-trophy{width:61px;height:61px;font-size:2.05rem;}#celebration-overlay .celebration-subtitle{font-size:.88rem;margin-bottom:14px;}}
+@media(prefers-reduced-motion:no-preference){#celebration-overlay .celebration-trophy{animation:challenge-reward-check .48s .08s cubic-bezier(.18,.9,.4,1.15) both;}}
+/* Once graded, the disabled editor controls need no second full-width action on phones. */
+@media(max-width:665px){
+  #game-screen .sheet-panel:has(.challenge-reward:not([hidden])) #submit-btn:disabled{display:none;}
+  #game-screen .sheet-panel:has(.challenge-reward:not([hidden])) #ux-keys{display:none;}
+}
+/* Campaign already displays earned badges in the inline reward and task banner; preserve only the live-region announcement. */
+#game-screen:has(.challenge-reward[data-has-badges=true]:not([hidden])) #badge-award{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;margin:0!important;border:0!important;}

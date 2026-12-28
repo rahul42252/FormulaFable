@@ -1307,6 +1307,9 @@ function renderBadgesGrid(){
 function celebrateBadges(badges){
   if(!badges.length)return;
   const notice=document.getElementById("badge-award");
+  // While learning, badge feedback belongs in the task panel instead of covering the workbook.
+  if (gameScreen && !gameScreen.hidden) document.querySelector("#game-screen .task-card")?.prepend(notice);
+  else if (notice.parentElement !== document.body) document.body.appendChild(notice);
   notice.dataset.rarity=badges[0].rarity;
   notice.textContent=badges[0].icon+"  "+badges[0].name+" unlocked"+(badges.length>1?"  +"+(badges.length-1)+" more":"");
   notice.hidden=false;
@@ -1327,38 +1330,9 @@ function shakeFeedback(el) {
 function rewardCell(points, clean) {
   const cell = gridBody.querySelector(".cell--target");
   if (!cell || !motionAllowed()) return;
-  const r = cell.getBoundingClientRect();
-  const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  cell.animate([{backgroundColor:"#91efb8",boxShadow:"0 0 0 0 #0ab975"},
-    {boxShadow:"0 0 0 16px #0ab97500"}],650);
-  hudStreak.animate([{scale:1},{scale:1.14},{scale:1}],400);
-  if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return;
-  function emit(style, frames, duration, text = "") {
-    const node = document.createElement("span");
-    node.setAttribute("aria-hidden","true");
-    node.className = "ff-fx" + (text ? " ff-points" : "");
-    node.textContent = text;
-    Object.assign(node.style,{left:x+"px",top:y+"px"},style);
-    document.body.appendChild(node);
-    const animation = node.animate(frames,{duration,easing:"ease-out",fill:"both"});
-    animation.onfinish = animation.oncancel = () => node.remove();
-  }
-  const count = clean ? 16 : 9;
-  for (let i=0; i<count; i++) {
-    const a = 2*Math.PI*i/count, radius = i%2 ? 51 : 77;
-    const dx = radius*Math.cos(a), dy = radius*Math.sin(a);
-    emit({width:"7px",height:"7px",background: clean && i%3===0 ? "#f3ab11" : i%2?"#10945a":"#47d799",
-      borderRadius:i%2?"50%":"1px"}, [
-      {transform:"scale(.4)"},{transform:`translate(${dx*.8}px,${dy*.8}px) rotate(135deg)`,opacity:1,offset:.55},
-      {transform:`translate(${dx}px,${dy+22}px) rotate(240deg)`,opacity:0}
-    ],700+i*12);
-  }
-  if (points>0) emit({left:Math.min(innerWidth-62,Math.max(62,x))+"px"},[
-    {transform:"translate(-50%,-50%) scale(.6)",opacity:0},
-    {transform:"translate(-50%,-42px) scale(1.1)",opacity:1,offset:.24},
-    {transform:"translate(-50%,-55px)",opacity:1,offset:.74},
-    {transform:"translate(-50%,-72px)",opacity:0}
-  ],1150,"+"+points+" pts");
+  // Reward lives in the in-flow result card; keep only a short in-cell highlight and streak pulse.
+  cell.animate([{boxShadow:"inset 0 0 0 2px #27ba7b"},{boxShadow:"inset 0 0 0 5px #27ba7b"},{boxShadow:"inset 0 0 0 2px #27ba7b00"}],{duration:650,easing:"ease-out"});
+  if (hudStreak && !hudStreak.hidden) hudStreak.animate([{scale:1},{scale:1.07},{scale:1}],{duration:360,easing:"ease-out"});
 }
 let scoreFrame;
 function revealWorldScore(score, max) {
@@ -2272,7 +2246,9 @@ function selectCell(colIndex, rowIndex, focusInput = false, preserveRangeAnchor 
   }
 }
 
-function setFeedback(message, variant = "neutral", detail = "") {
+let currentCompletionReward = null;
+function setFeedback(message, variant = "neutral", detail = "", reward = null) {
+  currentCompletionReward = variant === "success" ? reward : null;
   feedbackBox.className = "feedback-box";
   if (variant === "success") {
     feedbackBox.classList.add("feedback-box--success");
@@ -4008,7 +3984,7 @@ function finishDailyQuestion(isSolution, displayResult) {
     setFeedback(`Solution: ${level.solution}`, "info", detail);
   } else {
     playSound("playSuccess");
-    setFeedback("Daily Challenge Complete!", "success", detail);
+    setFeedback("Daily Challenge Complete!", "success", detail, { mode:"Daily challenge", points:outcome.alreadySolvedToday?0:earned, result:msgPrefix, streak:`${outcome.streak} day streak` });
     if (!isPlayerLoggedIn()) {
       const displayPts = earned > 0 ? earned : Number(dailyState.dailyTotalPoints) || 0;
       const title =
@@ -4105,7 +4081,7 @@ function finishTimedQuestion(isSolution, displayResult) {
     setFeedback(`Solution: ${level.solution}`, "info", summaryNote);
   } else {
     playSound(isSprintOver ? "playWorldComplete" : "playSuccess");
-    setFeedback(isSprintOver ? "Timed Sprint Complete!" : "Correct!", "success", summaryNote);
+    setFeedback(isSprintOver ? "Timed Sprint Complete!" : "Correct!", "success", summaryNote, { mode:"Timed sprint", points:earned, result:level.interaction?String(displayResult):`${level.targetCell} = ${displayResult}`, streak:null });
   }
   if (level && level.explanation) showExplanation(level.explanation);
   if (isSprintOver) {
@@ -5304,7 +5280,12 @@ function completeCampaignLevel(level, detailPrefix) {
         : `${detail} World ${world.worldNumber} complete!`;
   }
 
-  setFeedback("Correct!", "success", detail);
+  setFeedback("Correct!", "success", detail, {
+    mode: "Level complete", points: earnedPoints, result: detailPrefix,
+    streak: gameState.currentStreak > 1 ? `${gameState.currentStreak} in a row` : null,
+    badges: newlyUnlockedBadges.map(b=>`${b.icon} ${b.name}`),
+    clean: !hintsUsedCount && !solutionShown,
+  });
   showNewBadgesBanner(newlyUnlockedBadges);
   showExplanation(level.explanation);
   showAdvanceButtons();
@@ -5352,7 +5333,7 @@ formulaForm.addEventListener("submit", (event) => {
       playSound("playSuccess");
       practiceSolvedCount += 1;
       updateAssistControls();
-      setFeedback("Correct!", "success", evalResult.detail);
+      setFeedback("Correct!", "success", evalResult.detail, {mode:"Practice solved",points:null,result:evalResult.detail});
       if (level.explanation) showExplanation(level.explanation);
       showAdvanceButtons();
       return;
@@ -5459,7 +5440,8 @@ formulaForm.addEventListener("submit", (event) => {
       setFeedback(
         "Correct!",
         "success",
-        `${level.targetCell} evaluated to ${displayResult}.`
+        `${level.targetCell} evaluated to ${displayResult}.`,
+        {mode:"Practice solved",points:null,result:`${level.targetCell} = ${displayResult}`}
       );
       if (level.explanation) showExplanation(level.explanation);
       showAdvanceButtons();
@@ -14285,7 +14267,15 @@ startWithFacebookInstantFallback();
   visualFeedback.id="challenge-mobile-feedback";visualFeedback.hidden=true;
   visualText.setAttribute("aria-hidden","true");
   resultJump.className="challenge-jump";resultJump.type="button";
-  visualFeedback.append(visualText,resultJump);
+  const rewardContent=document.createElement("div"),rewardTitle=document.createElement("div"),rewardMark=document.createElement("span"),rewardCopy=document.createElement("div"),rewardKicker=document.createElement("small"),rewardResult=document.createElement("strong"),rewardPoints=document.createElement("div"),rewardNumber=document.createElement("strong"),rewardLabel=document.createElement("small"),rewardMilestones=document.createElement("div"),rewardActions=document.createElement("div"),continueReward=document.createElement("button");
+  rewardContent.className="challenge-reward-content";rewardContent.hidden=true;
+  rewardTitle.className="challenge-reward-title";rewardMark.className="challenge-reward-mark";rewardMark.setAttribute("aria-hidden","true");rewardMark.textContent="✓";
+  rewardCopy.className="challenge-reward-copy";rewardKicker.className="challenge-reward-kicker";rewardResult.className="challenge-reward-result";rewardCopy.append(rewardKicker,rewardResult);rewardTitle.append(rewardMark,rewardCopy);
+  rewardPoints.className="challenge-reward-points";rewardPoints.append(rewardNumber,rewardLabel);
+  rewardMilestones.className="challenge-reward-milestones";rewardMilestones.hidden=true;
+  rewardActions.className="challenge-reward-actions";continueReward.type="button";continueReward.className="btn btn--primary challenge-reward-continue";continueReward.textContent="Continue →";continueReward.hidden=true;
+  rewardContent.append(rewardTitle,rewardPoints,rewardMilestones);rewardActions.append(continueReward,resultJump);
+  visualFeedback.append(visualText,rewardContent,rewardActions);
   document.querySelector(".formula-bar-wrap").after(visualFeedback);
   function goToPanel(element) {
     if (!element) return;
@@ -14297,6 +14287,9 @@ startWithFacebookInstantFallback();
   function promptPanel(){return !practiceControls.hidden ? practiceControls : liveStandings&&!liveStandings.hidden ? liveStandings : document.querySelector(".task-panel")}
   taskJump.addEventListener("click",()=>goToPanel(promptPanel()));
   resultJump.addEventListener("click",()=>goToPanel(feedbackBox));
+  function actualAdvanceButton(){return [nextLevelBtn,nextWorldBtn,nextTimedBtn,practiceAnotherBtn,document.getElementById("review-next")].find(btn=>btn&&!btn.hidden&&!btn.disabled);}
+  continueReward.addEventListener("click",()=>{const btn=actualAdvanceButton();if(btn&&levelFinished)btn.click();});
+  let lastReward=null;
   function refreshPrompt(){
     heading.textContent=taskTitle.textContent;
     description.textContent=taskDescription.textContent;
@@ -14316,8 +14309,30 @@ startWithFacebookInstantFallback();
     const type=["success","error","info"].find(v=>feedbackBox.classList.contains("feedback-box--"+v));
     visualFeedback.hidden=!type;
     visualFeedback.dataset.variant=type||"";
+    const reward=type==="success"?currentCompletionReward:null;
+    visualFeedback.classList.toggle("challenge-reward",Boolean(reward));
+    visualFeedback.dataset.hasBadges=String(Boolean(reward?.badges?.length));
+    visualText.hidden=Boolean(reward);
     visualText.textContent=feedbackBox.firstChild?.textContent||"";
     resultJump.textContent=type==="success"?"View result ↓":"More details ↓";
+    rewardContent.hidden=!reward;continueReward.hidden=!reward||!actualAdvanceButton();
+    if(reward){
+      rewardKicker.textContent=reward.mode;
+      rewardResult.textContent=reward.result||visualText.textContent;
+      rewardPoints.hidden=reward.points===null||reward.points===undefined;
+      rewardNumber.textContent=reward.points>0?`+${reward.points.toLocaleString()} pts`:"0 pts";
+      rewardLabel.textContent=reward.points>0?"Points earned":"No additional points";
+      rewardMilestones.replaceChildren();
+      const milestones=[reward.clean?"✦ No hints used":null,reward.streak?`🔥 ${reward.streak}`:null,...(reward.badges||[]).slice(0,2)];
+      if((reward.badges||[]).length>2)milestones.push(`+${reward.badges.length-2} more badges`);
+      milestones.filter(Boolean).forEach(text=>{const pill=document.createElement("span");pill.textContent=text;rewardMilestones.append(pill);});
+      rewardMilestones.hidden=!rewardMilestones.childElementCount;
+      if(lastReward!==reward){
+        lastReward=reward;
+        visualFeedback.classList.remove("challenge-reward-arrive");
+        if(motionAllowed()){void visualFeedback.offsetWidth;visualFeedback.classList.add("challenge-reward-arrive");}
+      }
+    } else {lastReward=null;visualFeedback.classList.remove("challenge-reward-arrive");}
   }
   on("solve",()=>taskMode(false));
   on("miss",()=>taskMode(false));
