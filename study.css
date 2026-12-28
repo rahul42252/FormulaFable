@@ -1,0 +1,72 @@
+#start-screen .start-card {max-width:880px}
+.study-grid {display:grid;grid-template-columns:1.07fr 1fr;gap:22px;margin-top:14px;text-align:left}
+.study-grid > div {min-width:0}
+.study-next,.study-panel,#study-dialog {padding:18px;border-radius:18px;border:1px solid var(--border-subtle);background:var(--bg-header);color:var(--text-main)}
+.study-next {
+  color:white;margin-bottom:14px;background-color:#075542;
+  background-image:linear-gradient(110deg,#064637 25%,transparent),linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);
+  background-size:auto,22px 22px,22px 22px
+}
+.study-next h2,#study-dialog h2 {margin:5px 0 12px;line-height:1.15;font-size:1.4rem}
+.study-grid small:not(#ux-missions *,button *),#study-form small {font-size:.7rem;font-weight:800;letter-spacing:.11em}
+.study-next small {color:#afffe0}
+#study-steps,.study-row,#study-options {display:flex;gap:6px}
+#study-steps i {height:6px;border-radius:8px;flex:1;background:#ffffff3a}
+#study-steps .passed {background:#62edb6}
+#study-steps .current {background:#ffd173}
+.study-row {align-items:center;gap:14px}
+.study-ring {display:grid;place-content:center;text-align:center;flex:none;width:78px;height:78px;border-radius:50%;background:radial-gradient(closest-side,var(--bg-header) 81%,transparent 83%),conic-gradient(var(--excel-green) var(--goal,0%),var(--border-subtle) 0)}
+.study-ring strong {font-size:1.35rem;line-height:1.1}
+.study-panel h3 {margin:3px 0;font-size:1.05rem}
+#study-focus {margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:12px}
+.study-panel p,#study-form p,#study-note {font-size:.86rem;color:var(--text-muted);line-height:1.45;margin:4px 0 12px}
+#study-edit {width:100%;font-size:.9rem;padding:9px}
+#study-dialog {margin:auto;width:min(94vw,450px);text-align:left;padding:24px;background:var(--bg-surface)}
+#study-dialog::backdrop {background:#061e2fb0;backdrop-filter:blur(5px)}
+#study-track,#study-options label {background:var(--bg-header);color:inherit;font:inherit;border:1px solid var(--border-strong);border-radius:10px;padding:10px;width:100%;cursor:pointer}
+#study-form fieldset {border:0;padding:0;margin:18px 0 10px}
+#study-form legend {font-weight:700;margin-bottom:10px}
+#study-options label {text-align:center;padding:10px 2px;font-size:.8rem;position:relative}
+#study-options input {position:absolute;opacity:0}
+#study-options b {display:block;font-size:1rem}
+#study-options label:has(:checked) {background:#076044;color:white}
+#study-options label:focus-within {outline:3px solid var(--excel-green);outline-offset:2px}
+#study-form .study-row {justify-content:flex-end}
+@media(min-width:901px){#start-screen .start-card{margin-block:max(64px,calc(50vh - 365px)) auto}}
+@media(max-width:760px){
+ #start-screen .start-card{max-width:540px}
+ .study-grid{display:flex;flex-direction:column;gap:12px}
+ .study-grid > div{display:contents}
+ .study-next{margin:0;padding:13px}
+ .study-panel{padding:12px}
+ .study-next h2{font-size:1.15rem}
+ #ux-missions{margin:0}
+ .study-panel .study-ring{width:58px;height:58px}
+ #study-focus{padding-top:8px;margin-top:8px}
+ .study-panel p{margin-bottom:7px}
+ #study-dialog{padding:16px}
+}
+#start-screen #study-edit {background:#096744;color:white;border-color:#11835a}
+#start-screen #study-edit:hover {background:#075336}
+[data-theme=dark] #start-screen .btn--ghost,
+[data-theme=dark] body:has(#start-screen:not([hidden])) #feedback-fab {
+  background:var(--bg-header);color:var(--text-main);border-color:var(--border-strong)
+}
+[data-theme=dark] #start-screen .btn--secondary {
+  background:#133b38;color:#a7ffda;border-color:#35685d
+}
+[data-theme=dark] #start-screen .btn:is(.btn--secondary,.btn--ghost):hover {border-color:#64edbb}
+#start-screen .start-card {margin-bottom:65px}
+@media(max-width:760px) {
+  #start-screen .start-card{margin-bottom:80px}
+  #start-screen .brand-badge{display:none}
+  #start-screen .start-title{font-size:1.85rem;margin-top:7px}
+  #start-screen .start-subtitle{margin-bottom:3px}
+  .study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .study-grid .start-actions{display:contents}
+  .study-next,.study-panel,#ux-missions,#weekend-event-card{grid-column:1/-1}
+  .study-next{order:-6}
+  #weekend-event-card{order:-5;margin:0}
+  .study-panel{order:-1}
+  #ux-missions{order:4}
+}

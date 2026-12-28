@@ -7,6 +7,8 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=54" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
+  <link rel="stylesheet" href="./study.css">
+  <link rel="stylesheet" href="./tutorial.css">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
@@ -60,7 +62,7 @@
       </button>
     </div>
     <section class="start-card">
-      <div class="ux-controls"><button id="ux-dashboard">My dashboard ↗</button><select aria-label="Color theme" id="ux-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
+      <div class="ux-controls"><button id="ux-dashboard">My stats ↗</button><select aria-label="Color theme" id="ux-theme"><option value="auto">◐ System</option><option value="light">☀ Light</option><option value="dark">☾ Dark</option></select></div>
       <div class="brand-badge" aria-hidden="true">
         <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="3" y="4" width="30" height="28" rx="5" fill="#107C41" />
@@ -70,7 +72,7 @@
       </div>
       <h1 class="start-title">Formula Fable</h1>
       <p class="start-subtitle">
-        Learn and practice Microsoft Excel formulas in an interactive spreadsheet workspace.
+        Learn Excel. Level up. Every day.
       </p>
       <div id="ux-player"></div><div class="start-presence-row">
         <button id="home-online-btn" class="online-pill-btn js-online-btn" type="button" title="Open Multiplayer Lobby">
@@ -78,6 +80,13 @@
           <span class="js-online-count">1 Online</span>
         </button>
       </div>
+      <div class="study-grid">
+        <div>
+          <section class="study-next" aria-label="Campaign progress">
+            <small id="study-location"></small>
+            <h2 id="study-title"></h2>
+            <div id="study-steps"></div>
+          </section>
       <div id="weekend-event-card" class="weekend-event-card" hidden>
         <div class="weekend-event-top">
           <span id="weekend-event-badge" class="weekend-event-badge">🔥 LIVE WEEKEND EVENT</span>
@@ -118,7 +127,31 @@
           How to Play
         </button>
       </div>
-      <section id="ux-missions" aria-label="Daily missions"></section>
+        </div>
+        <div>
+          <section class="study-panel">
+            <div class="study-row">
+              <div class="study-ring"><strong id="study-min"></strong><small>MIN</small></div>
+              <div><small>DAILY GOAL</small><h3 id="study-time"></h3><span id="study-note"></span></div>
+            </div>
+            <h3 id="study-focus"></h3>
+            <p id="study-path"></p>
+            <button type="button" class="btn btn--ghost" id="study-edit"></button>
+          </section>
+          <section id="ux-missions" aria-label="Daily missions"></section>
+        </div>
+      </div>
+      <dialog id="study-dialog" aria-labelledby="study-heading">
+        <form id="study-form">
+          <small>YOUR LEARNING PLAN</small>
+          <h2 id="study-heading">Why are you learning Excel?</h2>
+          <select aria-label="Learning focus" id="study-track"></select>
+          <p id="study-preview"></p>
+          <fieldset><legend>How much time each day?</legend><div id="study-options"></div></fieldset>
+          <p>Counts active gameplay. Your plan stays in this browser and you can change it anytime.</p>
+          <div class="study-row"><button id="study-cancel" type="button" class="btn btn--ghost">Cancel</button><button class="btn btn--primary" type="submit">Save my plan</button></div>
+        </form>
+      </dialog>
     </section>
   </main>
 
@@ -611,6 +644,7 @@
             <div id="level-dots" class="level-dots" aria-hidden="true"></div>
           </div>
 
+          <button type="button" hidden id="lesson-watch">▶ Watch tutorial</button>
           <h2 id="task-title" class="task-card__title">Total Store Sales</h2>
 
           <p id="task-description" class="task-card__description"></p>
@@ -2405,7 +2439,7 @@
     </header>
     <div id="badge-list"></div>
   </dialog>
-  <dialog id="ux-dialog"><div class="ux-controls"><strong>Learning dashboard</strong><button class="open-collection">🏅 Badges</button><button id="ux-close">Close ✕</button></div><div id="ux-content"></div><label><input type="checkbox" id="ux-filo-toggle"> Show Filo, my spreadsheet guide</label></dialog>
+  <dialog id="ux-dialog"><div class="ux-controls"><strong>Learning dashboard</strong><button class="open-collection">🏅 Badges</button><button id="ux-close">Close ✕</button></div><div id="ux-content"></div><label><input type="checkbox" id="lesson-auto"> Automatically show new tutorials</label><br><label><input type="checkbox" id="ux-filo-toggle"> Show Filo, my spreadsheet guide</label></dialog>
   <dialog id="ux-editor"><label for="ux-long">Edit formula</label><textarea id="ux-long" rows="6" spellcheck="false"></textarea><div class="ux-controls"><button id="ux-cancel">Cancel</button><button id="ux-apply">Apply formula</button></div></dialog>
   <script src="./vendor/hyperformula.full.min.js"></script>
   <script src="./levels.js?v=5"></script>
@@ -2416,6 +2450,25 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=25"></script>
   <script src="./realtime.js?v=8"></script>
-  <script src="./app.js?v=72"></script>
+  <script src="./app.js?v=73"></script>
+  <dialog id="lesson" aria-labelledby="lesson-title">
+    <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
+    <h2 id="lesson-title"></h2>
+    <p id="lesson-task"></p>
+    <section aria-label="Example spreadsheet">
+      <div class="lesson-bar"><b>ƒx</b><code id="lesson-formula"></code></div>
+      <table id="lesson-table" aria-label="Sample data"></table>
+      <div class="lesson-bar"><span id="lesson-label">Result</span><strong id="lesson-result"></strong></div>
+    </section>
+    <p id="lesson-tip" aria-live="polite"></p>
+    <div class="lesson-controls">
+      <button id="lesson-pause">Pause</button><button id="lesson-replay">↻ Replay</button>
+      <input id="lesson-seek" aria-label="Tutorial position" type="range" min="0" step="0.1">
+      <output id="lesson-clock"></output>
+    </div>
+    <footer><label><input type="checkbox" id="lesson-disable"> Skip future intros</label><button id="lesson-play">Let's play ▶</button></footer>
+  </dialog>
+  <script src="./lessons.js"></script>
+  <script src="./tutorial.js"></script>
 </body>
 </html>

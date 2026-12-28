@@ -13707,11 +13707,89 @@ startWithFacebookInstantFallback();
     if(document.hidden)return;
     if(!startScreen.hidden && (dateKey!==day()||account!=="learning:"+(CloudLB?.getCurrentUser?.()?.id||"guest")))home();
     if(!gameScreen.hidden&&!levelFinished&&Date.now()-lastActivity<60000){
-      sync();stats.seconds+=5;save();
+      sync();
+      stats.seconds+=5;
+      today.activeSeconds=(today.activeSeconds || 0)+5;
+      save();
     }
   },5000);
+  // Recommendations are read-only. The campaign still decides access and resume.
+  const study = name => el("study-"+name);
+  const tracks = [
+    ["Learn from scratch",[1,2,3]],
+    ["Prepare for interviews",[2,3,8]],
+    ["Improve workplace productivity",[3,5,6]],
+    ["Become a data analyst",[4,5,7]],
+    ["Test my existing skills",[7,8,10]]
+  ];
+  tracks.forEach(([label],i)=>study("track").add(new Option(label,i)));
+  const goals = [5,10,15,30];
+  study("options").innerHTML=goals.map((m,i)=>
+    '<label><input type="radio" name="minutes" value="'+m+'"><b>'+m+' min</b>'+
+    ["Casual","Regular","Serious","Extreme"][i]+'</label>').join("");
+  function route(track){
+    return tracks[track][1].map(n=>"W"+n+" "+WORLDS[n-1].title).join(" → ");
+  }
+  function plan(){
+    return goals.includes(stats.plan?.minutes) && tracks[stats.plan.track] ? stats.plan : null;
+  }
+  function renderStudy(){
+    const prefs=plan();
+    const minutes=prefs?.minutes || 5;
+    const elapsed=today.activeSeconds || 0;
+    const done=elapsed>=minutes*60;
+    study("min").textContent=Math.floor(elapsed/60);
+    study("min").parentElement.style.setProperty("--goal",Math.min(100,elapsed/(minutes*60)*100)+"%");
+    study("time").textContent=done?"Goal reached!":minutes+" minutes today";
+    study("note").textContent=Math.floor(elapsed/60)+"m "+elapsed%60+"s played"+(done?" · Nice work!":"");
+    study("focus").textContent=prefs?tracks[prefs.track][0]:"Why are you learning Excel?";
+    study("path").textContent=prefs?"Suggested milestones · "+route(prefs.track):
+      "Pick your focus and daily pace for a personal learning plan.";
+    study("edit").textContent=prefs?"Edit my plan":"Choose my learning plan →";
+
+    const resume=!resumeBtn.hidden && gameState.lastPlayed;
+    const world=resume?WORLDS[resume.worldIndex]:WORLDS.find((w,i)=>
+      isWorldUnlocked(i)&&getWorldCompletedCount(w)<w.levels.length);
+    study("steps").replaceChildren();
+    if(!world){
+      study("location").textContent="WORLD MAP";
+      study("title").textContent=gameState.levelScores.size+" challenges complete";
+      return;
+    }
+    const solved=l=>gameState.levelScores.has(levelKey(world.worldNumber,l.levelNumber));
+    const index=resume?resume.levelIndex:world.levels.findIndex(l=>!solved(l));
+    study("location").textContent="WORLD "+world.worldNumber+"  /  LEVEL "+(index+1)+" OF "+world.levels.length;
+    study("title").textContent=world.title;
+    world.levels.forEach((l,i)=>{
+      const step=document.createElement("i");
+      step.className=solved(l)?"passed":i===index?"current":"";
+      study("steps").append(step);
+    });
+  }
+  let editingAccount;
+  study("track").onchange=()=>study("preview").textContent="Focus worlds as you unlock them: "+route(study("track").value);
+  study("edit").onclick=()=>{
+    sync();
+    editingAccount=account;
+    study("track").value=plan()?.track ?? 0;
+    study("track").onchange();
+    study("form").elements.minutes.value=plan()?.minutes || 5;
+    study("dialog").showModal();
+  };
+  study("cancel").onclick=()=>study("dialog").close();
+  study("form").onsubmit=e=>{
+    e.preventDefault();
+    sync();
+    if(editingAccount===account){
+      stats.plan={track:Number(study("track").value),minutes:Number(study("form").elements.minutes.value)};
+      save();
+    }
+    study("dialog").close();
+    renderStudy();
+  };
   function home(){
     sync();
+    renderStudy();
     ui("player").replaceChildren();
     const summary=document.createElement("strong");
     summary.textContent=(CloudLB?.getCurrentUser?.()?.user_metadata?.username || playerProfile?.playerName || "Explorer")+" · "+getTotalScore()+" pts · 🔥 "+gameState.currentStreak;

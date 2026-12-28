@@ -1,0 +1,42 @@
+#lesson,#lesson-watch {font-family:inherit;color:var(--text-main);border:1px solid var(--border-strong);background:var(--bg-surface)}
+#lesson-watch {border-radius:10px;padding:7px 12px;cursor:pointer;font-size:.84rem;font-weight:700;color:var(--excel-green-dark);margin-bottom:10px}
+#lesson-watch.suggest,#lesson-watch:hover {background:#096347;color:white}
+#lesson {width:min(94vw,530px);max-height:92dvh;border-radius:24px;padding:22px;margin:auto;box-shadow:0 20px 70px #02142166;text-align:left}
+#lesson::backdrop {background:#031a2cc7;backdrop-filter:blur(5px)}
+#lesson :is(header,footer,.lesson-bar,.lesson-controls) {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#lesson header strong {font-size:.74rem;letter-spacing:.1em;color:var(--excel-green-dark)}
+#lesson button {font-family:inherit;border:0;border-radius:10px;background:var(--bg-header);color:inherit;font-weight:700;padding:10px;cursor:pointer}
+#lesson button:hover {box-shadow:inset 0 0 0 2px #27bc88}
+#lesson #lesson-play {background:#08734c;color:white;padding:12px 20px;font-size:.98rem}
+#lesson h2 {margin:8px 0 2px;font-size:clamp(1.15rem,5vw,1.65rem);overflow-wrap:anywhere}
+#lesson p {line-height:1.45;font-size:.94rem}
+#lesson-task {color:var(--text-muted);margin:0 0 15px}
+#lesson section {border-radius:14px;overflow:hidden;border:1px solid var(--border-strong)}
+#lesson .lesson-bar {background:var(--bg-header);padding:10px 14px;min-height:48px;font-size:.9rem}
+#lesson .lesson-bar:first-child {justify-content:start;background:#074536;color:#fff}
+#lesson .lesson-bar b {font-size:1.23rem;font-style:italic;color:#8cfadb}
+#lesson-formula {overflow-wrap:anywhere;line-height:1.5;font-weight:600}
+#lesson-table {border-collapse:collapse;width:100%;text-align:center;font-size:.89rem;table-layout:fixed}
+#lesson-table :is(th,td) {height:34px;border:1px solid var(--border-subtle);padding:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+#lesson-table th {background:var(--bg-header);color:var(--text-muted);font-size:.78rem}
+#lesson-table th:first-child {width:34px}
+#lesson-table .lit {background:#cff8e3;color:#063b2d;box-shadow:inset 0 0 0 1px #25ae7a;font-weight:700}
+#lesson-result {color:var(--excel-green-dark)}
+#lesson-tip {min-height:4.4em;margin:14px 0 4px}
+#lesson .lesson-controls {font-size:.76rem;font-weight:700;gap:6px}
+#lesson input {accent-color:#0ba270}
+#lesson-seek {flex:1;min-width:24px;cursor:pointer}
+#lesson footer {margin-top:16px;border-top:1px solid var(--border-subtle);padding-top:14px;font-size:.83rem}
+#lesson label {cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+ #lesson-table td {transition:background .3s}
+ #lesson[data-phase="3"] #lesson-result {animation:lesson-pop .4s ease-out}
+ @keyframes lesson-pop {from{transform:scale(.75);opacity:.2}}
+}
+@media(max-width:480px){
+ #lesson {padding:14px}
+ #lesson button {padding:8px;font-size:.78rem}
+ #lesson #lesson-play {padding:10px;font-size:.86rem;white-space:nowrap}
+ #lesson header strong,#lesson footer {font-size:.72rem}
+ #lesson-table {font-size:.78rem}
+}
