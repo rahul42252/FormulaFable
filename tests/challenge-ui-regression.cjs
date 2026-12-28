@@ -4,6 +4,7 @@ const root=process.cwd(),base='https://rahul42252.github.io/FormulaFable/';
 (async()=>{const browser=await chromium.launch({channel:'chrome',args:['--disable-background-networking','--disable-sync']});try{
  for(const width of [320,390,768,1000,1440])for(const theme of ((width===390||width===1440)?['light','dark']:['light'])){
   const p=await browser.newPage({viewport:{width,height:width<1000?844:900},reducedMotion:'reduce'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.routeWebSocket('**/*',ws=>ws.onMessage(()=>{}));
   await p.addInitScript(t=>{localStorage.setItem('ff-ui:theme',t);localStorage.setItem('ff-anonymous-analytics-v1','off');},theme);
   await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='rahul42252.github.io'&&u.pathname.startsWith('/FormulaFable/')){const local=path.join(root,u.pathname.slice('/FormulaFable/'.length)||'index.html');if(fs.existsSync(local)&&fs.statSync(local).isFile()){if(local.endsWith('/index.html')){let html=fs.readFileSync(local,'utf8');if(!html.includes('public/ui-challenge.css'))html=html.replace('</head>','<link rel="stylesheet" href="./public/ui-challenge.css"></head>');return r.fulfill({body:html,contentType:'text/html'});}return r.fulfill({path:local});}}if(u.hostname.endsWith('supabase.co'))return r.fulfill({json:[]});return r.abort();});
   await p.goto(base,{waitUntil:'domcontentloaded'});await p.click('#play-btn');await p.click('#map-continue-btn');await p.locator('#lesson-skip').waitFor({state:'visible',timeout:10000});
