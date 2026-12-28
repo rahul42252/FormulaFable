@@ -30,6 +30,8 @@ const base = 'https://rahul42252.github.io/FormulaFable/';
       assert.equal(await chapter1.locator('.map-chapter-track').getAttribute('aria-valuenow'),'10');
       assert.equal(await chapter1.locator('.map-chapter-reward').innerText(),'★ Chapter badge earned');
       assert.equal(await chapter2.locator('.map-chapter-track').getAttribute('aria-valuenow'),'0');
+      assert.equal(await chapter1.locator('.map-chapter-track i.is-done').count(),10);
+      assert.equal(await chapter2.locator('.map-chapter-track i.is-done').count(),0);
       const allArt=await p.locator('.map-chapter-art svg').evaluateAll(svgs=>svgs.map(svg=>({dimension: svg.getBBox().width,src:svg.querySelector('use').getAttribute('href')})));
       assert.equal(allArt.length,10); assert(allArt.every(a=>a.dimension>0)); assert.equal(new Set(allArt.map(a=>a.src)).size,10);
       const world1=chapter1.locator('.world-card').first();
@@ -47,8 +49,12 @@ const base = 'https://rahul42252.github.io/FormulaFable/';
       assert.equal(await world11.locator('button').innerText(),'Login / Register to Unlock');
       assert.equal(await chapter1.locator('.world-card__milestone').count(),1);
       assert.equal(await p.locator('.world-card__milestone').count(),10);
+      await p.locator('#ux-chapters details').evaluateAll(groups=>groups.forEach(g=>g.open=true));
+      await p.waitForFunction(()=>Array.from(document.querySelectorAll('.world-card__visual svg')).every(svg=>svg.getBBox().width>0));
+      const worldArt=await p.locator('.world-card__visual svg use').evaluateAll(el=>el.map(svg=>svg.getAttribute('href')));
+      assert.equal(worldArt.length,100);assert(new Set(worldArt).size>=25);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);assert.deepEqual(errors,[]);
-      console.log('PREMIUM MAP PASS',width,'100 cards, 10 artwork glyphs, actual completed worlds and level segments, milestone count, preserved guest lock, no overflow/errors');
+      console.log('PREMIUM MAP PASS',width,'100 illustrated worlds, 29 themed scenes, 10 chapter glyphs, actual completed worlds and level segments, milestone count, preserved guest lock, no overflow/errors');
       await p.close();
     }
   } finally { await browser.close(); }

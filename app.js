@@ -1318,6 +1318,8 @@ function celebrateBadges(badges){
 // Short-lived effects use the actual score delta and never block the next input.
 const motionAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const chapterColors = ["#107c41","#296acc","#7847bb","#c75e1e","#008aa0","#c93d56","#ad7912","#4948ae","#bd3584","#a9700d"];
+// Pure visual metadata for the illustrated world cards; no game state or unlock rules.
+const worldArtScenes = ["grid", "logic", "lookup", "chart", "clean", "calendar", "dashboard", "formula", "store", "boxes", "truck", "team", "ledger", "chart", "boxes", "ledger", "truck", "shield", "award", "book", "boxes", "ticket", "store", "team", "calendar", "route", "ticket", "lab", "ledger", "target", "book", "tag", "logic", "tag", "boxes", "phone", "mail", "clean", "calendar", "calendar", "calendar", "calendar", "team", "calendar", "shield", "dashboard", "book", "truck", "grid", "lookup", "warehouse", "lookup", "ticket", "route", "ledger", "chart", "award", "route", "chart", "target", "dashboard", "target", "lab", "money", "chart", "money", "bank", "ledger", "bank", "money", "logic", "shield", "warehouse", "team", "ledger", "clean", "ledger", "money", "store", "book", "money", "forecast", "award", "award", "formula", "chart", "calendar", "warehouse", "chart", "chart", "store", "bank", "ledger", "warehouse", "store", "plane", "health", "money", "shield", "award"];
 function shakeFeedback(el) {
   if (!el || !motionAllowed()) return;
   el.animate([0,-4,4,-3,3,0].map(x => ({translate: x+"px", backgroundColor:x?"#ffe1de":""})), 320);
@@ -1526,7 +1528,25 @@ function renderWorldMap() {
     });
 
     statsEl.append(progressRow, scoreRow, miniBar);
-    card.append(header);
+    const visual = document.createElement("div");
+    visual.className = "world-card__visual";
+    visual.dataset.scene = worldArtScenes[worldIndex] || "grid";
+    visual.dataset.variant = String(worldIndex % 3);
+    const image = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    image.setAttribute("viewBox", "0 0 240 96");
+    image.setAttribute("aria-hidden", "true");
+    image.setAttribute("focusable", "false");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "./public/ui-map-worlds.svg#" + visual.dataset.scene);
+    image.appendChild(use);
+    visual.append(header, image);
+    if (card.classList.contains("world-card--focus")) {
+      const next = document.createElement("span");
+      next.className = "world-card__next-label";
+      next.textContent = "UP NEXT";
+      visual.appendChild(next);
+    }
+    card.appendChild(visual);
     if (world.worldNumber % 10 === 0) {
       const finale = document.createElement("span");
       finale.className = "world-card__milestone";
@@ -14212,7 +14232,7 @@ startWithFacebookInstantFallback();
         <span class="map-chapter-art" aria-hidden="true"><svg viewBox="0 0 84 72" focusable="false"><use href="./public/ui-map-chapters.svg#chapter-${i+1}"></use></svg></span>
         <span class="map-chapter-copy"><span class="map-chapter-kicker">CHAPTER ${String(i+1).padStart(2,"0")} · WORLDS ${i*10+1}–${(i+1)*10}</span><strong>${title}</strong><span class="map-chapter-description">${chapterDescriptions[i]}</span></span>
         <span class="map-chapter-progress"><span class="map-chapter-metric"><strong>${done}/10</strong> worlds completed</span>
-        <span class="map-chapter-track" role="progressbar" aria-label="Chapter ${i+1} worlds completed" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${done}"><i style="width:${done*10}%"></i></span>
+        <span class="map-chapter-track" role="progressbar" aria-label="Chapter ${i+1} worlds completed" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${done}">${all.map(c=>'<i aria-hidden="true" class="'+(c.classList.contains("world-card--completed")?'is-done':c.classList.contains("world-card--focus")?'is-next':'')+'"></i>').join("")}</span>
         <span class="map-chapter-reward${complete?' is-earned':''}">${complete?'★ Chapter badge earned':'◇ Chapter badge reward'}</span></span>
         </summary><div class="ux-rail-controls"><span class="ux-rail-range" role="status"></span><div class="ux-rail-arrows"><button class="ux-rail-prev btn btn--ghost" type="button">‹</button><button class="ux-rail-next btn btn--ghost" type="button">›</button></div></div><div class="ux-cards" role="list"></div>`;
       visible.forEach(c=>group.lastChild.append(c));
