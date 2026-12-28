@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=57" />
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./public/club.css">
   <link rel="stylesheet" href="./public/career.css?v=2">
   <link rel="stylesheet" href="./public/feedback.css?v=2">
+  <link rel="stylesheet" href="./public/ui-core.css?v=1">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
@@ -1193,6 +1194,46 @@
 
   </div>
 
+  <!-- Always-available support dock; phone layout reserves real space rather than covering controls. -->
+  <aside class="ff-support-dock" aria-label="Game support">
+<!-- Live Chat Floating Button (Signed-In Only) & Guest Sign-In Button -->
+  <button
+    id="chat-signin-fab"
+    class="chat-fab chat-fab--guest"
+    type="button"
+    aria-label="Sign in to chat"
+  >
+    <span aria-hidden="true">💬</span>
+    <span>Sign in to chat</span>
+  </button>
+
+  <button
+    id="chat-fab"
+    class="chat-fab"
+    type="button"
+    aria-expanded="false"
+    aria-controls="chat-drawer"
+    hidden
+  >
+    <span aria-hidden="true">💬</span>
+    <span>Live Chat</span>
+    <span id="chat-unread-badge" class="chat-unread-badge" hidden>0</span>
+  </button>
+
+<!-- Persistent Feedback / Report a Bug Button -->
+  <a
+    id="feedback-fab"
+    class="feedback-fab"
+    href="https://forms.gle/e9k3Tpp6qdzx6zwF9"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Feedback / Report a Bug"
+  >
+    <span aria-hidden="true">💬</span>
+    <span>Feedback / Report a Bug</span>
+  </a>
+  </aside>
+
   <!-- World Completion Celebration Overlay -->
   <div
     id="celebration-overlay"
@@ -1652,30 +1693,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Live Chat Floating Button (Signed-In Only) & Guest Sign-In Button -->
-  <button
-    id="chat-signin-fab"
-    class="chat-fab chat-fab--guest"
-    type="button"
-    aria-label="Sign in to chat"
-  >
-    <span aria-hidden="true">💬</span>
-    <span>Sign in to chat</span>
-  </button>
-
-  <button
-    id="chat-fab"
-    class="chat-fab"
-    type="button"
-    aria-expanded="false"
-    aria-controls="chat-drawer"
-    hidden
-  >
-    <span aria-hidden="true">💬</span>
-    <span>Live Chat</span>
-    <span id="chat-unread-badge" class="chat-unread-badge" hidden>0</span>
-  </button>
 
   <section id="chat-drawer" class="chat-drawer" aria-label="In-Game Live Chat" hidden>
     <header class="chat-drawer__header">
@@ -2440,19 +2457,6 @@
       </form>
     </div>
   </div>
-
-  <!-- Persistent Feedback / Report a Bug Button -->
-  <a
-    id="feedback-fab"
-    class="feedback-fab"
-    href="https://forms.gle/e9k3Tpp6qdzx6zwF9"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="Feedback / Report a Bug"
-  >
-    <span aria-hidden="true">💬</span>
-    <span>Feedback / Report a Bug</span>
-  </a>
 
   <!-- Voluntary, anonymous report inbox. Existing external feedback form remains available. -->
   <dialog id="ff-report-dialog" aria-labelledby="ff-report-title">
