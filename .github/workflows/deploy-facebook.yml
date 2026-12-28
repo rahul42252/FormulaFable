@@ -1,9 +1,7 @@
 name: Deploy Formula Fable to Facebook Instant Games
 
+# Facebook releases are initiated manually; main pushes only deploy other targets.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
