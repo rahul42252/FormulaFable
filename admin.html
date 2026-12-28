@@ -519,7 +519,9 @@
   [data-theme=dark] .admin-login-card .ff-theme {margin-bottom:12px}
   [data-theme=dark] .admin-shell {width:100%;min-width:0}
   [data-theme=dark] :is(.admin-field,.admin-mod-pane,.admin-form-grid>*) {min-width:0}
-</style></head>
+</style>
+<link rel="stylesheet" href="./admin-history.css?v=1">
+</head>
 <body>
   <!-- Login View -->
   <section id="admin-login-view" class="admin-login-wrap">
@@ -585,6 +587,7 @@
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="users" type="button">👥 Users &amp; Progress</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="frontend" type="button">🎛️ Frontend Control Center</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="content" type="button">🧩 Levels &amp; Scenarios</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="config-history" type="button">↶ Change History</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="moderation" type="button">🏆 Leaderboard &amp; Social</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="chatmod" type="button">🛡️ Chat Moderation &amp; Audit</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="shop" type="button">🛍️ Shop &amp; Templates</button>
@@ -641,6 +644,21 @@
       </div>
       <p class="health-note">These are point-in-time checks from this browser, not continuous monitoring. A slow result means a response took 1.8 seconds or longer. An unverified check may reflect a network, cross-origin or rate-limit issue, not an outage. Green deployment status means GitHub reported upload success; verify the actual game by opening it. No login credentials or player information are sent, and no multiplayer presence is created.</p>
       <div class="health-links"><a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer">GitHub service status ↗</a><a href="https://itch.io/" target="_blank" rel="noopener noreferrer">itch.io ↗</a><a href="https://github.com/rahul42252/FormulaFable/actions/workflows/deploy-itch.yml" target="_blank" rel="noopener noreferrer">itch.io upload workflow ↗</a></div>
+    </section>
+
+    <section id="tab-config-history" class="admin-panel js-admin-panel" hidden>
+      <div class="history-header">
+        <div><h2>Configuration Change History</h2><p>Review the exact settings and content before and after every saved change. History stores up to 100 recent changes or 24 MiB of snapshots. Restoring creates another history entry.</p></div>
+        <button id="history-refresh" type="button" class="btn btn--primary">Refresh history</button>
+      </div>
+      <p id="history-status" role="status" class="admin-status">Select this tab to load history.</p>
+      <div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>When / actor</th><th>Action</th><th>Changed sections</th><th>Details</th></tr></thead><tbody id="history-list"></tbody></table></div>
+      <section id="history-detail" class="history-detail" hidden>
+        <h3 id="history-selected">Selected change</h3>
+        <p id="history-preview-note"></p>
+        <div class="history-snapshots"><div><h4>Before this change</h4><pre id="history-before"></pre></div><div><h4>After this change</h4><pre id="history-after"></pre></div></div>
+        <div class="history-actions"><button id="history-close" type="button" class="btn btn--ghost">Close preview</button><button id="history-restore" type="button" class="btn btn--danger" disabled>Restore before snapshot</button></div>
+      </section>
     </section>
 
     <!-- Tab 2: Users & Progress -->
@@ -1501,6 +1519,7 @@
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./templates-catalog.js?v=1"></script>
   <script src="./admin-health.js?v=1"></script>
+  <script src="./admin-history.js?v=1"></script>
   <script src="./admin.js?v=9"></script>
 <script>
   (() => {

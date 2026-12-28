@@ -339,6 +339,19 @@ export function registerAdminBackend(app: Express) {
     res.status(rpc.status || 500).json({ error: rpc.data?.message || 'Failed to load analytics.' });
   });
 
+  // Use the actual administrator's Supabase JWT when available. The existing
+  // environment-only Express superadmin may use the configured service role.
+  const configHistoryRpc = async (req: AuthedRequest, res: Response, rpc: string, body: any) => {
+    const token = req.admin?.sbToken || (req.admin?.sub === 'env-superadmin' ? SUPABASE_SERVICE_ROLE_KEY : '');
+    if (!token) { res.status(401).json({ error: 'Admin session expired.' }); return; }
+    const r = await sbFetch(`/rest/v1/rpc/${rpc}`, { method: 'POST', token, apiKey: req.admin?.sbToken ? SUPABASE_ANON_KEY : SUPABASE_SERVICE_ROLE_KEY, body });
+    if (!r.ok) { res.status(r.status || 500).json({ error: r.data?.message || 'Configuration history request failed.' }); return; }
+    res.json(r.data);
+  };
+  app.post('/api/admin/config-history', requireAdmin, (req: AuthedRequest, res) => configHistoryRpc(req,res,'ff_admin_config_history_v1',{}));
+  app.post('/api/admin/config-history/preview', requireAdmin, (req: AuthedRequest, res) => configHistoryRpc(req,res,'ff_admin_config_history_preview_v1',{p_history_id:req.body?.id}));
+  app.post('/api/admin/config-history/restore', requireAdmin, (req: AuthedRequest, res) => configHistoryRpc(req,res,'ff_admin_config_history_restore_v1',{p_history_id:req.body?.id,p_expected_updated_at:req.body?.expectedUpdatedAt}));
+
   app.get('/api/admin/config', requireAdmin, async (req: AuthedRequest, res) => {
     const token = adminTokenFor(req);
     const r = await sbFetch('/rest/v1/app_config?id=eq.global&select=id,config,updated_at', { token });

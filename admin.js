@@ -226,6 +226,15 @@
       const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v1",{method:"POST",body:{p_days:Number(opts.body?.days)===30?30:7}});
       return {ok:true,metrics};
     }
+    if (path === "/api/admin/config-history") {
+      return sbRest("/rest/v1/rpc/ff_admin_config_history_v1", { method: "POST", body: {} });
+    }
+    if (path === "/api/admin/config-history/preview") {
+      return sbRest("/rest/v1/rpc/ff_admin_config_history_preview_v1", { method: "POST", body: { p_history_id: opts.body?.id } });
+    }
+    if (path === "/api/admin/config-history/restore") {
+      return sbRest("/rest/v1/rpc/ff_admin_config_history_restore_v1", { method: "POST", body: { p_history_id: opts.body?.id, p_expected_updated_at: opts.body?.expectedUpdatedAt } });
+    }
     if (path === "/api/admin/analytics") {
       const metrics = await sbRest("/rest/v1/rpc/admin_get_analytics", { method: "POST", body: {} });
       return { ok: true, metrics, hasServiceRole: false };
@@ -511,7 +520,15 @@
     throw new Error("This operation requires the Express backend with SUPABASE_SERVICE_ROLE_KEY.");
   }
 
+  const configHistory = window.createFormulaConfigHistory(apiReq, config => {
+    cachedConfig = mergeConfig(config);
+    renderConfigControls();
+    renderGameStructureAnalysis();
+    setStatus(globalStatus, "Configuration restored & pushed live via Realtime.", false);
+  });
+
   function showLogin(errMsg) {
+    configHistory.reset();
     loginView.hidden = false;
     appView.hidden = true;
     setStatus(loginStatus, errMsg || "", Boolean(errMsg));
@@ -675,6 +692,7 @@
       p.hidden = p.id !== `tab-${target}`;
     });
     if (target==="creator-analytics") loadCreatorAnalytics();
+    if (target==="config-history") configHistory.load();
   }
 
   document.querySelectorAll(".js-admin-tab").forEach((btn) => {
@@ -2545,6 +2563,7 @@
     }
   }
 
+  refreshAllBtn.addEventListener("click", () => {if(!document.getElementById("tab-config-history").hidden)configHistory.load();});
   refreshAllBtn.addEventListener("click", () => {loadAllData(); if(!document.getElementById("tab-creator-analytics").hidden)loadCreatorAnalytics();});
 
   window.FormulaFableAdminHealth?.init({ supabaseUrl: SUPABASE_URL, apiKey: SUPABASE_ANON_KEY });
