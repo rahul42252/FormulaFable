@@ -546,7 +546,7 @@
       <!-- Left: Formula Bar + Spreadsheet Grid -->
       <section class="sheet-panel" aria-label="Spreadsheet Workspace">
         <div class="formula-bar-wrap">
-          <div class="ux-controls ux-tools"><button id="ux-expand" aria-expanded="false">Expand ƒx</button><button id="ux-focus" aria-pressed="false">Focus</button><button id="ux-task">Hide task</button><input id="ux-split" aria-label="Spreadsheet panel width" title="Spreadsheet width" type="range" min="44" max="68" value="60"></div>
+          <div class="ux-controls ux-tools"><span class="challenge-sheet-heading" aria-hidden="true"><span class="challenge-sheet-icon">▦</span> Worksheet</span><button id="ux-expand" aria-expanded="false">Expand ƒx</button><button id="ux-focus" aria-pressed="false">Focus</button><button id="ux-task">Hide task</button><input id="ux-split" aria-label="Spreadsheet panel width" title="Spreadsheet width" type="range" min="44" max="68" value="60"></div>
           <form id="formula-form" class="formula-bar" autocomplete="off">
             <div class="name-box" title="Selected cell" aria-live="polite">
               <span id="active-cell-ref">B6</span>
@@ -556,8 +556,9 @@
               id="formula-input"
               class="formula-input"
               type="text"
-              placeholder="Type a formula starting with = (e.g., =SUM(B2:B5))"
+              placeholder="Type formula (=…)"
               aria-label="Formula bar"
+              aria-describedby="task-description"
               spellcheck="false"
             />
             <button id="submit-btn" class="btn btn--primary" type="submit">
@@ -567,7 +568,7 @@
           <div id="formula-autocomplete" class="formula-autocomplete" role="listbox" hidden></div>
         </div>
 
-        <div id="ux-keys"></div><div id="ux-ref" hidden></div><div id="ux-syntax" hidden></div>
+        <div id="ux-keys" role="group" aria-label="Formula shortcut keys"></div><div id="ux-ref" hidden></div><div id="ux-syntax" hidden></div>
         <div class="grid-wrapper" role="region" aria-label="Spreadsheet Grid A1 to F10">
           <table id="spreadsheet-grid" class="spreadsheet" role="grid">
             <thead>
@@ -689,10 +690,10 @@
             <div id="level-dots" class="level-dots" aria-hidden="true"></div>
           </div>
 
-          <button type="button" hidden id="lesson-watch">▶ Watch tutorial</button>
           <h2 id="task-title" class="task-card__title">Total Store Sales</h2>
 
           <p id="task-description" class="task-card__description"></p>
+          <button type="button" hidden id="lesson-watch">▶ Watch tutorial</button>
 
           <div class="task-meta">
             <div class="task-meta__item">

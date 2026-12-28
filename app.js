@@ -2801,11 +2801,11 @@ function renderInteractiveStage(level) {
 
   if (!level || !level.interaction) {
     clearInteractiveStage();
-    formulaInput.placeholder = "Type an Excel formula like =SUM(B2:B5) and press Enter";
+    formulaInput.placeholder = "Type formula (=…)";
     return;
   }
 
-  formulaInput.placeholder = "Complete the interactive challenge below and click Submit";
+  formulaInput.placeholder = "Use the interactive tools below";
   interactiveStage.innerHTML = "";
   interactiveStage.hidden = false;
 
@@ -14232,20 +14232,61 @@ startWithFacebookInstantFallback();
   const workspace=document.querySelector(".workspace");
   const prompt=document.createElement("div");
   prompt.id="ux-mobile";
-  const heading=document.createElement("strong"),description=document.createElement("span");
-  prompt.append(heading,description);
+  const meta=document.createElement("div"), badge=document.createElement("span"), target=document.createElement("span");
+  meta.className="challenge-mobile-meta";
+  badge.className="challenge-mobile-badge";
+  target.className="challenge-mobile-target";
+  meta.append(badge,target);
+  const heading=document.createElement("strong"),description=document.createElement("span"),taskJump=document.createElement("button");
+  heading.className="challenge-mobile-title";
+  description.className="challenge-mobile-description";
+  taskJump.className="challenge-jump";taskJump.type="button";taskJump.setAttribute("aria-label","Open challenge task tools");
+  prompt.append(meta,heading,description);
+  [meta,heading,description].forEach(el=>el.setAttribute("aria-hidden","true"));
   document.querySelector(".sheet-panel").prepend(prompt);
+  ui("task").after(taskJump);
+  // This mobile brief is a read-only visual mirror of the original task. All actions remain in the original panel.
+  const visualFeedback=document.createElement("div"),visualText=document.createElement("strong"),resultJump=document.createElement("button");
+  visualFeedback.id="challenge-mobile-feedback";visualFeedback.hidden=true;
+  visualText.setAttribute("aria-hidden","true");
+  resultJump.className="challenge-jump";resultJump.type="button";
+  visualFeedback.append(visualText,resultJump);
+  document.querySelector(".formula-bar-wrap").after(visualFeedback);
+  function goToPanel(element) {
+    if (!element) return;
+    element.tabIndex=-1;
+    element.focus({preventScroll:true});
+    element.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  }
+  const liveStandings=document.getElementById("mp-live-bar");
+  function promptPanel(){return !practiceControls.hidden ? practiceControls : liveStandings&&!liveStandings.hidden ? liveStandings : document.querySelector(".task-panel")}
+  taskJump.addEventListener("click",()=>goToPanel(promptPanel()));
+  resultJump.addEventListener("click",()=>goToPanel(feedbackBox));
   function refreshPrompt(){
     heading.textContent=taskTitle.textContent;
     description.textContent=taskDescription.textContent;
+    badge.textContent=taskBadge.textContent;
+    const ref=targetCellRef.textContent.trim();
+    target.textContent=ref==="Interactive" ? "Interactive" : ref&&ref!=="--" ? "Target "+ref : "";
+    target.hidden=!target.textContent;
+    taskJump.textContent=!practiceControls.hidden?"Practice setup ↓":liveStandings&&!liveStandings.hidden?"Standings ↓":"Task help ↓";
+    taskJump.setAttribute("aria-label",taskJump.textContent.replace(" ↓",""));
     references(formulaInput.value);
   }
-  new MutationObserver(refreshPrompt).observe(taskDescription,{childList:true,subtree:true});
+  const promptObserver=new MutationObserver(refreshPrompt);
+  [taskDescription,taskTitle,taskBadge,targetCellRef].forEach(el=>promptObserver.observe(el,{childList:true,subtree:true}));
+  [practiceControls,liveStandings].filter(Boolean).forEach(el=>promptObserver.observe(el,{attributes:true,attributeFilter:["hidden"]}));
+  function refreshVisualFeedback(){
+    if(levelFinished)taskMode(false);
+    const type=["success","error","info"].find(v=>feedbackBox.classList.contains("feedback-box--"+v));
+    visualFeedback.hidden=!type;
+    visualFeedback.dataset.variant=type||"";
+    visualText.textContent=feedbackBox.firstChild?.textContent||"";
+    resultJump.textContent=type==="success"?"View result ↓":"More details ↓";
+  }
   on("solve",()=>taskMode(false));
   on("miss",()=>taskMode(false));
-  new MutationObserver(()=>{
-    if(levelFinished)taskMode(false);
-  }).observe(el("feedback-box"),{childList:true});
+  new MutationObserver(refreshVisualFeedback).observe(feedbackBox,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
   ui("split").oninput=()=>workspace.style.setProperty("--sheet",ui("split").value+"%");
   function focusMode(v){
     gameScreen.classList.toggle("ux-focus",v);

@@ -1,0 +1,285 @@
+/* Spreadsheet challenge: scoped to the workspace and its existing game topbar. */
+#game-screen {
+  --cg-ink: #0d3226;
+  --cg-muted: #486257;
+  --cg-accent: #117d4c;
+  --cg-action: #087447;
+  --cg-highlight: #dff3e7;
+  --cg-bg: #f4f8f5;
+  --cg-panel: #ffffff;
+  --cg-soft: #edf5ef;
+  --cg-grid: #d8e4dc;
+  --cg-outline: #a4bbae;
+  --cg-shadow: 0 12px 32px rgba(13,50,38,.075), 0 1px 2px rgba(13,50,38,.06);
+  --cg-gold: #80520e;
+  --cg-gold-bg: #fff5dd;
+  --cg-gold-border: #e9cb77;
+  --cg-error: #ad2c30;
+  --cg-error-bg: #fff1f0;
+  --cg-error-border: #edc1c1;
+  --cg-blue: #225f93;
+  --cg-blue-bg: #eef6ff;
+  background: radial-gradient(ellipse at 10% 0%,#eaf4ed 0%,transparent 42%),var(--cg-bg);
+  color:var(--cg-ink);
+}
+[data-theme=dark] #game-screen {
+  --cg-ink:#eaf5f3;
+  --cg-muted:#b8cdd0;
+  --cg-accent:#6de3b0;
+  --cg-action:#087447;
+  --cg-highlight:#173e3b;
+  --cg-bg:#0a1421;
+  --cg-panel:#142437;
+  --cg-soft:#1b3043;
+  --cg-grid:#2c4758;
+  --cg-outline:#507785;
+  --cg-shadow:0 16px 36px rgba(0,0,0,.24),0 1px 2px rgba(0,0,0,.3);
+  --cg-gold:#ffda87;
+  --cg-gold-bg:#392f20;
+  --cg-gold-border:#806234;
+  --cg-error:#ffabab;
+  --cg-error-bg:#412633;
+  --cg-error-border:#92525b;
+  --cg-blue:#9bd3ff;
+  --cg-blue-bg:#1e354e;
+  background:radial-gradient(ellipse at 10% 0%,#10332f 0%,transparent 42%),var(--cg-bg);
+}
+#game-screen .topbar {
+  background:var(--cg-panel);color:var(--cg-ink);border-bottom:1px solid var(--cg-grid);
+  box-shadow:0 3px 16px rgba(13,50,38,.035);
+}
+#game-screen .topbar__title {font-size:clamp(.98rem,1.75vw,1.15rem);font-weight:800;letter-spacing:-.045em;}
+#game-screen .topbar__hud > .btn {color:var(--cg-muted);border-radius:11px;min-height:40px;}
+#game-screen .topbar__hud > .btn:hover {background:var(--cg-soft);color:var(--cg-ink);}
+#game-screen .topbar__hud #world-map-btn {color:var(--cg-accent);background:var(--cg-highlight);font-weight:750;}
+#game-screen .game-metrics {border-color:var(--cg-grid);gap:10px;}
+#game-screen .game-metrics .world-select {background:var(--cg-soft);color:var(--cg-ink);border:1px solid var(--cg-outline);border-radius:10px;font-weight:700;}
+#game-screen .game-metrics .hud-level {background:transparent;border:0;}
+#game-screen .hud-level__text {color:var(--cg-ink);font-weight:800;}
+#game-screen .game-metrics .progress-bar {background:var(--cg-grid);border:0;height:8px;}
+#game-screen .progress-bar__fill {background:linear-gradient(90deg,#0a7549,#21b677);}
+#game-screen .game-metrics .hud-score {background:var(--cg-highlight);border:1px solid var(--cg-outline);color:var(--cg-accent);border-radius:9px;}
+#game-screen :is(.hud-score__label,.hud-score__value){color:var(--cg-accent);}
+#game-screen .game-metrics .hud-streak,#game-screen .hud-timer {background:var(--cg-gold-bg);border:1px solid var(--cg-gold-border);color:var(--cg-gold);border-radius:9px;}
+#game-screen :is(.hud-timer__value,.hud-timer__bonus){color:var(--cg-gold);}
+#game-screen .hud-timer__bonus{background:var(--cg-panel);}
+/* Familiar two-pane spreadsheet with upgraded, balanced surfaces. */
+#game-screen .workspace {
+  max-width:1410px;gap:18px;padding:22px clamp(14px,2.25vw,30px) 30px;
+  min-width:0;align-items:start;
+}
+#game-screen .workspace.ux-sheet-only {max-width:1410px;}
+#game-screen .sheet-panel,#game-screen .task-card {
+  min-width:0;border:1px solid var(--cg-grid);border-radius:20px;box-shadow:var(--cg-shadow);background:var(--cg-panel);color:var(--cg-ink);
+}
+#game-screen .sheet-panel {overflow:visible;}
+#game-screen .formula-bar-wrap {background:var(--cg-panel);border-radius:20px 20px 0 0;z-index:4;}
+#game-screen .ux-tools {padding:13px 14px 9px;background:var(--cg-panel);border-radius:20px 20px 0 0;gap:7px;}
+#game-screen .challenge-sheet-heading {display:inline-flex;align-items:center;gap:7px;color:var(--cg-ink);font-size:.96rem;font-weight:800;letter-spacing:-.02em;margin-right:auto;white-space:nowrap;}
+#game-screen .challenge-sheet-icon {display:inline-grid;place-items:center;width:31px;height:31px;border-radius:9px;background:var(--cg-highlight);color:var(--cg-accent);font-size:1.05rem;line-height:1;}
+#game-screen .ux-tools :is(button,select) {background:var(--cg-soft);color:var(--cg-ink);border:1px solid var(--cg-grid);border-radius:9px;padding:7px 10px;font:650 .76rem/1.25 system-ui,sans-serif;min-height:36px;white-space:nowrap;}
+#game-screen .ux-tools button[aria-pressed=true],#game-screen #ux-task[aria-expanded=false] {color:var(--cg-accent);border-color:var(--cg-outline);background:var(--cg-highlight);}
+#game-screen #ux-split {max-width:100px;margin-left:4px;accent-color:var(--cg-accent);}
+#game-screen .formula-bar {
+  display:grid;grid-template-columns:auto 22px minmax(0,1fr) auto;gap:8px;padding:12px 14px;
+  background:var(--cg-soft);border:1px solid var(--cg-grid);border-left:0;border-right:0;
+}
+#game-screen .name-box {min-width:56px;height:46px;flex:none;background:var(--cg-panel);color:var(--cg-accent);border:1px solid var(--cg-outline);border-radius:10px;font-size:.9rem;font-weight:800;}
+#game-screen .fx-badge {width:22px;height:46px;color:var(--cg-accent);font-size:1.15rem;font-style:italic;}
+#game-screen #formula-input {
+  min-width:0;width:100%;height:46px;padding:0 12px;background:var(--cg-panel);color:var(--cg-ink);
+  border:1.5px solid var(--cg-outline);border-radius:10px;font-size:.95rem;font-family:"SF Mono",Menlo,Consolas,monospace;
+  text-overflow:ellipsis;
+}
+#game-screen #formula-input::placeholder{color:var(--cg-muted);opacity:1;}
+#game-screen #formula-input:focus {border-color:var(--cg-accent);outline:2px solid color-mix(in srgb,var(--cg-accent) 30%,transparent);outline-offset:1px;box-shadow:none;}
+#game-screen #formula-input:read-only {background:var(--cg-highlight);color:var(--cg-muted);}
+#game-screen #submit-btn {
+  min-height:46px;min-width:107px;padding:0 15px;background:linear-gradient(170deg,#14864f,#087447);color:#fff;
+  border:1px solid #087447;border-radius:10px;box-shadow:0 3px 0 #075e38,0 5px 12px rgba(8,116,71,.16);font-size:.9rem;font-weight:800;letter-spacing:.01em;
+}
+#game-screen #submit-btn::before {content:"✓";display:inline-block;margin-right:7px;font-size:1.04rem;font-weight:900;}
+#game-screen #submit-btn:disabled {background:var(--cg-soft);color:var(--cg-muted);border-color:var(--cg-grid);box-shadow:none;}
+#game-screen #submit-btn:active:not(:disabled) {transform:translateY(1px);box-shadow:0 1px 0 #075e38;}
+#game-screen #formula-autocomplete {border-color:var(--cg-outline);border-radius:12px;box-shadow:var(--cg-shadow);background:var(--cg-panel);color:var(--cg-ink);z-index:8;}
+#game-screen .formula-ac-item {color:var(--cg-ink);border-color:var(--cg-grid);min-height:44px;}
+#game-screen .formula-ac-item:is(:hover,.formula-ac-item--active) {background:var(--cg-highlight);}
+#game-screen .formula-ac-name{color:var(--cg-accent);}
+#game-screen :is(#ux-ref,#ux-syntax) {margin:0;background:var(--cg-panel);color:var(--cg-muted);font-size:.78rem;}
+/* Grid remains the real game table, with sticky headings and comfortable cell widths. */
+#game-screen .grid-wrapper {
+  min-width:0;max-width:100%;background:var(--cg-panel);overflow:auto;border-radius:0 0 19px 19px;
+  scrollbar-color:var(--cg-outline) var(--cg-soft);scrollbar-width:thin;
+}
+#game-screen .sheet-panel:has(#interactive-stage:not([hidden])) .grid-wrapper{border-radius:0;}
+#game-screen .spreadsheet{min-width:620px;background:var(--cg-panel);}
+#game-screen .spreadsheet :is(th,td) {height:40px;border-color:var(--cg-grid);font-size:.82rem;}
+#game-screen .spreadsheet :is(thead th,tbody th) {background:var(--cg-soft);color:var(--cg-muted);font-weight:750;}
+#game-screen .spreadsheet thead th {position:sticky;top:0;z-index:2;height:36px;}
+#game-screen .spreadsheet tbody th {position:sticky;left:0;z-index:2;}
+#game-screen .spreadsheet thead th.corner-header {position:sticky;top:0;left:0;z-index:3;width:43px;}
+#game-screen .spreadsheet tbody th {width:43px;}
+#game-screen .spreadsheet th.header--active {background:var(--cg-highlight);color:var(--cg-accent);font-weight:850;}
+#game-screen .spreadsheet td.cell {background:var(--cg-panel);color:var(--cg-ink);font-size:.82rem;padding:0 9px;}
+#game-screen .spreadsheet td.cell--seeded {background:color-mix(in srgb,var(--cg-soft) 38%,var(--cg-panel));}
+#game-screen .spreadsheet td.cell--header-row {background:var(--cg-soft);color:var(--cg-ink);font-weight:800;}
+#game-screen .spreadsheet td.cell--target {background:var(--cg-highlight);color:var(--cg-accent);box-shadow:inset 0 0 0 1px var(--cg-accent);}
+#game-screen .spreadsheet td.cell--selected {background:var(--cg-highlight);outline:2px solid var(--cg-accent);outline-offset:-2px;}
+#game-screen .spreadsheet td.cell--selected::after{background:var(--cg-accent);width:7px;height:7px;}
+#game-screen .spreadsheet td.cell--error {color:var(--cg-error);}
+#game-screen .spreadsheet td.cell--cf-green {color:#174a30;}
+#game-screen .spreadsheet td.cell--cf-red {color:#84262b;}
+#game-screen .spreadsheet td.cell--cf-amber {color:#73490a;}
+[data-theme=dark] #game-screen .spreadsheet td.cell--cf-green {background:#165e41!important;color:#e9fff0;}
+[data-theme=dark] #game-screen .spreadsheet td.cell--cf-red {background:#742337!important;color:#fff1f1;}
+[data-theme=dark] #game-screen .spreadsheet td.cell--cf-amber {background:#6f4411!important;color:#fff1ce;}
+/* Task hierarchy, target cell first and rewards distinguished from actions. */
+#game-screen .task-panel {min-width:0;top:14px;}
+#game-screen .task-card {padding:clamp(16px,2vw,25px);border-top:4px solid var(--cg-accent);}
+#game-screen .task-card__meta-row {align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;gap:9px;}
+#game-screen .task-pill {background:var(--cg-highlight);color:var(--cg-accent);border:1px solid var(--cg-grid);border-radius:9px;padding:5px 9px;font-weight:800;font-size:.71rem;letter-spacing:.045em;max-width:100%;overflow-wrap:anywhere;}
+#game-screen .task-pill--bonus {background:var(--cg-gold-bg);color:var(--cg-gold);border-color:var(--cg-gold-border);}
+#game-screen .level-dots {gap:7px;min-height:18px;}
+#game-screen .level-dot {width:12px;height:12px;background:var(--cg-grid);}
+#game-screen .level-dot--done,#game-screen .level-dot--current {background:var(--cg-accent);}
+#game-screen .level-dot--current {box-shadow:0 0 0 3px var(--cg-highlight);}
+#game-screen .task-card__title {font-size:clamp(1.35rem,2.15vw,1.8rem);font-weight:850;line-height:1.14;letter-spacing:-.045em;margin:0 0 9px;overflow-wrap:anywhere;color:var(--cg-ink);}
+#game-screen .task-card__description {font-size:clamp(.92rem,1.35vw,1.02rem);line-height:1.6;color:var(--cg-muted);margin:0 0 16px;overflow-wrap:anywhere;}
+#game-screen #lesson-watch {min-height:42px;padding:8px 13px;background:var(--cg-highlight);border:1px solid var(--cg-outline);color:var(--cg-accent);border-radius:10px;font-size:.8rem;margin:0 0 16px;}
+#game-screen #lesson-watch.suggest {background:var(--cg-action);color:#fff;border-color:var(--cg-action);}
+#game-screen .task-meta {gap:7px;margin-bottom:16px;grid-template-columns:repeat(3,minmax(0,1fr));}
+#game-screen .task-meta--two {grid-template-columns:repeat(2,minmax(0,1fr));}
+#game-screen .task-meta__item {padding:10px 9px;border:1px solid var(--cg-grid);border-radius:11px;background:var(--cg-soft);min-width:0;overflow-wrap:anywhere;}
+#game-screen .task-meta__item:first-child {background:var(--cg-highlight);border:1px solid var(--cg-outline);}
+#game-screen #level-points-box {background:var(--cg-gold-bg);border-color:var(--cg-gold-border);}
+#game-screen .task-meta__label {font-size:.69rem;color:var(--cg-muted);font-weight:750;margin-bottom:5px;}
+#game-screen .task-meta__value {color:var(--cg-ink);font-size:clamp(.78rem,1.15vw,.98rem);font-weight:850;}
+#game-screen #target-cell-ref {color:var(--cg-accent);}
+#game-screen #level-points {color:var(--cg-gold);}
+#game-screen .assist-bar {gap:8px;margin-bottom:15px;grid-template-columns:minmax(0,1fr) minmax(0,auto);}
+#game-screen .assist-bar .btn,#game-screen .task-actions .btn {min-height:44px;border-radius:10px;font-size:.82rem;white-space:normal;text-align:center;padding:9px 12px;line-height:1.25;}
+#game-screen #hint-btn {background:var(--cg-gold-bg);border:1px solid var(--cg-gold-border);color:var(--cg-gold);}
+#game-screen #show-solution-btn {background:var(--cg-panel);border:1px solid var(--cg-grid);color:var(--cg-muted);}
+#game-screen #show-solution-btn:hover {border-color:var(--cg-error-border);color:var(--cg-error);}
+#game-screen .task-actions .btn--primary,#game-screen #generate-practice-btn {background:var(--cg-action);border:1px solid var(--cg-action);color:white;font-weight:800;box-shadow:none;}
+#game-screen :is(.feedback-box,.hint-item,.explanation-box,.mistake-explanation-box,.guest-save-prompt) {border-radius:12px;padding:12px 14px;overflow-wrap:anywhere;line-height:1.5;}
+#game-screen .feedback-box {background:var(--cg-soft);color:var(--cg-muted);border:1px solid var(--cg-grid);font-size:.89rem;font-weight:650;}
+#game-screen .feedback-box--success {background:var(--cg-highlight);color:var(--cg-accent);border-color:var(--cg-outline);}
+#game-screen .feedback-box--error {background:var(--cg-error-bg);color:var(--cg-error);border-color:var(--cg-error-border);}
+#game-screen .feedback-box--info,#game-screen .mistake-explanation-box {background:var(--cg-blue-bg);color:var(--cg-ink);border-color:var(--cg-grid);}
+#game-screen .mistake-explanation-box__heading {color:var(--cg-blue);}
+#game-screen .hint-item {background:var(--cg-gold-bg);color:var(--cg-ink);border-color:var(--cg-gold-border);}
+#game-screen .hint-item__label {color:var(--cg-gold);}
+#game-screen .explanation-box {background:var(--cg-highlight);color:var(--cg-ink);border-color:var(--cg-outline);}
+#game-screen :is(.explanation-box__heading,.explanation-box__text) {color:var(--cg-ink);}
+#game-screen .practice-controls {background:var(--cg-soft);padding:13px;border:1px solid var(--cg-grid);border-radius:12px;margin:0 0 20px;gap:10px;}
+#game-screen .practice-label {color:var(--cg-accent);font-weight:750;}
+#game-screen :is(.practice-input,.practice-select) {background:var(--cg-panel);color:var(--cg-ink);border:1px solid var(--cg-outline);border-radius:9px;min-height:44px;}
+#game-screen .mp-live-bar {background:var(--cg-soft);color:var(--cg-ink);border-color:var(--cg-grid);border-radius:12px;}
+#game-screen :is(.mp-standing-row,.pivot-zone,.pivot-preview,.rule-preview,.choice-card,.pivot-chip) {background:var(--cg-panel);color:var(--cg-ink);border-color:var(--cg-grid);}
+#game-screen .mp-live-round {color:var(--cg-accent);}
+#game-screen .interactive-stage {background:var(--cg-soft);color:var(--cg-ink);border-radius:0 0 19px 19px;border-color:var(--cg-grid);}
+#game-screen .interactive-stage__prompt {color:var(--cg-ink);font-size:1rem;}
+#game-screen :is(.choice-card:hover,.choice-card--selected,.pivot-zone:hover,.pivot-zone--over,.pivot-chip--active) {background:var(--cg-highlight);color:var(--cg-accent);border-color:var(--cg-accent);}
+#game-screen .pivot-chip {min-height:44px;}
+#game-screen .pivot-zone {min-height:92px;}
+#game-screen .pivot-placed {background:var(--cg-highlight);color:var(--cg-accent);min-height:34px;}
+#game-screen .choice-card {border-radius:12px;min-height:56px;}
+#game-screen .choice-card__label {color:var(--cg-ink);}
+#game-screen :is(.choice-card__detail,.pivot-zone__title) {color:var(--cg-muted);}
+#game-screen :is(#ux-mobile,#challenge-mobile-feedback) {display:none;}
+#game-screen .ux-tools .challenge-jump {display:none;}
+#game-screen :is(button,select,input,textarea):focus-visible{outline:2px solid var(--cg-accent);outline-offset:2px;}
+/* On phones, put a concise live task brief before the input, and keep original tools reachable. */
+@media(max-width:999px) {
+  #game-screen .workspace:not(.ux-sheet-only) {grid-template-columns:minmax(0,1fr);}
+  #game-screen .workspace {padding:14px 12px 24px;gap:16px;}
+  #game-screen .task-panel {position:static;}
+  #game-screen .formula-bar-wrap {position:sticky;top:0;z-index:5;box-shadow:0 4px 12px rgba(13,50,38,.06);}
+  #game-screen .workspace:not(.ux-sheet-only) #ux-mobile {display:block;padding:14px 14px 10px;border-radius:19px 19px 0 0;background:var(--cg-highlight);color:var(--cg-ink);border-bottom:1px solid var(--cg-grid);}
+  #game-screen .challenge-mobile-meta{display:flex;align-items:center;gap:5px;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px;}
+  #game-screen .challenge-mobile-badge{font-size:.68rem;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:var(--cg-accent);overflow-wrap:anywhere;min-width:0;}
+  #game-screen .challenge-mobile-target{border:1px solid var(--cg-outline);background:var(--cg-panel);font-size:.72rem;color:var(--cg-accent);font-weight:800;border-radius:7px;padding:3px 7px;white-space:nowrap;}
+  #game-screen #ux-mobile .challenge-mobile-title{display:block;font-size:1.26rem;line-height:1.14;letter-spacing:-.045em;font-weight:850;margin:0 0 6px;color:var(--cg-ink);}
+  #game-screen .challenge-mobile-description{display:block;color:var(--cg-ink);font-size:.88rem;line-height:1.42;overflow-wrap:anywhere;}
+  #game-screen .challenge-jump {min-height:44px;padding:7px 10px;border:1px solid var(--cg-outline);border-radius:9px;color:var(--cg-accent);background:var(--cg-panel);font:750 .78rem/1.25 system-ui,sans-serif;text-align:center;cursor:pointer;}
+  #game-screen .workspace:not(.ux-sheet-only) .ux-tools .challenge-jump {display:inline-flex;align-items:center;justify-content:center;}
+  #game-screen .ux-tools .challenge-jump {background:var(--cg-highlight);color:var(--cg-accent);border-color:var(--cg-outline);}
+  #game-screen .workspace:not(.ux-sheet-only) #challenge-mobile-feedback:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:9px 12px;background:var(--cg-highlight);color:var(--cg-accent);border-bottom:1px solid var(--cg-grid);}
+  #game-screen #challenge-mobile-feedback strong {font-size:.88rem;line-height:1.3;flex:1;min-width:0;overflow-wrap:anywhere;}
+  #game-screen #challenge-mobile-feedback[data-variant=error] {background:var(--cg-error-bg);color:var(--cg-error);}
+  #game-screen #challenge-mobile-feedback[data-variant=info] {background:var(--cg-blue-bg);color:var(--cg-blue);}
+  #game-screen #challenge-mobile-feedback .challenge-jump {flex:none;}
+  #game-screen .ux-tools{padding:9px 10px 7px;border-radius:0;gap:7px;}
+  #game-screen .ux-tools :is(button,select){min-height:44px;font-size:.77rem;}
+  #game-screen .challenge-sheet-heading{font-size:.82rem;}
+  #game-screen .challenge-sheet-icon {width:26px;height:26px;}
+  #game-screen #ux-keys{display:flex;gap:5px;padding:8px 9px;overflow:auto;border-bottom:1px solid var(--cg-grid);background:var(--cg-panel);scrollbar-width:thin;}
+  #game-screen #ux-keys button{flex:1 0 40px;min-width:40px;min-height:44px;padding:8px 6px;border:1px solid var(--cg-grid);background:var(--cg-soft);border-radius:9px;color:var(--cg-ink);font:800 1rem system-ui,sans-serif;}
+  #game-screen .sheet-panel:has(#interactive-stage:not([hidden])) #ux-keys{display:none;}
+  #game-screen .sheet-panel .grid-wrapper {max-height:55dvh;}
+  #game-screen .sheet-panel .spreadsheet{min-width:680px;}
+  #game-screen .sheet-panel .spreadsheet td.cell{height:44px;min-width:100px;}
+  #game-screen .spreadsheet thead th.corner-header,#game-screen .spreadsheet tbody th{width:35px;}
+  #game-screen .spreadsheet :is(th,td){font-size:.8rem;}
+  #game-screen .task-panel:focus,#game-screen #feedback-box:focus,#game-screen #practice-controls:focus,#game-screen #mp-live-bar:focus {outline:2px solid var(--cg-accent);outline-offset:3px;scroll-margin-top:12px;}
+  #game-screen .task-card__title{font-size:1.35rem;}
+  #game-screen .task-card__description{font-size:.94rem;}
+}
+@media(max-width:665px) {
+  #game-screen .topbar {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 12px;align-items:center;}
+  #game-screen .topbar__brand {grid-row:1;grid-column:1/5;min-width:0;}
+  #game-screen .topbar__hud {display:contents;}
+  #game-screen .topbar__hud > .ff-theme {grid-row:1;grid-column:5/-1;width:100%;min-width:0;min-height:44px;margin:0;order:0;font-size:.79rem;}
+  #game-screen .topbar__hud > .btn {grid-row:auto;grid-column:span 1;order:0;min-width:0;width:100%;min-height:44px;height:44px;border:1px solid var(--cg-grid);border-radius:10px;background:var(--cg-soft);color:var(--cg-ink);padding:3px;justify-self:stretch;}
+  #game-screen .topbar__hud #world-map-btn{grid-column:span 2;width:100%;min-width:0;background:var(--cg-highlight);color:var(--cg-accent);font-size:12px;}
+  #game-screen .topbar__hud:has(.admin-nav-btn:not([hidden])) #world-map-btn{grid-column:span 2;font-size:12px;}
+  #game-screen .topbar__hud .admin-nav-btn{font-size:0;}
+  #game-screen .topbar__hud .admin-nav-btn::before{content:"Admin";font-size:10px;}
+  #game-screen .topbar__hud :is(.js-shop-open-btn,.friends-nav-btn,.btn--icon,.notif-nav-btn){font-size:0;gap:0;width:100%;}
+  #game-screen .game-metrics{grid-row:auto;grid-column:1/-1;padding-top:7px;gap:5px;}
+  #game-screen .game-metrics .world-select {font-size:.88rem;height:44px;}
+  #game-screen .game-metrics .hud-level {gap:6px;min-width:100px;}
+  #game-screen .game-metrics .hud-level__text{font-size:.72rem;}
+  #game-screen .game-metrics :is(.hud-score,.hud-streak){font-size:.72rem;padding:4px 7px;min-height:30px;}
+  #game-screen .game-metrics :is(.hud-score__value,.hud-streak__value){font-size:.84rem;}
+  #game-screen .game-metrics .hud-score__label{font-size:.66rem;}
+  #game-screen .game-metrics .hud-timer{padding:4px 7px;min-height:30px;}
+  #game-screen .workspace{padding:10px 10px 24px;gap:12px;}
+  #game-screen .ux-tools{justify-content:space-between;gap:5px;padding:8px 10px;}
+  #game-screen .challenge-sheet-heading{display:none;}
+  #game-screen .ux-tools button{flex:1 1 60px;min-width:0;font-size:.72rem;padding:6px 4px;white-space:normal;}
+  #game-screen .formula-bar{grid-template-columns:44px 21px minmax(0,1fr);gap:7px;padding:9px 10px 11px;}
+  #game-screen .name-box{height:46px;min-width:44px;padding:0 5px;}
+  #game-screen .fx-badge{width:21px;height:46px;}
+  #game-screen #formula-input{font-size:16px;height:46px;padding:0 9px;min-width:0;}
+  #game-screen #submit-btn{grid-column:1/-1;min-height:49px;width:100%;font-size:.95rem;}
+  #game-screen #formula-autocomplete{left:10px;right:10px;max-height:190px;}
+  #game-screen .task-card{padding:16px;border-radius:18px;}
+  #game-screen .task-meta{gap:6px;}
+  #game-screen .task-meta__item{padding:9px 7px;}
+  #game-screen .task-meta__label{font-size:.68rem;}
+  #game-screen .assist-bar{grid-template-columns:1fr;}
+  #game-screen #lesson-watch {min-height:44px;}
+  #game-screen .ux-tools .ff-theme{flex:1 0 100px;min-width:0;}
+}
+@media (max-width:365px) {
+  #game-screen .topbar__hud #world-map-btn::before{display:none;}
+  #game-screen .topbar__hud:has(.admin-nav-btn:not([hidden])) #world-map-btn::before{display:none;}
+  #game-screen .challenge-mobile-badge{font-size:.64rem;}
+  #game-screen #ux-mobile .challenge-mobile-title{font-size:1.18rem;}
+  #game-screen .challenge-mobile-description{font-size:.85rem;}
+  #game-screen .challenge-mobile-target{font-size:.66rem;}
+  #game-screen .task-meta__value{font-size:.8rem;}
+}
+@media (hover:hover) {
+  #game-screen .spreadsheet td.cell:not(.cell--selected):not(.cell--target):not(.cell--cf-green):not(.cell--cf-red):not(.cell--cf-amber):hover{background:var(--cg-soft);}
+  #game-screen #submit-btn:not(:disabled):hover{background:linear-gradient(170deg,#168c55,#086b42);}
+}
+@media (prefers-reduced-motion:reduce) {
+  #game-screen :is(.btn,.level-dot,.formula-input,.progress-bar__fill,.hint-item,.mistake-explanation-box,#ux-filo) {transition:none!important;animation:none!important;}
+}
+@media (forced-colors:active) {
+  #game-screen .spreadsheet td.cell--target,#game-screen .spreadsheet td.cell--selected{outline:2px solid Highlight!important;outline-offset:-2px;}
+  #game-screen #submit-btn{border:2px solid ButtonText;}
+}
