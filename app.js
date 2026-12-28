@@ -14097,11 +14097,50 @@ startWithFacebookInstantFallback();
   const chapters=chapterTitles;
   const jump=ui("jump"), filter=ui("filter");
   WORLDS.forEach(w=>jump.add(new Option(w.worldNumber+" · "+w.title,w.worldNumber)));
+  // Keep each chapter as a single horizontal, independently navigable rail on every screen size.
+  let chapterRailObserver=null;
+  function setupChapterRail(group,title,index){
+    const rail=group.querySelector('.ux-cards'), controls=group.querySelector('.ux-rail-controls');
+    const prev=controls.querySelector('.ux-rail-prev'),next=controls.querySelector('.ux-rail-next'),range=controls.querySelector('.ux-rail-range');
+    rail.id='ux-chapter-track-'+index;
+    rail.setAttribute('aria-label',title+' worlds');
+    rail.tabIndex=0;
+    [prev,next].forEach(button=>button.setAttribute('aria-controls',rail.id));
+    prev.setAttribute('aria-label','Previous worlds in '+title);next.setAttribute('aria-label','Next worlds in '+title);
+    function update(){
+      if(!group.open || !rail.clientWidth)return;
+      const max=Math.max(0,rail.scrollWidth-rail.clientWidth),position=Math.max(0,rail.scrollLeft);
+      prev.disabled=position<=2;next.disabled=max-position<=2;
+      const bounds=rail.getBoundingClientRect(),cards=[...rail.children];
+      const visible=cards.map((card,i)=>{const r=card.getBoundingClientRect();const overlap=Math.min(r.right,bounds.right)-Math.max(r.left,bounds.left);return overlap>=Math.min(r.width*.5,bounds.width*.5)?i+1:0}).filter(Boolean);
+      range.textContent=visible.length?`${visible[0]}–${visible.at(-1)} of ${cards.length} worlds`:`${cards.length} worlds`;
+    }
+    function move(direction){
+      const first=rail.firstElementChild;if(!first)return;
+      const gap=parseFloat(getComputedStyle(rail).columnGap)||0;
+      const distance=first.getBoundingClientRect().width+gap;
+      rail.scrollBy({left:direction*distance,behavior:motionAllowed()?'smooth':'instant'});
+    }
+    prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+    rail.addEventListener('scroll',update,{passive:true});
+    rail.addEventListener('keydown',event=>{
+      if(event.target!==rail)return;
+      if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1)}
+      else if(event.key==='Home'||event.key==='End'){event.preventDefault();rail.scrollTo({left:event.key==='Home'?0:rail.scrollWidth,behavior:motionAllowed()?'smooth':'instant'})}
+    });
+    group.addEventListener('toggle',()=>requestAnimationFrame(update));
+    rail._ffUpdateRail=update;
+    chapterRailObserver?.observe(rail);
+    requestAnimationFrame(update);
+  }
+  window.addEventListener('resize',()=>ui('chapters').querySelectorAll('.ux-cards').forEach(rail=>rail._ffUpdateRail?.()),{passive:true});
   function chapterMap(target){
     const cards=[...worldMapGrid.children];
     if(!cards.length)return;
     const selected=target||cards.findIndex(c=>c.classList.contains("world-card--focus"))+1||1;
     const groups=ui("chapters");
+    chapterRailObserver?.disconnect();
+    chapterRailObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(({target})=>target._ffUpdateRail?.())):null;
     groups.replaceChildren();
     let opened=false;
     chapters.forEach((title,i)=>{
@@ -14111,14 +14150,15 @@ startWithFacebookInstantFallback();
       const group=document.createElement("details");
       group.style.setProperty("--accent",chapterColors[i]);
       const done=all.filter(c=>c.classList.contains("world-card--completed")).length;
-      group.innerHTML='<summary><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><small>'+done+'/10</small></summary><div class="ux-cards" role="list"></div>';
+      group.innerHTML='<summary><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><small>'+done+'/10</small></summary><div class="ux-rail-controls"><span class="ux-rail-range" role="status"></span><div class="ux-rail-arrows"><button class="ux-rail-prev btn btn--ghost" type="button">‹</button><button class="ux-rail-next btn btn--ghost" type="button">›</button></div></div><div class="ux-cards" role="list"></div>';
       visible.forEach(c=>group.lastChild.append(c));
       if(visible.includes(cards[selected-1])){group.open=true;opened=true}
       groups.append(group);
+      setupChapterRail(group,title,i+1);
     });
     if(!groups.children.length)groups.textContent="No matching worlds yet. Try All worlds.";
     else if(!opened)groups.firstChild.open=true;
-    if(target)cards[target-1].scrollIntoView({block:"center",behavior:motionAllowed()?"smooth":"instant"});
+    if(target)cards[target-1].scrollIntoView({block:"center",inline:"center",behavior:motionAllowed()?"smooth":"instant"});
     else if(selected>1)requestAnimationFrame(()=>{
       if(!worldMapScreen.hidden && cards[selected-1]?.closest("details[open]")){
         cards[selected-1].scrollIntoView({block:"nearest",inline:"center"});

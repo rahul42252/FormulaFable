@@ -5625,8 +5625,13 @@ dialog::backdrop {background:#031b2188;backdrop-filter:blur(5px)}
 #ux-chapters summary small {margin-left:auto;white-space:nowrap}
 #ux-chapters summary::after {content:"＋"}
 #ux-chapters details[open] summary::after {content:"−"}
-.ux-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;padding:0 14px 16px}
-.ux-cards .world-card {padding:14px;min-width:0}
+.ux-rail-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px 6px;color:var(--text-muted);font-size:.78rem}
+.ux-rail-arrows{display:flex;gap:6px;flex-shrink:0}
+.ux-rail-arrows button{min-width:44px;min-height:44px;padding:0;line-height:1;font-size:1.5rem;border-radius:10px;font-weight:750}
+.ux-rail-arrows button:disabled{opacity:.4;cursor:default;pointer-events:none}
+.ux-cards{display:flex;flex-wrap:nowrap;align-items:stretch;gap:12px;padding:5px 14px 14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:14px;scrollbar-width:thin;min-width:0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.ux-cards:focus-visible{outline:2px solid var(--excel-green);outline-offset:-3px}
+.ux-cards .world-card{flex:0 0 max(245px,calc((100% - 36px)/4));padding:14px;min-width:0;scroll-snap-align:start}
 .ux-tools {padding:7px 10px;background:var(--bg-surface);justify-content:flex-start}
 #ux-split {accent-color:var(--excel-green);margin-left:auto;max-width:25%}
 #ux-keys {display:none}
@@ -5644,8 +5649,7 @@ dialog::backdrop {background:#031b2188;backdrop-filter:blur(5px)}
   #ux-keys button{flex:1;padding:9px 4px;min-width:29px;font-size:16px}
   #formula-input{font-size:16px;min-width:0}
   .spreadsheet td.cell{height:44px;min-width:76px}
-  .ux-cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:14px}
-  .ux-cards .world-card{flex:0 0 min(88%,300px);scroll-snap-align:start}
+  .ux-cards .world-card{flex:0 0 min(88%,300px)}
 }
 @media(max-width:600px){
   #start-screen{padding:12px}
