@@ -16,6 +16,18 @@
   let heartbeatTimer = null;
   let reconnectTimer = null;
   let reconnectAttempts = 0;
+  // Supabase Realtime allows 5 presence calls per client per 30 seconds.
+  // Reserve one call for unexpected rejoin and stay conservatively below
+  // that rolling window across both room and lobby topics.
+  const PRESENCE_WINDOW_MS = 31000;
+  const PRESENCE_BUDGET = 4;
+  let presenceTimes = [];
+  const pendingPresence = new Map();
+  const sentPresenceSignatures = new Map();
+  let presenceFlushTimer = null;
+  const topicRejoinTimers = new Map();
+  let lobbyJoinRef = null;
+  let roomJoinRef = null;
 
   let lobbyJoined = false;
   let lobbyPresenceState = {};
@@ -154,7 +166,11 @@
   }
 
   function joinChannel(topic, presenceKey) {
-    sendPacket({
+    const ref = nextRef();
+    if (topic === LOBBY_TOPIC) lobbyJoinRef = ref;
+    if (topic === currentRoomTopic) roomJoinRef = ref;
+    sentPresenceSignatures.delete(topic);
+    return sendPacket({
       topic,
       event: "phx_join",
       payload: {
@@ -163,21 +179,107 @@
           presence: { key: presenceKey || tabId },
         },
       },
-      ref: nextRef(),
+      ref,
     });
   }
 
+  function prunePresenceBudget() {
+    presenceTimes = presenceTimes.filter(t => Date.now() - t < PRESENCE_WINDOW_MS);
+  }
+
+  function joinedPresenceTopic(topic) {
+    return topic === LOBBY_TOPIC ? lobbyJoined : topic === currentRoomTopic && roomJoined;
+  }
+
+  function flushPresence() {
+    if (presenceFlushTimer) global.clearTimeout(presenceFlushTimer);
+    presenceFlushTimer = null;
+    if (!ws || ws.readyState !== 1) return;
+    prunePresenceBudget();
+
+    // Register new channels first, with room registration ahead of status
+    // refreshes. Only the latest unsent snapshot for each topic is retained.
+    const ready = [...pendingPresence.entries()].filter(([topic]) => joinedPresenceTopic(topic))
+      .sort(([a], [b]) =>
+        Number(sentPresenceSignatures.has(a)) - Number(sentPresenceSignatures.has(b)) ||
+        Number(b === currentRoomTopic) - Number(a === currentRoomTopic));
+    for (const [topic, entry] of ready) {
+      if (presenceTimes.length >= PRESENCE_BUDGET) break;
+      pendingPresence.delete(topic);
+      if (sentPresenceSignatures.get(topic) === entry.signature) continue;
+      const sent = sendPacket({
+        topic,
+        event: "presence",
+        payload: {
+          type: "presence",
+          event: "track",
+          payload: { ...entry.meta, tabId, updatedAt: Date.now() },
+        },
+        ref: nextRef(),
+      });
+      if (sent) {
+        presenceTimes.push(Date.now());
+        sentPresenceSignatures.set(topic, entry.signature);
+      } else {
+        pendingPresence.set(topic, entry);
+      }
+    }
+    if ([...pendingPresence.keys()].some(joinedPresenceTopic)) {
+      const delay = presenceTimes.length >= PRESENCE_BUDGET
+        ? Math.max(100, PRESENCE_WINDOW_MS - (Date.now() - presenceTimes[0]) + 100)
+        : 1000;
+      presenceFlushTimer = global.setTimeout(flushPresence, delay);
+    }
+  }
+
   function trackPresence(topic, meta) {
-    return sendPacket({
-      topic,
-      event: "presence",
-      payload: {
-        type: "presence",
-        event: "track",
-        payload: { ...meta, tabId, updatedAt: Date.now() },
-      },
-      ref: nextRef(),
-    });
+    const signature = JSON.stringify(meta);
+    if (sentPresenceSignatures.get(topic) === signature) {
+      pendingPresence.delete(topic);
+      return true;
+    }
+    pendingPresence.set(topic, { meta: { ...meta }, signature });
+    flushPresence();
+    return true;
+  }
+
+  function cancelTopicRejoin(topic) {
+    const timer = topicRejoinTimers.get(topic);
+    if (timer) global.clearTimeout(timer);
+    topicRejoinTimers.delete(topic);
+  }
+
+  function scheduleTopicRejoin(topic) {
+    if (topicRejoinTimers.has(topic)) return;
+    prunePresenceBudget();
+    const delay = presenceTimes.length >= PRESENCE_BUDGET
+      ? Math.max(2000, PRESENCE_WINDOW_MS - (Date.now() - presenceTimes[0]) + 250)
+      : 2000;
+    topicRejoinTimers.set(topic, global.setTimeout(() => {
+      topicRejoinTimers.delete(topic);
+      if (!ws || ws.readyState !== 1) return;
+      if (topic === LOBBY_TOPIC && !lobbyJoined) {
+        joinChannel(topic, lobbyUserMeta.userId || tabId);
+      } else if (topic === currentRoomTopic && !roomJoined) {
+        joinChannel(topic, tabId);
+      }
+    }, delay));
+  }
+
+  function handlePresenceChannelClose(topic) {
+    if (topic === LOBBY_TOPIC) {
+      lobbyJoined = false;
+      lobbyJoinRef = null;
+      lobbyPresenceState = {};
+      notifyLobby();
+    } else if (topic === currentRoomTopic) {
+      roomJoined = false;
+      roomJoinRef = null;
+      roomPresenceState = {};
+      notifyRoomPresence();
+    }
+    sentPresenceSignatures.delete(topic);
+    scheduleTopicRejoin(topic);
   }
 
   function startHeartbeat() {
@@ -214,8 +316,18 @@
     if (!msg || !msg.topic) return;
 
     if (msg.topic === LOBBY_TOPIC) {
-      if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !lobbyJoined) {
+      if (msg.event === "phx_close" || msg.event === "phx_error" ||
+          (msg.event === "system" && msg.payload?.status === "error")) {
+        handlePresenceChannelClose(LOBBY_TOPIC);
+        return;
+      }
+      if (msg.event === "phx_reply" && msg.ref === lobbyJoinRef && msg.payload?.status === "error") {
+        handlePresenceChannelClose(LOBBY_TOPIC);
+        return;
+      }
+      if (msg.event === "phx_reply" && msg.ref === lobbyJoinRef && msg.payload?.status === "ok" && !lobbyJoined) {
         lobbyJoined = true;
+        cancelTopicRejoin(LOBBY_TOPIC);
         trackPresence(LOBBY_TOPIC, lobbyUserMeta);
         notifyLobby();
       } else if (msg.event === "presence_state") {
@@ -257,8 +369,18 @@
     }
 
     if (currentRoomTopic && msg.topic === currentRoomTopic) {
-      if (msg.event === "phx_reply" && msg.payload && msg.payload.status === "ok" && !roomJoined) {
+      if (msg.event === "phx_close" || msg.event === "phx_error" ||
+          (msg.event === "system" && msg.payload?.status === "error")) {
+        handlePresenceChannelClose(currentRoomTopic);
+        return;
+      }
+      if (msg.event === "phx_reply" && msg.ref === roomJoinRef && msg.payload?.status === "error") {
+        handlePresenceChannelClose(currentRoomTopic);
+        return;
+      }
+      if (msg.event === "phx_reply" && msg.ref === roomJoinRef && msg.payload?.status === "ok" && !roomJoined) {
         roomJoined = true;
+        cancelTopicRejoin(currentRoomTopic);
         if (roomUserMeta) {
           trackPresence(currentRoomTopic, roomUserMeta);
         }
@@ -415,9 +537,18 @@
 
     ws.onclose = () => {
       stopHeartbeat();
+      if (presenceFlushTimer) global.clearTimeout(presenceFlushTimer);
+      presenceFlushTimer = null;
+      pendingPresence.clear();
+      sentPresenceSignatures.clear();
+      for (const topic of [...topicRejoinTimers.keys()]) cancelTopicRejoin(topic);
       lobbyJoined = false;
       roomJoined = false;
       dbJoined = false;
+      lobbyJoinRef = null;
+      roomJoinRef = null;
+      lobbyPresenceState = {};
+      roomPresenceState = {};
       notifyLobby();
       notifyRoomPresence();
       scheduleReconnect();
@@ -517,6 +648,11 @@
   }
 
   function leaveRoom() {
+    if (currentRoomTopic) {
+      cancelTopicRejoin(currentRoomTopic);
+      pendingPresence.delete(currentRoomTopic);
+      sentPresenceSignatures.delete(currentRoomTopic);
+    }
     if (currentRoomTopic && ws && ws.readyState === 1) {
       sendPacket({
         topic: currentRoomTopic,
@@ -528,13 +664,14 @@
     currentRoomTopic = null;
     currentRoomCode = null;
     roomJoined = false;
+    roomJoinRef = null;
     roomPresenceState = {};
     roomUserMeta = null;
     notifyRoomPresence();
   }
 
   function sendRoomBroadcast(eventName, payload) {
-    if (!currentRoomTopic) return false;
+    if (!currentRoomTopic || !roomJoined) return false;
     return sendPacket({
       topic: currentRoomTopic,
       event: "broadcast",

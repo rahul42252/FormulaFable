@@ -879,9 +879,9 @@ function requiresWorldLogin(worldIndex) {
 function isWorldUnlocked(worldIndex) {
   const worldNum = worldIndex + 1;
   if ((remoteConfig.disabledWorlds || []).includes(worldNum)) return false;
+  if (requiresWorldLogin(worldIndex)) return false;
   if (remoteConfig.rules && remoteConfig.rules.unlockAllWorlds) return true;
   if (worldIndex <= 0) return true;
-  if (requiresWorldLogin(worldIndex)) return false;
   if (worldIndex <= gameState.highestUnlockedWorldIndex) return true;
   const prevWorld = WORLDS[worldIndex - 1];
   return Boolean(
@@ -1524,10 +1524,9 @@ function renderWorldMap() {
       const lockNote = document.createElement("p");
       lockNote.className = "world-lock-note";
       const isAdminClosed = (remoteConfig.disabledWorlds || []).includes(world.worldNumber);
-      const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
       lockNote.textContent = isAdminClosed
         ? "Temporarily closed by Admin"
-        : reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()
+        : requiresWorldLogin(worldIndex)
           ? `Log in or register to unlock World ${world.worldNumber}`
           : `Complete World ${world.worldNumber - 1} to unlock`;
       card.appendChild(lockNote);
@@ -1538,8 +1537,7 @@ function renderWorldMap() {
     actionBtn.className = unlocked ? "btn btn--primary btn--full" : "btn btn--ghost btn--full";
     if (!unlocked) {
       const isAdminClosed = (remoteConfig.disabledWorlds || []).includes(world.worldNumber);
-      const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
-      if (!isAdminClosed && reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn()) {
+      if (!isAdminClosed && requiresWorldLogin(worldIndex)) {
         actionBtn.textContent = "Login / Register to Unlock";
         actionBtn.addEventListener("click", () => {
           playSound("playClick");
@@ -2380,7 +2378,8 @@ function showAdvanceButtons() {
       nextMpBtn.textContent = moreLeft
         ? `Next Duel Round (${mpRun.round + 2}/${mpRun.totalRounds})`
         : "🏆 View Final Match Standings";
-      nextMpBtn.hidden = false;
+      // Round changes are synchronized automatically by the duel protocol.
+      nextMpBtn.hidden = true;
     }
     backToMapBtn.hidden = false;
     if (dailyHomeBtn) dailyHomeBtn.hidden = false;
@@ -3301,7 +3300,7 @@ function applyInteractiveSolution(level) {
 }
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
-  if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+  if (requiresWorldLogin(worldIndex)) {
     openAuthPromptModal(
       "register",
       `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
@@ -4275,7 +4274,7 @@ function openWorldMap() {
 }
 
 function openWorldLevel(worldIndex, levelIndex) {
-  if (worldIndex >= 2 && !isPlayerLoggedIn()) {
+  if (requiresWorldLogin(worldIndex)) {
     openAuthPromptModal(
       "register",
       `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
@@ -6656,6 +6655,36 @@ function initSocialAndMultiplayerUI() {
   let lastChatSendAtMs = 0;
   let globalChatLoadedForUserId = null;
   let latestRoomPlayers = [];
+  const duelStateSnapshots = new Map();
+  let roomSocketJoined = false;
+
+  // Keep the fast broadcast snapshot of each player's current match state.
+  // Actual presence still determines which players are in the room; a delayed
+  // presence refresh must never roll back a newer score or round.
+  function mergeDuelSnapshots(players) {
+    if (!mpRun) return players;
+    return players.map(player => {
+      const state = duelStateSnapshots.get(player.tabId);
+      if (!state || state.duelMatchId !== mpRun.matchId) return player;
+      if (player.duelMatchId === mpRun.matchId && Number(player.duelSeq) > state.duelSeq) return player;
+      return { ...player, ...state };
+    });
+  }
+
+  function receiveDuelState(state) {
+    if (!mpRun || !state || state.duelMatchId !== mpRun.matchId || !state.tabId ||
+        !Number.isInteger(state.duelSeq) || !Number.isInteger(state.duelRound) ||
+        state.duelRound < 0 || state.duelRound >= mpRun.totalRounds) return;
+    const old = duelStateSnapshots.get(state.tabId);
+    if (old && old.duelSeq >= state.duelSeq) return;
+    duelStateSnapshots.set(state.tabId, state);
+    // Receipt of a match-scoped room broadcast is evidence that the peer is
+    // still connected, even before their throttled presence track catches up.
+    if (!latestRoomPlayers.some(player => player.tabId === state.tabId)) {
+      latestRoomPlayers.push(state);
+    }
+    latestRoomPlayers = mergeDuelSnapshots(latestRoomPlayers);
+  }
   let latestLobbyPlayers = [];
   let latestLobbySnapshot = null;
 
@@ -7677,6 +7706,11 @@ function initSocialAndMultiplayerUI() {
     if (timedBonusPreviewEl) {
       timedBonusPreviewEl.textContent = `+${computeTimedSpeedBonus(elapsedSec)}`;
     }
+    if (Realtime && Date.now() - mpRun.lastStatePublishMs >= 4000 &&
+        (latestRoomPlayers.length < 2 || latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId() &&
+          (p.duelMatchId !== mpRun.matchId || p.duelRound < mpRun.round)))) {
+      publishDuelState();
+    }
   }
 
   function startMpQuestionClock() {
@@ -7697,6 +7731,77 @@ function initSocialAndMultiplayerUI() {
     if (mpRun.countdownIntervalId) {
       window.clearInterval(mpRun.countdownIntervalId);
       mpRun.countdownIntervalId = null;
+    }
+  }
+
+  // Keep the fast duel transport separate from rate-limited presence.
+  // Each snapshot has a match ID and increasing sequence number, so lost
+  // one-off events recover and stale deliveries cannot regress a round.
+  function publishDuelState(extra = {}) {
+    if (!mpRun || !Realtime || !Realtime.getRoomCode()) return;
+    mpRun.lastStatePublishMs = Date.now();
+    const state = {
+      tabId: Realtime.getTabId(),
+      name: getSocialPlayerName(),
+      isLoggedIn: isPlayerLoggedIn(),
+      userId: getSocialUserId(),
+      score: mpRun.totalScore,
+      roundWins: mpRun.roundWins,
+      roundIndex: mpRun.completedRounds,
+      duelMode: mpRun.duelMode,
+      duelMatchId: mpRun.matchId,
+      duelSeq: ++mpRun.duelSeq,
+      duelRound: mpRun.round,
+      duelClaim: mpRun.roundWinner || mpRun.lastRoundClaim || null,
+      duelRoundDone: mpRun.mySolvedRound || mpRun.iSkippedRound ||
+        (mpRun.duelMode === "first_wins" && mpRun.roundClaimed),
+      duelFinished: Boolean(mpRun.matchFinished),
+      finished: Boolean(mpRun.matchFinished),
+      lastSolveText: mpRun.lastPublishedState?.lastSolveText || "Playing",
+      ...extra,
+    };
+    mpRun.lastPublishedState = state;
+    receiveDuelState(state);
+    Realtime.sendRoomBroadcast("duel_state", state);
+    Realtime.updateRoomPresence(state);
+    renderMultiplayerLiveStandings();
+  }
+
+  function reconcileDuelPresence() {
+    if (!mpRun || mpRun.matchFinished || !Realtime) return;
+    const mine = Realtime.getTabId();
+    const peers = latestRoomPlayers.filter(p =>
+      p && p.tabId !== mine && p.duelMatchId === mpRun.matchId &&
+      Number.isInteger(p.duelRound) && p.duelRound >= 0 && p.duelRound < mpRun.totalRounds
+    );
+    // Prefer the earliest claim for this round, including the claim retained
+    // by a peer who already entered the following round.
+    const claims = peers.map(p => p.duelClaim).filter(c =>
+      c && c.matchId === mpRun.matchId && c.roundIndex === mpRun.round && c.winnerTabId
+    );
+    const best = claims.reduce(pickEarlierClaim, null);
+    if (best) applyRoundWinnerClaim(best);
+
+    // Recover the completion of a catch-up or skipped round if a broadcast
+    // was missed, without letting a stale presence snapshot finish a new round.
+    peers.forEach(p => {
+      if (p.duelRound === mpRun.round && p.duelRoundDone) {
+        mpRun.finishedTabs.add(p.tabId);
+      }
+    });
+    if ((mpRun.roundClaimed || mpRun.iSkippedRound) &&
+        everyoneFinishedOrSkippedCurrentRound() &&
+        !mpRun.advanceTimerId) {
+      scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1());
+    }
+
+    const advanced = peers.filter(p => p.duelRound > mpRun.round || p.duelFinished)
+      .sort((a, b) => Number(b.duelFinished) - Number(a.duelFinished) || b.duelRound - a.duelRound)[0];
+    if (advanced) {
+      completeOrAdvanceMultiplayerRound(
+        advanced.duelFinished ? Math.max(mpRun.round + 1, advanced.duelRound + 1) : advanced.duelRound,
+        Boolean(advanced.duelFinished)
+      );
     }
   }
 
@@ -7723,10 +7828,13 @@ function initSocialAndMultiplayerUI() {
     loadChallengeIntoWorkspace("multiplayer", sc, badge, promptNote);
     renderMultiplayerLiveStandings();
     startMpQuestionClock();
+    publishDuelState({ lastSolveText: "Playing" });
   }
 
   function beginMultiplayerMatch(payload) {
-    if (!payload || !payload.seed) return;
+    if (!payload || !Number.isFinite(payload.seed)) return;
+    const matchId = payload.matchId || String(payload.seed);
+    if (mpRun && mpRun.matchId === matchId) return;
     const totalRounds = Number(payload.totalRounds) || 5;
     const functionKey = payload.functionKey || "__RANDOM__";
     const duelMode = payload.duelMode === "bonus_race" ? "bonus_race" : "first_wins";
@@ -7734,9 +7842,10 @@ function initSocialAndMultiplayerUI() {
     if (!items.length) return;
 
     if (mpRun) clearMpRoundTimers();
+    duelStateSnapshots.clear();
     mpRun = {
       roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
-      matchId: payload.matchId || String(payload.seed),
+      matchId,
       functionKey,
       duelMode,
       isQuickMatch: Boolean(payload.isQuickMatch),
@@ -7758,51 +7867,60 @@ function initSocialAndMultiplayerUI() {
       finishedTabs: new Set(),
       pendingRoundEarned: 0,
       resultsCelebrated: false,
+      matchFinished: false,
+      roundWinners: new Map(),
+      lastDuelRecordSignature: null,
+      lastRoundClaim: null,
+      lastStatePublishMs: 0,
+      duelSeq: 0,
+      lastPublishedState: null,
       advanceTimerId: null,
       countdownIntervalId: null,
     };
 
     if (mpOverlay) mpOverlay.hidden = true;
-    if (Realtime) {
-      Realtime.updateRoomPresence({
-        name: getSocialPlayerName(),
-        isLoggedIn: isPlayerLoggedIn(),
-        userId: getSocialUserId(),
-        score: 0,
-        roundWins: 0,
-        duelMode,
-        roundIndex: 0,
-        lastSolveText: "Playing",
-        finished: false,
-      });
-    }
-    syncRealtimeUser();
     loadCurrentMultiplayerRound();
+    syncRealtimeUser();
   }
 
   function maybeRecordCompletedDuelResult() {
     const myUserId = getSocialUserId();
-    if (!mpRun || !myUserId || !CloudLB || !CloudLB.recordDuelMatch) return;
+    if (!mpRun || !mpRun.matchFinished || !myUserId || !CloudLB || !CloudLB.recordDuelMatch) return;
     if (latestRoomPlayers.length > 2) return;
     const otherSignedIn = [];
     const seenIds = new Set();
     latestRoomPlayers.forEach((p) => {
-      if (p && p.userId && p.userId !== myUserId && !seenIds.has(p.userId)) {
+      if (p && p.userId && p.userId !== myUserId && !seenIds.has(p.userId) &&
+          (!p.duelMatchId || p.duelMatchId === mpRun.matchId)) {
         seenIds.add(p.userId);
         otherSignedIn.push(p);
       }
     });
     if (otherSignedIn.length !== 1) return;
     const opp = otherSignedIn[0];
-    CloudLB.recordDuelMatch({
+    const run = mpRun;
+    const oppFinished = Boolean(opp.duelMatchId ? opp.duelFinished : opp.finished);
+    const oppScore = Number(opp.score) || 0;
+    const signature = JSON.stringify([opp.userId, run.totalScore, oppScore, oppFinished]);
+    if (run.lastDuelRecordSignature === signature) return;
+    run.lastDuelRecordSignature = signature;
+    // The database upserts by participant pair, room and match ID. A new
+    // final peer snapshot can update the same row, not count another duel.
+    Promise.resolve(CloudLB.recordDuelMatch({
       opponentId: opp.userId,
-      roomCode: mpRun.roomCode,
-      matchId: mpRun.matchId,
-      myScore: mpRun.totalScore,
-      oppScore: Number(opp.score) || 0,
-      oppFinished: Boolean(opp.finished),
-      roundsCount: mpRun.totalRounds,
-      functionKey: mpRun.functionKey,
+      roomCode: run.roomCode,
+      matchId: run.matchId,
+      myScore: run.totalScore,
+      oppScore,
+      oppFinished,
+      roundsCount: run.totalRounds,
+      functionKey: run.functionKey,
+    })).then(result => {
+      if ((!result || !result.ok) && run.lastDuelRecordSignature === signature) {
+        run.lastDuelRecordSignature = null;
+      }
+    }).catch(() => {
+      if (run.lastDuelRecordSignature === signature) run.lastDuelRecordSignature = null;
     });
   }
 
@@ -7949,34 +8067,54 @@ function initSocialAndMultiplayerUI() {
     if (!mpRun || mpRun.duelMode !== "first_wins") return false;
     if (latestRoomPlayers.length !== 2) return false;
     const neededWins = Math.floor(mpRun.totalRounds / 2) + 1;
-    if (mpRun.roundWins >= neededWins) return true;
-    return latestRoomPlayers.some((p) => (Number(p && p.roundWins) || 0) >= neededWins);
+    // Count accepted winners for this match, never stale roster totals.
+    const wins = new Map();
+    for (const tabId of mpRun.roundWinners.values()) {
+      wins.set(tabId, (wins.get(tabId) || 0) + 1);
+    }
+    return [...wins.values()].some(count => count >= neededWins);
   }
 
   function completeOrAdvanceMultiplayerRound(nextRound, endMatch = false) {
-    if (!mpRun) return;
-    if (!endMatch && mpRun.round >= nextRound) return;
+    if (!mpRun || mpRun.matchFinished || !Number.isInteger(nextRound) ||
+        nextRound <= mpRun.round || nextRound > mpRun.totalRounds) return;
     clearMpRoundTimers();
+    if (mpRun.roundWinner) mpRun.lastRoundClaim = mpRun.roundWinner;
+    mpRun.completedRounds = Math.max(mpRun.completedRounds, nextRound);
     if (endMatch || nextRound >= mpRun.totalRounds) {
-      if (Realtime) {
-        Realtime.updateRoomPresence({
-          name: getSocialPlayerName(),
-          isLoggedIn: isPlayerLoggedIn(),
-          userId: getSocialUserId(),
-          score: mpRun.totalScore,
-          roundWins: mpRun.roundWins,
-          duelMode: mpRun.duelMode,
-          roundIndex: mpRun.totalRounds,
-          lastSolveText: "Done",
-          finished: true,
-          totalTimeSec: mpRun.totalTimeSec,
-        });
-      }
+      mpRun.matchFinished = true;
+      stopTimedQuestionClock();
+      const run = mpRun;
+      const finalState = { roundIndex: run.totalRounds, lastSolveText: "Done", totalTimeSec: run.totalTimeSec };
+      publishDuelState(finalState);
+      // Final results stop the round clock, so allow a few bounded retries
+      // if an opponent has not received the terminal snapshot yet.
+      [2000, 5000, 10000].forEach(delay => window.setTimeout(() => {
+        if (mpRun === run && run.matchFinished &&
+            (!latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId()) ||
+             latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId() &&
+               (p.duelMatchId !== run.matchId || !p.duelFinished)))) {
+          publishDuelState(finalState);
+        }
+      }, delay));
       showMultiplayerResults();
       return;
     }
     mpRun.round = nextRound;
     loadCurrentMultiplayerRound();
+  }
+
+  function broadcastRoundAdvance(nextRound, endMatch) {
+    if (!mpRun || mpRun.matchFinished || nextRound !== mpRun.round + 1) return;
+    if (Realtime && Realtime.getRoomCode()) {
+      Realtime.sendRoomBroadcast("duel_advance_round", {
+        matchId: mpRun.matchId,
+        nextRound,
+        endMatch: Boolean(endMatch),
+        claim: mpRun.roundWinner || null,
+      });
+    }
+    completeOrAdvanceMultiplayerRound(nextRound, Boolean(endMatch));
   }
 
   function scheduleRoundTransition(delayMs, endMatch = false, countdownBannerPrefix = "") {
@@ -8000,15 +8138,8 @@ function initSocialAndMultiplayerUI() {
     }
 
     mpRun.advanceTimerId = window.setTimeout(() => {
-      if (!mpRun || mpRun.matchId !== currentMatchId) return;
-      if (Realtime && Realtime.getRoomCode()) {
-        Realtime.sendRoomBroadcast("duel_advance_round", {
-          matchId: currentMatchId,
-          nextRound: targetNextRound,
-          endMatch: Boolean(endMatch),
-        });
-      }
-      completeOrAdvanceMultiplayerRound(targetNextRound, Boolean(endMatch));
+      if (!mpRun || mpRun.matchId !== currentMatchId || targetNextRound !== mpRun.round + 1) return;
+      broadcastRoundAdvance(targetNextRound, endMatch);
     }, Math.max(400, delayMs));
   }
 
@@ -8020,11 +8151,15 @@ function initSocialAndMultiplayerUI() {
   }
 
   function applyRoundWinnerClaim(claim) {
-    if (!mpRun || !claim || claim.matchId !== mpRun.matchId || claim.roundIndex !== mpRun.round) return;
+    if (!mpRun || mpRun.matchFinished || !claim || !claim.winnerTabId ||
+        claim.matchId !== mpRun.matchId || claim.roundIndex !== mpRun.round) return;
     const myTabId = Realtime ? Realtime.getTabId() : "";
     const level = getCurrentLevel();
 
     if (mpRun.roundWinner) {
+      // Self-echoes and presence replays must not restart the round timer.
+      if (claim.winnerTabId === mpRun.roundWinner.winnerTabId &&
+          Number(claim.elapsedSec) === Number(mpRun.roundWinner.elapsedSec)) return;
       const best = pickEarlierClaim(claim, mpRun.roundWinner);
       if (best !== claim) return;
       if (mpRun.roundWinner.winnerTabId === myTabId && claim.winnerTabId !== myTabId) {
@@ -8037,6 +8172,7 @@ function initSocialAndMultiplayerUI() {
 
     mpRun.roundClaimed = true;
     mpRun.roundWinner = claim;
+    mpRun.roundWinners.set(mpRun.round, claim.winnerTabId);
     mpRun.finishedTabs.add(claim.winnerTabId);
     const iAmWinner = claim.winnerTabId === myTabId;
 
@@ -8069,7 +8205,7 @@ function initSocialAndMultiplayerUI() {
       if (level && level.explanation) showExplanation(level.explanation);
       const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
       if (Realtime) {
-        Realtime.updateRoomPresence({
+        publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
           userId: getSocialUserId(),
@@ -8080,11 +8216,10 @@ function initSocialAndMultiplayerUI() {
           lastSolveText: iAmWinner
             ? `🏆 +${mpRun.pendingRoundEarned} (${(Number(claim.elapsedSec) || 0).toFixed(1)}s)`
             : `Beat by ${claim.winnerName || "Opp"}`,
-          finished: matchEnded,
+          finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
       }
-      if (matchEnded) maybeRecordCompletedDuelResult();
       updateAssistControls();
       renderMultiplayerLiveStandings();
       showAdvanceButtons();
@@ -8093,6 +8228,7 @@ function initSocialAndMultiplayerUI() {
     }
 
     // bonus_race mode: first solver gets crown + 50 bonus; opponent gets 5s catch-up window
+    publishDuelState();
     if (!iAmWinner && !mpRun.mySolvedRound && !mpRun.iSkippedRound) {
       setFeedback(
         `⚡ ${claim.winnerName || "Opponent"} solved first!`,
@@ -8119,7 +8255,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   window.__finishMultiplayerRound = (isSolution, displayResult) => {
-    if (!mpRun) return;
+    if (!mpRun || mpRun.matchFinished) return;
     if (mpRun.mySolvedRound || (mpRun.duelMode === "first_wins" && mpRun.roundClaimed && !isSolution)) {
       return;
     }
@@ -8137,7 +8273,7 @@ function initSocialAndMultiplayerUI() {
       mpRun.skippedTabs.add(myTabId);
       if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = "+0";
       if (Realtime) {
-        Realtime.updateRoomPresence({
+        publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
           userId: getSocialUserId(),
@@ -8146,7 +8282,7 @@ function initSocialAndMultiplayerUI() {
           duelMode: mpRun.duelMode,
           roundIndex: mpRun.completedRounds,
           lastSolveText: "Skipped",
-          finished: mpRun.round + 1 >= mpRun.totalRounds,
+          finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
         if (Realtime.getRoomCode()) {
@@ -8214,7 +8350,7 @@ function initSocialAndMultiplayerUI() {
       );
       if (level && level.explanation) showExplanation(level.explanation);
       if (Realtime && mpRun.duelMode === "bonus_race") {
-        Realtime.updateRoomPresence({
+        publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
           userId: getSocialUserId(),
@@ -8223,7 +8359,7 @@ function initSocialAndMultiplayerUI() {
           duelMode: mpRun.duelMode,
           roundIndex: mpRun.completedRounds,
           lastSolveText: `🏁 +${earned} (${elapsedSec.toFixed(1)}s)`,
-          finished: matchEnded,
+          finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
       }
@@ -8234,7 +8370,7 @@ function initSocialAndMultiplayerUI() {
     } else {
       // Bonus race catch-up finisher
       if (Realtime) {
-        Realtime.updateRoomPresence({
+        publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
           userId: getSocialUserId(),
@@ -8243,7 +8379,7 @@ function initSocialAndMultiplayerUI() {
           duelMode: mpRun.duelMode,
           roundIndex: mpRun.completedRounds,
           lastSolveText: `+${earned} catch-up`,
-          finished: mpRun.round + 1 >= mpRun.totalRounds,
+          finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
         if (Realtime.getRoomCode()) {
@@ -8284,6 +8420,7 @@ function initSocialAndMultiplayerUI() {
     if (mpOverlay) mpOverlay.hidden = true;
     const wasInRoom = Boolean(mpRun || (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()));
     mpRun = null;
+    duelStateSnapshots.clear();
     if (currentMode === "multiplayer") {
       currentMode = "campaign";
     }
@@ -8336,10 +8473,10 @@ function initSocialAndMultiplayerUI() {
 
   if (nextMpBtn) {
     nextMpBtn.addEventListener("click", () => {
-      if (!levelFinished || !mpRun) return;
+      if (!levelFinished || !mpRun || mpRun.matchFinished || !everyoneFinishedOrSkippedCurrentRound()) return;
       playSound("playClick");
       const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
-      completeOrAdvanceMultiplayerRound(mpRun.round + 1, matchEnded);
+      broadcastRoundAdvance(mpRun.round + 1, matchEnded);
     });
   }
 
@@ -8535,13 +8672,17 @@ function initSocialAndMultiplayerUI() {
       }
     });
     Realtime.onRoomPresence((snapshot) => {
-      latestRoomPlayers = snapshot && Array.isArray(snapshot.players) ? snapshot.players : [];
+      const justJoined = Boolean(snapshot?.joined) && !roomSocketJoined;
+      roomSocketJoined = Boolean(snapshot?.joined);
+      latestRoomPlayers = mergeDuelSnapshots(snapshot && Array.isArray(snapshot.players) ? snapshot.players : []);
       if (quickMatchState.active && !quickMatchState.paired && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
         attemptQuickMatchPairing(latestRoomPlayers);
         return;
       }
       renderRoomRoster();
       if (currentMode === "multiplayer" && mpRun) {
+        if (justJoined && snapshot.roomCode === mpRun.roomCode) publishDuelState();
+        reconcileDuelPresence();
         renderMultiplayerLiveStandings();
         if (mpResultsView && !mpResultsView.hidden) {
           showMultiplayerResults();
@@ -8549,7 +8690,13 @@ function initSocialAndMultiplayerUI() {
       }
     });
     Realtime.onRoomEvent((evName, payload) => {
-      if (evName === "quick_match_found" && payload && Array.isArray(payload.targetTabs)) {
+      if (evName === "duel_state" && payload && mpRun && payload.duelMatchId === mpRun.matchId) {
+        if (payload.tabId === Realtime.getTabId()) return;
+        receiveDuelState(payload);
+        reconcileDuelPresence();
+        renderMultiplayerLiveStandings();
+        if (mpRun.matchFinished && mpResultsView && !mpResultsView.hidden) showMultiplayerResults();
+      } else if (evName === "quick_match_found" && payload && Array.isArray(payload.targetTabs)) {
         const myTabId = Realtime.getTabId();
         if (!quickMatchState.active || quickMatchState.paired || !payload.targetTabs.includes(myTabId)) {
           return;
@@ -8598,8 +8745,9 @@ function initSocialAndMultiplayerUI() {
           }
         }
       } else if (evName === "duel_advance_round" && payload) {
-        if (mpRun && payload.matchId === mpRun.matchId) {
-          completeOrAdvanceMultiplayerRound(Number(payload.nextRound) || mpRun.round + 1, Boolean(payload.endMatch));
+        if (mpRun && !mpRun.matchFinished && payload.matchId === mpRun.matchId) {
+          if (payload.claim) applyRoundWinnerClaim(payload.claim);
+          completeOrAdvanceMultiplayerRound(Number(payload.nextRound), Boolean(payload.endMatch));
         }
       } else if (evName === "room_settings" && payload) {
         if (mpModeSelect && payload.duelMode) {
