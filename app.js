@@ -14036,7 +14036,7 @@ startWithFacebookInstantFallback();
     study("steps").replaceChildren();
     study("steps").hidden=!world;
     if(!world){
-      el("home-level-progress").textContent="Campaign complete";
+      el("home-level-progress").textContent=`${gameState.levelScores.size} solved`;
       study("steps").removeAttribute("aria-valuemax");
       study("steps").removeAttribute("aria-valuenow");
       study("location").textContent="WORLD MAP";
