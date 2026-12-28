@@ -1,0 +1,56 @@
+#club {
+  width:min(95vw,570px);max-height:92dvh;margin:auto;padding:20px;
+  border:1px solid var(--border-strong);border-radius:22px;
+  background:var(--bg-surface);color:var(--text-main);text-align:left;
+  box-shadow:0 20px 60px #001d2c55;overscroll-behavior:contain
+}
+#club::backdrop {background:#031e32b5;backdrop-filter:blur(6px)}
+#club :is(header,nav,.club-row),#club-tiers {display:flex;align-items:center;gap:8px;justify-content:space-between}
+#club h2 {margin:0;font-size:1.25rem}
+#club button,#club-name {
+  font:inherit;font-size:.86rem;font-weight:700;color:inherit;background:var(--bg-header);
+  border:1px solid var(--border-subtle);padding:10px 12px;border-radius:10px;cursor:pointer
+}
+#club button:hover {border-color:var(--excel-green)}
+#club nav {margin:15px 0}
+#club nav button {flex:1;padding:10px 2px}
+#club :is(.club-primary,[aria-pressed=true]) {color:white;background:#086747;border-color:#086747}
+#club p {font-size:.86rem;line-height:1.45;color:var(--text-muted);margin:10px 0}
+#club .club-banner {
+  background:linear-gradient(115deg,#073f37 10%,transparent),
+  repeating-linear-gradient(135deg,#ffffff08 0 2px,transparent 2px 18px),#0b6453;
+  color:white;padding:18px;border-radius:15px;margin-bottom:13px
+}
+#club .club-banner p {color:#d4f7e9;margin:5px 0}
+#club .club-banner small {color:#abffda;font-size:.72rem;font-weight:800;letter-spacing:.09em}
+#club h3 {margin:6px 0;font-size:1.42rem}
+#club-tiers {gap:4px;margin-top:14px}
+#club-tiers span {flex:1;text-align:center;background:#001c2359;padding:7px 0;border-radius:7px;font-size:.73rem}
+#club-tiers b {display:block}
+#club-tiers .current {background:#ffda82;color:#312400}
+#club-run,#club-meter {width:100%;accent-color:#67e5ae}
+#club-board {max-height:30dvh;overflow:auto;margin-top:8px}
+#club-board .club-row {padding:10px;border-bottom:1px solid var(--border-subtle);font-size:.84rem}
+#club-board .mine {border:2px solid #16af84;border-radius:10px}
+#club-board strong {flex:1;overflow-wrap:anywhere}
+#club-awards {display:grid;gap:6px}
+#club-awards .club-row {background:var(--bg-header);border-radius:10px;padding:11px;font-size:.88rem}
+#club-awards span {font-variant-numeric:tabular-nums;color:var(--text-muted)}
+#club-awards b {flex:1}
+#club label {display:block;margin:10px 0;font-size:.87rem}
+#club-name {width:100%;margin-top:5px;cursor:text}
+#club-art {display:block;max-height:47dvh;max-width:100%;margin:12px auto;border-radius:10px}
+#club .club-actions {justify-content:center;flex-wrap:wrap}
+#club-status {text-align:center}
+@media(max-width:520px) {
+  #club {padding:13px}
+  #club nav button,#club button {font-size:.77rem}
+  #club .club-banner {padding:12px}
+  #club-tiers span {font-size:.65rem}
+  #start-screen .start-card .ux-controls :is(button,select) {padding:8px 6px;font-size:.76rem;flex:auto}
+}
+
+@media(max-width:480px) {
+  #club-card .club-actions:has(#club-pdf:not([hidden])) {display:grid;grid-template-columns:1fr 1fr}
+  #club-tiers span {min-width:0;font-size:clamp(.53rem,2.65vw,.68rem)}
+}

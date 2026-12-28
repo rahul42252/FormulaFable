@@ -786,6 +786,51 @@
     }
   }
 
+  // Read only the existing Timed Mode submissions. A repeat run cannot occupy
+  // a second place. Page through ties in stable order until 50 players qualify.
+  async function fetchSprintWeek(start, end, signal) {
+    if (!isConfigured()) throw new Error("Leaderboard unavailable");
+    const userId = getCurrentUser()?.id;
+    const params = new URLSearchParams({
+      select: "player_id,name,score,time_sec", mode: "eq.Timed Mode",
+      order: "score.desc,time_sec.asc.nullslast,created_at.asc,id.asc",
+      limit: "100", score: "gt.0"
+    });
+    params.append("created_at","gte."+start.toISOString());
+    params.append("created_at","lt."+end.toISOString());
+    async function page(){
+      const result=await fetch(baseUrl()+"/rest/v1/leaderboard?"+params,{headers:headers(),signal});
+      if(!result.ok)throw new Error("Leaderboard unavailable");
+      return result.json();
+    }
+    const best = new Map();
+    function include(row){
+      const id=row.player_id;
+      if(!id || String(id).startsWith("fq-") || best.has(id))return;
+      best.set(id,{name:row.name||"Excel Explorer",score:Number(row.score),
+        seconds:row.time_sec,isUser:id===userId});
+    }
+    let offset=0;
+    while(best.size<50){
+      params.set("offset",String(offset));
+      const rows=await page();
+      for(const row of rows){
+        include(row);
+        if(best.size===50)break;
+      }
+      if(rows.length<100)break;
+      offset+=rows.length;
+    }
+    const standings=[...best.values()];
+    if(userId && !best.has(userId) && best.size===50){
+      params.set("player_id","eq."+userId);
+      params.set("limit","1");
+      params.delete("offset");
+      (await page()).forEach(include);
+    }
+    return {standings,mine:best.get(userId)};
+  }
+
   async function fetchTopScores(filter = "all") {
     if (!isConfigured()) return null;
     const user = getCurrentUser();
@@ -2110,6 +2155,7 @@
     saveCloudProgress,
     loadCloudProgress,
     fetchTopScores,
+    fetchSprintWeek,
     submitScore,
     fetchTodayGlobalChat,
     saveGlobalChatMessage,
