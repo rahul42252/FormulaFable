@@ -223,8 +223,14 @@
 
     // Direct Supabase Admin fallback (when hosted statically on GitHub Pages)
     if (path === "/api/admin/feedback/list") {
-      const data = await sbRest("/rest/v1/rpc/ff_admin_feedback_list_v1", {method:"POST", body:{p_status:opts.body.status,p_category:opts.body.category,p_offset:opts.body.offset,p_limit:opts.body.limit}});
+      const data = await sbRest("/rest/v1/rpc/ff_admin_feedback_list_v2", {method:"POST", body:{p_status:opts.body.status,p_category:opts.body.category,p_offset:opts.body.offset,p_limit:opts.body.limit}});
       return {ok:true,data};
+    }
+    if (path === "/api/admin/feedback/thread") {
+      return await sbRest("/rest/v1/rpc/ff_admin_feedback_thread_v1", {method:"POST", body:{p_report_id:opts.body.id}});
+    }
+    if (path === "/api/admin/feedback/reply") {
+      return await sbRest("/rest/v1/rpc/ff_admin_feedback_reply_v1", {method:"POST", body:{p_report_id:opts.body.id,p_reply_id:opts.body.replyId,p_message:opts.body.message}});
     }
     if (path === "/api/admin/feedback/status") {
       return await sbRest("/rest/v1/rpc/ff_admin_feedback_status_v1", {method:"POST", body:{p_id:opts.body.id,p_status:opts.body.status}});

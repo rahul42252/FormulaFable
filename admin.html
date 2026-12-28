@@ -7,7 +7,7 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=46" />
   <link rel="stylesheet" href="./admin-health.css?v=1" />
-  <link rel="stylesheet" href="./public/feedback.css?v=1" />
+  <link rel="stylesheet" href="./public/feedback.css?v=2" />
   <style>
 
     .ca{--ca-accent:#17864c;--ca-tint:rgba(23,134,76,.12)}
@@ -979,7 +979,7 @@
 
     <!-- Private reports sent through the new in-game form -->
     <section id="tab-feedback" class="admin-panel js-admin-panel" hidden>
-      <div class="af-head"><div><h2>Feedback &amp; Bugs</h2><p>Reports submitted via the new in-game feedback form. Earlier Google Form responses and contact-support email are separate.</p></div><button id="af-refresh" class="btn btn--primary btn--sm" type="button">Refresh inbox</button></div>
+      <div class="af-head"><div><h2>Feedback &amp; Bugs</h2><p>Review reports, update their status and reply to players with private tracking enabled. Older reports without a tracking link cannot receive ticket replies. Google Form responses and contact-support email remain separate.</p></div><button id="af-refresh" class="btn btn--primary btn--sm" type="button">Refresh inbox</button></div>
       <div class="af-kpis" aria-label="Current inbox totals"><div class="af-kpi"><small>Open</small><strong id="af-count-open">—</strong></div><div class="af-kpi"><small>In Progress</small><strong id="af-count-in_progress">—</strong></div><div class="af-kpi"><small>Resolved</small><strong id="af-count-resolved">—</strong></div></div>
       <div class="af-filters">
         <label>Status <select id="af-status-filter" class="practice-select"><option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In Progress</option><option value="resolved">Resolved</option></select></label>
@@ -1535,8 +1535,8 @@
   <script src="./templates-catalog.js?v=1"></script>
   <script src="./admin-health.js?v=1"></script>
   <script src="./admin-history.js?v=1"></script>
-  <script src="./public/admin-feedback.js?v=1"></script>
-  <script src="./admin.js?v=10"></script>
+  <script src="./public/admin-feedback.js?v=2"></script>
+  <script src="./admin.js?v=11"></script>
 <script>
   (() => {
     const controls=document.querySelectorAll('.ff-theme');

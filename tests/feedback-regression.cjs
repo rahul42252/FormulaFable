@@ -17,9 +17,9 @@ function localFile(r, u) {
       if(width===390) await p.addInitScript(()=>localStorage.setItem('ff-ui:theme','dark'));
       await p.route('**/*',r=>{
         const u=new URL(r.request().url());
-        if(u.pathname.endsWith('/rpc/ff_submit_feedback_v1')){
+        if(u.pathname.endsWith('/rpc/ff_submit_feedback_v2')){
           const data=r.request().postDataJSON();requests.push({data,headers:r.request().headers()});
-          return requests.length===1?(width===390?r.fulfill({json:{ok:false,reason:'busy'}}):r.fulfill({status:503,json:{ok:false}})):r.fulfill({json:{ok:true,reference:data.p_request_id}});
+          return requests.length===1?(width===390?r.fulfill({json:{ok:false,reason:'busy'}}):r.fulfill({status:503,json:{ok:false}})):r.fulfill({json:{ok:true,reference:data.p_request_id,linked:data.p_link_account}});
         }
         const local=localFile(r,u);if(local)return local;
         if(u.hostname.endsWith('supabase.co'))return r.fulfill({json:[]});
@@ -46,7 +46,7 @@ function localFile(r, u) {
       await p.locator('#ff-report-send').click();
       await p.waitForFunction(()=>document.querySelector('#ff-report-status').textContent.includes('Reference:'));
       assert.equal(requests.length,2);assert.deepEqual(requests[0].data,requests[1].data);
-      assert.deepEqual(Object.keys(requests[0].data).sort(),['p_category','p_details','p_request_id','p_subject','p_website']);
+      assert.deepEqual(Object.keys(requests[0].data).sort(),['p_category','p_details','p_link_account','p_request_id','p_secret_hash','p_subject','p_website']);
       assert.equal(requests[0].headers.authorization,`Bearer ${requests[0].headers.apikey}`);
       assert.equal(await p.locator('#ff-report-details').inputValue(),'');
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -67,7 +67,7 @@ function localFile(r, u) {
       await p.route('**/*',r=>{
         const u=new URL(r.request().url());
         const local=localFile(r,u);if(local)return local;
-        if(u.pathname.endsWith('/rpc/ff_admin_feedback_list_v1')){
+        if(u.pathname.endsWith('/rpc/ff_admin_feedback_list_v2')){
           const body=r.request().postDataJSON();calls.push(body);assert.equal(r.request().headers().authorization,'Bearer mock-admin');
           const matches=(body.p_status==='all'||body.p_status===report.status)&&(body.p_category==='all'||body.p_category===report.category);
           const rows=matches?[{...report}]:[];

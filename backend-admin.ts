@@ -298,9 +298,23 @@ export function registerAdminBackend(app: Express) {
     const status = String(req.body?.status || 'all'), category = String(req.body?.category || 'all');
     const offset = Number(req.body?.offset ?? 0), limit = Number(req.body?.limit ?? 25);
     if (!Number.isInteger(offset) || !Number.isInteger(limit)) { res.status(400).json({error:'Invalid feedback pagination.'}); return; }
-    const rpc = await sbFetch('/rest/v1/rpc/ff_admin_feedback_list_v1', {method:'POST', token, apiKey:SUPABASE_ANON_KEY, body:{p_status:status,p_category:category,p_offset:offset,p_limit:limit}});
+    const rpc = await sbFetch('/rest/v1/rpc/ff_admin_feedback_list_v2', {method:'POST', token, apiKey:SUPABASE_ANON_KEY, body:{p_status:status,p_category:category,p_offset:offset,p_limit:limit}});
     if (!rpc.ok) {res.status(rpc.status||500).json({error:rpc.data?.message||'Failed to load feedback.'});return;}
     res.json({ok:true,data:rpc.data});
+  });
+  app.post('/api/admin/feedback/thread', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = req.admin?.sbToken;
+    if (!token) { res.status(401).json({error:'Sign in with a Supabase administrator account.'}); return; }
+    const rpc = await sbFetch('/rest/v1/rpc/ff_admin_feedback_thread_v1', {method:'POST', token, apiKey:SUPABASE_ANON_KEY, body:{p_report_id:String(req.body?.id||'')}});
+    if (!rpc.ok) {res.status(rpc.status||500).json({error:rpc.data?.message||'Could not load feedback thread.'});return;}
+    res.json(rpc.data);
+  });
+  app.post('/api/admin/feedback/reply', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = req.admin?.sbToken;
+    if (!token) { res.status(401).json({error:'Sign in with a Supabase administrator account.'}); return; }
+    const rpc = await sbFetch('/rest/v1/rpc/ff_admin_feedback_reply_v1', {method:'POST', token, apiKey:SUPABASE_ANON_KEY, body:{p_report_id:String(req.body?.id||''),p_reply_id:String(req.body?.replyId||''),p_message:String(req.body?.message||'')}});
+    if (!rpc.ok) {res.status(rpc.status||500).json({error:rpc.data?.message||'Could not send feedback reply.'});return;}
+    res.json(rpc.data);
   });
   app.post('/api/admin/feedback/status', requireAdmin, async (req: AuthedRequest, res) => {
     const token = req.admin?.sbToken;

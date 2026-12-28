@@ -43,3 +43,16 @@
 .af-updated {font-size:.75rem;}
 .af-page {align-items:center; justify-content:space-between; font-size:.8rem; color:var(--text-muted);}
 @media(max-width:400px) { .af-kpis {gap:6px;} .af-kpi {padding:8px;} .af-kpi small {font-size:.68rem;} .af-filters label {flex:1 1 100%;} .af-report {padding:10px;} #ff-report-dialog {padding:14px;} }
+#ff-report-fields .ff-report-link-wrap {display:flex;align-items:flex-start;gap:8px;font-weight:500;line-height:1.45;padding:10px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-header)}
+#ff-report-fields .ff-report-link-wrap input {width:18px;height:18px;flex:0 0 18px;margin:2px 0;accent-color:var(--excel-green)}
+.ff-report-ticket {background:var(--bg-header);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin:10px 0;color:var(--text-main)}
+.ff-report-ticket textarea,.af-reply-pane textarea {display:block;width:100%;max-width:100%;max-height:220px;resize:vertical;color:var(--text-main);background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:8px;padding:10px;font:inherit;font-size:16px;overflow-wrap:anywhere}
+.ff-report-ticket label {font-size:.8rem;display:grid;gap:4px;}
+.af-reply-pane {margin:12px 0;padding:12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--bg-header);min-width:0;overflow-wrap:anywhere}
+.af-reply-pane label {display:grid;gap:5px;font-size:.84rem;font-weight:700;color:var(--text-main)}
+.af-reply-pane h4 {margin:8px 0;color:var(--text-main)}
+.af-reply-entry {border-bottom:1px solid var(--border-subtle);padding:8px 0;}
+.af-reply-entry p,.af-reply-preview-text {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-main);font-size:.9rem;line-height:1.45;margin:5px 0 8px}
+.af-reply-preview {border:1px solid var(--border-strong);background:var(--bg-surface);border-radius:8px;padding:10px;margin:10px 0;}
+.af-reply-notice,.af-reply-date {color:var(--text-muted);font-size:.82rem;white-space:normal;margin:.4rem 0;}
+.af-reply-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;}

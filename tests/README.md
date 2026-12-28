@@ -39,3 +39,17 @@ PGLITE_PATH=/path/to/@electric-sql/pglite node tests/feedback-sql-regression.cjs
 ```
 
 The PGlite test uses a mock admin guard and role grants, is fully isolated, and checks two migrations, write bounds and validation, retry idempotency, admin/non-admin/anonymous boundaries, status mutations, filters/pagination and retention pruning. No real report submission or admin change is made by either test.
+
+### Private feedback ticket replies and optional linked-account alerts
+
+Run `supabase-feedback-ticket-replies.sql` after the original feedback migration and before publishing the new UI. It is additive and leaves v1 reports and RPCs intact. A legacy v1 report has no capability key and cannot be claimed retroactively. The v2 form generates a 256-bit random secret (64 hexadecimal characters), sends only its SHA-256 hash, and gives the player a canonical private tracking link containing the public reference and secret in a fragment. The standalone `feedback-ticket.html` page immediately removes that fragment, holds the capability in memory, sends it only to the guarded ticket RPC in a POST body, and loads no app/analytics SDK or third-party script. Copying/reopening the private link is intentional; the public reference alone cannot recover a ticket. The original v1 and v2 submit endpoints share the same storage budget.
+
+For authenticated players, the report form optionally links the verified Supabase user ID only when they explicitly check the unchecked-by-default alert box. Replies are explicit admin sends with preview, bounded to 10 × 1,000 characters per ticket and idempotent on retry. A linked account receives a generic per-user notification with public reference only: no player content, reply content, secret or private link. The reply is still stored if that optional alert fails. No email is sent, and existing notification permissions are unchanged. Anonymous reports and linked-account reports both need the saved private link for viewing. Existing 180-day report pruning cascades to keys and replies. The original external feedback form and support email remain available.
+
+```sh
+PGLITE_PATH=/path/to/@electric-sql/pglite node tests/feedback-ticket-sql-regression.cjs
+node tests/feedback-ticket-regression.cjs
+node tests/feedback-regression.cjs
+```
+
+All tests use isolated synthetic records and mock external requests. Ticket SQL tests include the actual notification table/validator definitions, legacy claim denial, shared submit budgets, capability isolation, idempotent retries, account opt-in and admin guards, optional alert failure, no public raw access, and expiry cascade. Browser tests exercise player, tracker and admin routes at 320, 390 and 1366 pixels; no real message or report is created.

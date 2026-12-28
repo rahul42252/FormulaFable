@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://tcxnzzggcytocposhvje.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <title>Private feedback ticket · Formula Fable</title>
+  <!-- The first and only script strips the secret fragment before initializing the page. -->
+  <script src="./public/feedback-ticket.js?v=1"></script>
+  <link rel="stylesheet" href="./public/feedback-ticket.css?v=1">
+</head>
+<body>
+  <main>
+    <header><span class="eyebrow">FORMULA FABLE · SUPPORT</span><h1>Private feedback ticket</h1><p>Check the status of your feedback and read replies from the Formula Fable team.</p></header>
+    <aside class="notice"><strong>Keep your tracking link private.</strong> Anyone who has it can view this ticket. It is not your public reference or a login password. Save it somewhere safe. Use Refresh ticket here to check for new replies; a browser reload clears access until you reopen your saved link.</aside>
+    <p id="ticket-status" role="status" aria-live="polite">Opening your ticket…</p>
+    <div id="ticket-actions" class="controls" hidden><button type="button" id="ticket-refresh">Refresh ticket</button><button type="button" id="ticket-copy" class="secondary">Copy private link</button></div>
+    <p id="ticket-copy-status" role="status" aria-live="polite"></p>
+    <label id="ticket-copy-fallback" hidden>Copy this private link manually<textarea id="ticket-copy-value" readonly rows="3" autocomplete="off" spellcheck="false"></textarea></label>
+    <div id="ticket-content" hidden>
+      <section class="card" aria-labelledby="ticket-subject"><span id="ticket-state" class="pill"></span><p id="ticket-category" class="eyebrow"></p><h2 id="ticket-subject"></h2><p class="reference" id="ticket-reference"></p><p class="date" id="ticket-dates"></p><details><summary>Your original report</summary><p id="ticket-details" class="message"></p></details></section>
+      <section class="card" aria-labelledby="replies-heading"><h2 id="replies-heading">Team replies</h2><div id="ticket-replies"></div></section>
+    </div>
+    <footer><p>Have a public reference but no private link? Old reports cannot be given a tracking link retroactively. You can <a href="mailto:formulafable@gmail.com" rel="noreferrer">contact support</a> with your public reference. Do not share your private link.</p><a href="https://formulafable.itch.io/formula-fable" rel="noreferrer">Play Formula Fable</a> · <a href="./privacy.html#player-feedback" rel="noreferrer">Privacy Policy</a></footer>
+  </main>
+</body>
+</html>
