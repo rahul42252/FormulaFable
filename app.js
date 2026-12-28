@@ -1647,7 +1647,7 @@ function updateHud() {
   if (currentMode === "practice") {
     worldSelect.hidden = true;
     worldLabel.hidden = false;
-    worldLabel.textContent = "Practice Mode (Offline)";
+    worldLabel.textContent = practiceLevel?.reviewKey ? "Mistake review" : "Practice Mode (Offline)";
     hudLevelGroup.hidden = true;
     hudStreak.hidden = true;
     hudScoreBox.hidden = true;
@@ -2317,6 +2317,7 @@ function hideCompletionUI() {
   if (nextTimedBtn) nextTimedBtn.hidden = true;
   const nextMpBtn = document.getElementById("next-mp-btn");
   if (nextMpBtn) nextMpBtn.hidden = true;
+  document.getElementById("review-next").hidden = true;
   practiceAnotherBtn.hidden = true;
   if (viewCertificateBtn) viewCertificateBtn.hidden = true;
   if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
@@ -2329,11 +2330,12 @@ function showAdvanceButtons() {
     nextLevelBtn.hidden = true;
     nextWorldBtn.hidden = true;
     if (nextTimedBtn) nextTimedBtn.hidden = true;
-    practiceAnotherBtn.hidden = false;
+    practiceAnotherBtn.hidden = Boolean(practiceLevel?.reviewKey);
     if (viewCertificateBtn) viewCertificateBtn.hidden = true;
     if (viewLeaderboardBtn) viewLeaderboardBtn.hidden = true;
     backToMapBtn.hidden = false;
-    if (dailyHomeBtn) dailyHomeBtn.hidden = true;
+    if (dailyHomeBtn) dailyHomeBtn.hidden = !practiceLevel?.reviewKey;
+    if (practiceLevel?.reviewKey) window.dispatchEvent(new Event("ff:reviewed"));
     return;
   }
 
@@ -5147,6 +5149,7 @@ function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") 
   };
 
   hideCompletionUI();
+  if(currentMode==="practice" && practiceLevel?.reviewKey)dailyHomeBtn.hidden=false;
   setFeedback("Not quite, try again", "error", detail);
   mistakeActions.hidden = false;
   mistakeExplanationBox.hidden = true;
@@ -13663,19 +13666,111 @@ startWithFacebookInstantFallback();
   }
   const filo=document.createElement("span");
   filo.id="ux-filo";
-  filo.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="9" width="54" height="49" rx="14" fill="#087552"/><path d="M6 23H58M23 10V23M41 10V23" stroke="#96f5bf" stroke-width="2"/><g fill="white"><circle cx="21" cy="34" r="4"/><circle cx="43" cy="34" r="4"/></g><path d="M25 44Q32 51 39 44" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="42" r="3" fill="#f5ab85"/><circle cx="52" cy="42" r="3" fill="#f5ab85"/></svg><span></span>';
+  filo.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="9" width="54" height="49" rx="14" fill="#087552"/><path d="M6 23H58M23 10V23M41 10V23" stroke="#96f5bf" stroke-width="2"/><g fill="white"><circle cx="21" cy="34" r="4"/><circle cx="43" cy="34" r="4"/></g><path class="filo-mouth" d="M25 44Q32 51 39 44" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="42" r="3" fill="#f5ab85"/><circle cx="52" cy="42" r="3" fill="#f5ab85"/></svg><span></span>';
   const toggle=ui("filo-toggle");
   toggle.checked=read("filo")!=="off";
   let hideFilo;
-  function guide(message,home=false){
+  function guide(message,home=false,mood="hello"){
+    filo.dataset.mood=mood;
+    filo.querySelector(".filo-mouth").setAttribute("d",mood==="think"?"M27 46Q32 43 37 46":mood==="cheer"?"M21 43Q32 59 43 43":"M25 44Q32 51 39 44");
     clearTimeout(hideFilo);
     filo.hidden=!toggle.checked;
     filo.lastChild.textContent=message;
     (home?ui("player"):document.querySelector(".task-card")).prepend(filo);
     if(!home)hideFilo=setTimeout(()=>filo.hidden=true,3600);
-    if(toggle.checked && motionAllowed())filo.firstChild.animate([{rotate:"-9deg",scale:.8},{rotate:"8deg",scale:1.1},{rotate:"0deg",scale:1}],440);
+    if(toggle.checked && motionAllowed()){
+      const poses={
+        hello:["rotate(-9deg)","rotate(8deg)","none"],
+        think:["none","rotate(-13deg) translateY(2px)","rotate(-6deg)","none"],
+        cheer:["none","translateY(-8px) rotate(10deg)","scale(1.12,.9)","translateY(-4px)","none"]
+      };
+      filo.firstChild.animate({transform:poses[mood]}, {duration:650,easing:"ease-out"});
+    }
   }
   toggle.onchange=()=>{write("filo",toggle.checked?"on":"off");filo.hidden=!toggle.checked};
+  const reviewDialog=el("review-dialog");
+  const reviewButton=el("review-open");
+  const reviewNext=el("review-next");
+  function recordMiss(){
+    const w=getCurrentWorld(), level=getCurrentLevel();
+    const key=levelKey(w.worldNumber,level.levelNumber);
+    const queue=stats.reviews ||= {};
+    queue[key]={world:currentWorldIndex,index:currentLevelIndex,
+      misses:(queue[key]?.misses||0)+1,last:Date.now()};
+  }
+  function reviews(){
+    return Object.entries(stats.reviews||{}).filter(([,item])=>
+      WORLDS[item.world]?.levels[item.index] && isWorldUnlocked(item.world) &&
+      (item.world<2 || isPlayerLoggedIn()))
+      .sort(([,a],[,b])=>b.misses-a.misses||b.last-a.last);
+  }
+  function renderReviews(){
+    const items=reviews();
+    reviewButton.classList.toggle("has-misses",items.length>0);
+    reviewButton.textContent=items.length?'Practice my mistakes · '+items.length:'Practice my mistakes';
+    el("review-list").replaceChildren();
+    el("review-empty").hidden=items.length>0;
+    for(const [key,item] of items){
+      const level=WORLDS[item.world].levels[item.index];
+      const row=document.createElement("button");
+      const label=document.createElement("strong");
+      const meta=document.createElement("small");
+      label.textContent=level.title;
+      meta.textContent="World "+(item.world+1)+" · Level "+(item.index+1)+" · "+item.misses+(item.misses===1?" miss":" misses");
+      row.append(meta,label);
+      row.onclick=()=>startReview(key);
+      el("review-list").append(row);
+    }
+  }
+  reviewButton.onclick=()=>{sync();renderReviews();reviewDialog.showModal()};
+  el("review-close").onclick=()=>reviewDialog.close();
+  function startReview(key){
+    sync();
+    const entry=reviews().find(([id])=>id===key);
+    reviewDialog.close();
+    if(!entry){switchScreen(startScreen);return}
+    const {world,index}=entry[1];
+    const base=WORLDS[world].levels[index];
+    const override=remoteConfig.levelOverrides?.[(world+1)+"-"+base.levelNumber];
+    stopTimedQuestionClock();
+    closeCelebration();
+    practiceControls.hidden=true;
+    currentMode="practice";
+    switchScreen(gameScreen);
+    loadPracticeScenario({...base,...override,reviewKey:key,reviewOwner:account});
+    taskBadge.textContent="Review · World "+(world+1)+" · Level "+(index+1);
+    taskBadge.classList.toggle("task-pill--bonus",Boolean(base.isBonus));
+    dailyHomeBtn.hidden=false;
+    guide("Take your time. This retry won’t change your score.",false,"think");
+  }
+  on("reviewed",()=>{
+    sync();
+    const {reviewKey,reviewOwner}=practiceLevel;
+    if(reviewOwner!==account)return;
+    if(!solutionShown){
+      delete stats.reviews[reviewKey];
+      save();
+      guide("You got it! Removed from your list.",false,"cheer");
+    }else guide("Saved for another try.",false,"think");
+    const next=solutionShown?reviewKey:reviews()[0]?.[0];
+    reviewNext.hidden=!next;
+    reviewNext.textContent=solutionShown?"Try again":"Next mistake";
+    reviewNext.onclick=()=>startReview(next);
+  });
+  function markGoal(){
+    if(!today.goalMet && (today.activeSeconds||0)>=(plan()?.minutes||5)*60){
+      today.goalMet=true;
+      save();
+    }
+  }
+  function renderProtection(){
+    markGoal();
+    const s=learningStreak(stats.days,dateKey);
+    el("goal-days").textContent=s.count+"-day goal streak";
+    el("goal-shield").textContent=s.freeze?"🛡️ 1 freeze":s.protectedYesterday?"🛡️ Yesterday protected":s.count?s.remaining+" goals to refill":"Earn a freeze";
+    el("goal-help").textContent=(s.protectedYesterday?"Yesterday was protected. ":"")+
+      "Meet your first goal to earn one freeze. It automatically covers one missed day without adding a day to your count. Complete seven more goals to refill it. Only this browser’s learning streak is protected.";
+  }
   function learn(result,data){
     sync();
     const before=missions();
@@ -13684,6 +13779,7 @@ startWithFacebookInstantFallback();
       const level=getCurrentLevel();
       const skill=level?.solution?.match(/[A-Z][A-Z.]+(?=\()/)?.[0] || "References";
       const entry=stats.skills[skill] ||= {attempts:0,solved:0};
+      if(result==="miss")recordMiss();
       entry.attempts++;
       if(result==="solve"){
         entry.solved++;today.correct++;
@@ -13695,12 +13791,17 @@ startWithFacebookInstantFallback();
     missions().forEach(([,n,max,xp],i)=>{if(n===max&&before[i][1]<max)gained+=xp});
     stats.xp+=gained;
     save();
-    if(result!=="win")guide(gained?"Mission complete! +"+gained+" XP":result==="solve"?"Nice work! Formula solved.":"Check your ranges and brackets.");
+    if(result==="solve"){
+      guide(gained?"Mission complete! +"+gained+" XP":"Nice work! Challenge solved.",false,"cheer");
+    }else if(result==="miss"){
+      const message=currentMode==="campaign"?"Try again. I’ve saved this for review.":"Try again. Check the task and your inputs.";
+      guide(message,false,"think");
+    }
   }
   on("solve",e=>learn("solve",e.detail));
   on("miss",()=>learn("miss"));
   on("win",()=>learn("win"));
-  on("hint",()=>guide("Look for the highlighted target cell."));
+  on("hint",()=>guide("Look for the highlighted target cell.",false,"think"));
   let lastActivity=Date.now();
   for(const event of ["keydown","pointerdown","input"])document.addEventListener(event,()=>lastActivity=Date.now(),{passive:true});
   setInterval(()=>{
@@ -13710,6 +13811,7 @@ startWithFacebookInstantFallback();
       sync();
       stats.seconds+=5;
       today.activeSeconds=(today.activeSeconds || 0)+5;
+      markGoal();
       save();
     }
   },5000);
@@ -13734,6 +13836,7 @@ startWithFacebookInstantFallback();
     return goals.includes(stats.plan?.minutes) && tracks[stats.plan.track] ? stats.plan : null;
   }
   function renderStudy(){
+    renderProtection();
     const prefs=plan();
     const minutes=prefs?.minutes || 5;
     const elapsed=today.activeSeconds || 0;
@@ -13790,11 +13893,13 @@ startWithFacebookInstantFallback();
   function home(){
     sync();
     renderStudy();
+    renderReviews();
     ui("player").replaceChildren();
     const summary=document.createElement("strong");
     summary.textContent=(CloudLB?.getCurrentUser?.()?.user_metadata?.username || playerProfile?.playerName || "Explorer")+" · "+getTotalScore()+" pts · 🔥 "+gameState.currentStreak;
     ui("player").append(summary);
-    guide(gameState.levelScores.size?"Welcome back!":"Hi, I’m Filo!",true);
+    const pending=reviews()[0]?.[1];
+    guide(pending?"Let’s revisit "+WORLDS[pending.world].title+"!":gameState.levelScores.size?"Welcome back!":"Hi, I’m Filo!",true);
     ui("missions").innerHTML=missionCard();
     playBtn.textContent=resumeBtn.hidden?"▶ PLAY NOW":"Explore all worlds";
     if(!resumeBtn.hidden && gameState.lastPlayed){

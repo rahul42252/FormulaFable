@@ -7,7 +7,7 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=54" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
-  <link rel="stylesheet" href="./study.css">
+  <link rel="stylesheet" href="./study.css?v=2">
   <link rel="stylesheet" href="./tutorial.css">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
@@ -117,6 +117,7 @@
         <button id="daily-challenge-btn" class="btn btn--secondary btn--resume" type="button">
           📅 Daily Challenge <span id="daily-streak-pill" class="daily-pill">🔥 0</span>
         </button>
+        <button id="review-open" class="btn btn--ghost" type="button">Practice my mistakes</button>
         <button id="start-practice-btn" class="btn btn--ghost btn--resume" type="button">
           🎯 Practice Mode
         </button>
@@ -134,6 +135,10 @@
               <div class="study-ring"><strong id="study-min"></strong><small>MIN</small></div>
               <div><small>DAILY GOAL</small><h3 id="study-time"></h3><span id="study-note"></span></div>
             </div>
+            <details id="goal-protection">
+              <summary><strong id="goal-days"></strong><span id="goal-shield"></span></summary>
+              <p id="goal-help"></p>
+            </details>
             <h3 id="study-focus"></h3>
             <p id="study-path"></p>
             <button type="button" class="btn btn--ghost" id="study-edit"></button>
@@ -141,6 +146,12 @@
           <section id="ux-missions" aria-label="Daily missions"></section>
         </div>
       </div>
+      <dialog id="review-dialog" aria-labelledby="review-heading">
+        <div class="ux-controls"><h2 id="review-heading">My mistakes</h2><button id="review-close">Close ✕</button></div>
+        <p>Retry a challenge without changing your score or campaign progress. Solve it without revealing the solution to clear it.</p>
+        <div id="review-empty"><strong>Nothing to review yet</strong><p>Missed campaign challenges will appear here on this browser, starting with your next mistake.</p></div>
+        <div id="review-list"></div>
+      </dialog>
       <dialog id="study-dialog" aria-labelledby="study-heading">
         <form id="study-form">
           <small>YOUR LEARNING PLAN</small>
@@ -723,6 +734,7 @@
             <button id="next-mp-btn" class="btn btn--primary btn--full" type="button" hidden>
               Next Multiplayer Round
             </button>
+            <button id="review-next" class="btn btn--primary btn--full" type="button" hidden>Next mistake</button>
             <button id="practice-another-btn" class="btn btn--primary btn--full" type="button" hidden>
               Generate Another Scenario
             </button>
@@ -2450,7 +2462,8 @@
   <script src="./extras.js?v=6"></script>
   <script src="./supabase-leaderboard.js?v=25"></script>
   <script src="./realtime.js?v=8"></script>
-  <script src="./app.js?v=73"></script>
+  <script src="./goal-streak.js"></script>
+  <script src="./app.js?v=74"></script>
   <dialog id="lesson" aria-labelledby="lesson-title">
     <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
     <h2 id="lesson-title"></h2>

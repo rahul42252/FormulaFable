@@ -70,3 +70,33 @@
   .study-panel{order:-1}
   #ux-missions{order:4}
 }
+
+/* Local practice and learning streak */
+#start-screen #review-open {grid-column:1/-1;order:1;color:var(--excel-green-dark);background:var(--bg-header);border:1px solid var(--border-strong);font-weight:750}
+#start-screen #review-open::before {content:"↻";font-size:1.15rem}
+#start-screen #review-open:hover,#start-screen #review-open.has-misses {background:#086447;color:white}
+#review-dialog {margin:auto;width:min(94vw,470px);max-height:82dvh;padding:22px;text-align:left;color:var(--text-main);background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:20px}
+#review-dialog::backdrop {background:#031e32af;backdrop-filter:blur(5px)}
+#review-dialog h2 {font-size:1.25rem;margin:0}
+#review-dialog p {font-size:.9rem;line-height:1.45;color:var(--text-muted);margin:12px 0}
+#review-list {display:grid;gap:9px}
+#review-list button,#review-empty {text-align:left;font:inherit;color:inherit;padding:14px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-header)}
+#review-list button {cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px}
+#review-list button:hover {border-color:var(--excel-green)}
+#review-list button::after {content:"▶";grid-area:1/2/3/3;align-self:center;color:var(--excel-green-dark)}
+#review-list small {font-weight:650;color:var(--text-muted)}
+#goal-protection {margin-top:12px}
+#goal-protection summary {display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:pointer;font-size:.81rem;list-style:none}
+#goal-protection summary::-webkit-details-marker {display:none}
+#goal-protection summary::after {content:"⌄";font-weight:bold}
+#goal-protection[open] summary::after {transform:rotate(180deg)}
+#goal-shield {margin-left:auto;border-radius:20px;background:#d9f3fa;color:#085273;padding:5px 9px;font-weight:700}
+[data-theme=dark] #goal-shield {background:#173f58;color:#a9eaff}
+#goal-protection #goal-help {margin:9px 0 0;font-size:.81rem}
+#ux-filo[data-mood=think] rect {fill:#805020}
+#ux-filo[data-mood=cheer] rect {fill:#0861ad}
+#ux-filo[data-mood=cheer] span::before {content:"✦ "}
+@media(prefers-reduced-motion:no-preference){
+ #ux-filo svg g {transform-box:fill-box;transform-origin:center;animation:filo-blink 5s infinite}
+ @keyframes filo-blink {0%,92%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+}

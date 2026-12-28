@@ -23,6 +23,12 @@ jobs:
             fbapp-config.json \
             reset-password.html \
             styles.css \
+            study.css \
+            tutorial.css \
+            lessons.js \
+            tutorial.js \
+            goal-streak.js \
+            templates-catalog.js \
             app.js \
             levels.js \
             offlineScenarios.js \

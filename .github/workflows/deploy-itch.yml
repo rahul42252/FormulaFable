@@ -25,6 +25,11 @@ jobs:
             index.html \
             reset-password.html \
             styles.css \
+            study.css \
+            tutorial.css \
+            lessons.js \
+            tutorial.js \
+            goal-streak.js \
             app.js \
             levels.js \
             templates-catalog.js \
