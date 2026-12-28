@@ -103,6 +103,8 @@
   const euLevelsGrid = document.getElementById("eu-levels-grid");
   const euRawProgress = document.getElementById("eu-raw-progress");
   const euDeleteBtn = document.getElementById("eu-delete-user-btn");
+  const campaignLevelCount = WORLDS.reduce((count, world) => count + (Array.isArray(world.levels) ? world.levels.length : 0), 0);
+  if (campaignLevelCount) document.getElementById("eu-complete-all-btn").textContent = `★ Complete All ${campaignLevelCount} Levels (100 pts each)`;
 
   function setStatus(el, msg, isError) {
     if (!el) return;
@@ -754,7 +756,7 @@
         <td><strong>${escapeHtml(u.username || "Player")}</strong></td>
         <td>${escapeHtml(u.email || "—")}</td>
         <td>${statusHtml}</td>
-        <td>${doneCount} / 600 lvls (W${(Number(prog.highestUnlockedWorldIndex) || 0) + 1})</td>
+        <td>${doneCount} / ${campaignLevelCount} lvls (W${(Number(prog.highestUnlockedWorldIndex) || 0) + 1})</td>
         <td><strong>${totalPts}</strong></td>
         <td>🔥 ${prog.bestStreak || 0} · 📅 ${prog.dailyState ? prog.dailyState.bestDailyStreak || 0 : 0}d</td>
         <td>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}</td>
