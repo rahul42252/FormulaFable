@@ -220,6 +220,10 @@
     }
 
     // Direct Supabase Admin fallback (when hosted statically on GitHub Pages)
+    if (path === "/api/admin/creator-analytics") {
+      const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v1",{method:"POST",body:{p_days:Number(opts.body?.days)===30?30:7}});
+      return {ok:true,metrics};
+    }
     if (path === "/api/admin/analytics") {
       const metrics = await sbRest("/rest/v1/rpc/admin_get_analytics", { method: "POST", body: {} });
       return { ok: true, metrics, hasServiceRole: false };
@@ -571,7 +575,91 @@
 
   logoutBtn.addEventListener("click", () => {
     saveSession(null);
+    creatorRequest++; creatorData=null; ca("body").hidden=true;
     showLogin("");
+  });
+
+  // Creator-only analytics returned by an admin-guarded aggregate RPC.
+  const ca = id => document.getElementById('ca-'+id);
+  const caFmt = value => Number(value||0).toLocaleString();
+  const caPct = (a,b) => Number(b)>0 ? Math.round(100*Number(a||0)/Number(b))+'%' : '—';
+  const caNode = (tag,cls,value) => {const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=String(value);return e;};
+  let creatorData = null, creatorRequest = 0;
+  const caNames = {campaign:'Campaign',practice:'Practice mode',daily:'Daily challenge',timed:'Timed sprint',duel:'Duel played',lobby:'Multiplayer lobby',tutorial:'Tutorials',interview:'Interview practice',pro:'Pro drills',teams:'Team training',rewards:'Rewards & league',review:'Mistake review',shop:'Templates shop',friends:'Friends',leaderboard:'Leaderboard',learning_plan:'Learning plans',learning_stats:'Learning dashboard',badges:'Badges',live_chat:'Live chat',how_to_play:'How to play',itch:'itch.io',pages:'GitHub Pages',facebook:'Facebook',other:'Other',phone:'Phone',tablet:'Tablet',desktop:'Desktop'};
+  function caEmpty(el,message){el.replaceChildren(caNode('p','ca-muted',message));}
+  function caBars(el,items,total) {
+    el.replaceChildren();
+    if(!items.length){caEmpty(el,'No recorded opt-in sessions yet.');return;}
+    items.forEach(x=>{
+      const row=caNode('div','ca-bar-row'),bar=caNode('div','ca-bar'),fill=caNode('i');
+      fill.style.width=(total>0?Math.min(100,100*Number(x.sessions||0)/total):0)+'%';
+      bar.append(fill);row.append(caNode('span','',caNames[x.label]||x.label),bar,caNode('b','',caFmt(x.sessions)+' · '+caPct(x.sessions,total)));el.append(row);
+    });
+  }
+  function caRows(el,rows,empty,colCount) {
+    el.replaceChildren();
+    if(!rows.length){let tr=caNode('tr'),td=caNode('td','ca-muted',empty);td.colSpan=colCount;tr.append(td);el.append(tr);return;}
+    rows.forEach(values=>{let tr=caNode('tr');values.forEach(value=>tr.append(caNode('td','',value)));el.append(tr);});
+  }
+  function caFiltered() {
+    const world=Number(ca('world').value);
+    return (creatorData?.levels||[]).filter(x=>!world||x.world===world).slice().sort((a,b)=>(Number(b.starts)-Number(b.solves))-(Number(a.starts)-Number(a.solves))||b.starts-a.starts||a.world-b.world||a.level-b.level);
+  }
+  function caRenderLevels(){
+    let entries=caFiltered();
+    caRows(ca('levels'),entries.map(x=>[
+      'W'+x.world+' · L'+x.level+' · '+(WORLDS[x.world-1]?.levels[x.level-1]?.title||'Challenge'),
+      caFmt(x.starts),caFmt(x.solves),caFmt(Math.max(0,x.starts-x.solves)),caPct(x.solves,x.starts)+(x.starts<5?' · small sample':''),caFmt(x.misses)
+    ]),'No challenge starts recorded for this selection.',6);
+    ca('level-count').textContent=entries.length+' observed levels · '+(creatorData?.days||7)+' days';
+    ca('export').disabled=!entries.length;
+  }
+  function caRender(d){
+    creatorData=d;
+    ca('body').hidden=false;
+    const n=Number(d.sessions||0), started=Number(d.started||0), solved=Number(d.solving||0), repeat=Number(d.repeatSolving||0);
+    ca('status').textContent='UTC '+d.from+' to '+d.to+' · '+(n?'Opt-in session sample, not total visits.':'No opt-in sessions recorded yet. New tracking begins after release; historical cloud progress is available below.')+(d.cappedDays?' · Collection limit reached on '+d.cappedDays+' day(s); counts are partial.':'');
+    ca('kpis').replaceChildren();
+    [['Opt-in sessions',n,'Recorded game launches'],['Campaign starters',started,caPct(started,n)+' of sessions'],['Sessions with a solve',solved,caPct(solved,started)+' of starters'],['Two or more solves',repeat,caPct(repeat,solved)+' of solving sessions']].forEach(([label,value,caption])=>{
+      const c=caNode('article','ca-kpi');c.append(caNode('small','',label),caNode('strong','',caFmt(value)),caNode('span','',caption));ca('kpis').append(c);
+    });
+    caBars(ca('funnel'),[{label:'Opened game',sessions:n},{label:'Opened campaign',sessions:started},{label:'Solved ≥1 challenge',sessions:solved},{label:'Solved ≥2 challenges',sessions:repeat}],n);
+    ca('gate').textContent='World 3 login prompt: '+caFmt(d.gated)+' session(s) · World 3 opened: '+caFmt(d.w3Started)+' session(s). These groups can overlap; not a signup conversion rate.';
+    caBars(ca('features'),(d.features||[]).map(x=>({label:x.feature,sessions:x.sessions})),n);
+    caBars(ca('platforms'),d.platforms||[],n);caBars(ca('devices'),d.devices||[],n);
+    const daily=Array.isArray(d.daily)?d.daily:[], max=Math.max(1,...daily.map(x=>Number(x.sessions)||0));
+    ca('daily').replaceChildren();daily.forEach(x=>{
+      const r=caNode('div','ca-daily-row'),track=caNode('div','ca-day-track'),all=caNode('i'),ok=caNode('em');
+      all.style.width=100*Number(x.sessions||0)/max+'%';ok.style.width=100*Number(x.solving||0)/max+'%';
+      track.append(all,ok);r.append(caNode('span','',String(x.day).slice(5)),track,caNode('b','',caFmt(x.sessions)+' / '+caFmt(x.solving)));ca('daily').append(r);
+    });
+    ca('daily').append(caNode('p','ca-muted','Daily count / sessions with solve · pale bar = sessions; solid = solvers.'));
+    const h=d.history||[], w1=h.find(x=>x.world===1)||{}, w2=h.find(x=>x.world===2)||{},w3=h.find(x=>x.world===3)||{};
+    ca('history-summary').textContent=caFmt(d.savedProfiles)+' saved profiles · '+caFmt(d.savedSolvers)+' with campaign solves · W1 completed '+caFmt(w1.completed)+' · W2 completed '+caFmt(w2.completed)+' · W3 reached '+caFmt(w3.reached);
+    caRows(ca('history'),h.map(x=>['World '+x.world+' · '+(WORLDS[x.world-1]?.title||''),caFmt(x.reached),caFmt(x.completed),caPct(x.completed,x.reached)]),'No existing registered campaign progress.',4);
+    caRenderLevels();
+  }
+  async function loadCreatorAnalytics(){
+    if(!adminSession)return;
+    const r=++creatorRequest,days=Number(ca('days').value)===30?30:7;
+    ca('refresh').disabled=true;ca('status').textContent='Loading creator analytics…';
+    try {
+      const res=await apiReq('/api/admin/creator-analytics',{method:'POST',body:{days}});
+      if(r!==creatorRequest||!adminSession)return;
+      caRender(res.metrics||{});
+    }catch(err){
+      if(r!==creatorRequest)return;
+      ca('body').hidden=true;ca('status').textContent='Analytics unavailable: '+(err?.message||'Unable to load data')+'. Check the analytics SQL migration and your admin session.';
+    }finally{if(r===creatorRequest)ca('refresh').disabled=false;}
+  }
+  WORLDS.forEach(w=>{const opt=caNode('option','','World '+w.worldNumber+' · '+w.title);opt.value=w.worldNumber;ca('world').append(opt);});
+  ca('refresh').addEventListener('click',loadCreatorAnalytics);ca('days').addEventListener('change',loadCreatorAnalytics);ca('world').addEventListener('change',caRenderLevels);
+  ca('export').addEventListener('click',()=>{
+    if(!creatorData||!adminSession)return;
+    const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const rows=[['World','Level','Title','Starts','Solves','Not Solved','Solve Rate','Mistake Sessions'],...caFiltered().map(x=>[x.world,x.level,WORLDS[x.world-1]?.levels[x.level-1]?.title||'',x.starts,x.solves,Math.max(0,x.starts-x.solves),caPct(x.solves,x.starts),x.misses])];
+    const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='formula-fable-level-analytics.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
 
   // Tab switching
@@ -584,6 +672,7 @@
     document.querySelectorAll(".js-admin-panel").forEach((p) => {
       p.hidden = p.id !== `tab-${target}`;
     });
+    if (target==="creator-analytics") loadCreatorAnalytics();
   }
 
   document.querySelectorAll(".js-admin-tab").forEach((btn) => {
@@ -2454,7 +2543,7 @@
     }
   }
 
-  refreshAllBtn.addEventListener("click", loadAllData);
+  refreshAllBtn.addEventListener("click", () => {loadAllData(); if(!document.getElementById("tab-creator-analytics").hidden)loadCreatorAnalytics();});
 
   (async function boot() {
     await detectBackendTransport();

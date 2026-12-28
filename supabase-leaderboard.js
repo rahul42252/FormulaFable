@@ -2137,7 +2137,25 @@
     }
   }
 
+  // Analytics uses the public project key and deliberately not the signed-in JWT.
+  async function recordAnonymousAnalytics(payload) {
+    if (!isConfigured()) return {ok:false,retry:false};
+    try {
+      const res = await fetch(baseUrl()+"/rest/v1/rpc/ff_record_analytics_v1", {
+        method:"POST", headers: {
+          "Content-Type":"application/json", apikey:SUPABASE_ANON_KEY,
+          Authorization:`Bearer ${SUPABASE_ANON_KEY}`
+        }, body:JSON.stringify(payload), keepalive:true
+      });
+      if (!res.ok) return {ok:false,retry:res.status===429||res.status>=500};
+      if (res.status===204) return {ok:true};
+      const data=await res.json().catch(()=>null);
+      return data?.ok===true ? data : {ok:false,retry:false};
+    } catch { return {ok:false,retry:true}; }
+  }
+
   global.FormulaQuestCloudLB = {
+    recordAnonymousAnalytics,
     isConfigured,
     getPlayerId,
     getCurrentUser,

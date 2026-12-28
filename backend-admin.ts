@@ -284,6 +284,14 @@ export function registerAdminBackend(app: Express) {
     });
   });
 
+  app.post('/api/admin/creator-analytics', requireAdmin, async (req: AuthedRequest, res) => {
+    const token = req.admin?.sbToken;
+    if (!token) { res.status(401).json({error:'Admin session expired.'}); return; }
+    const rpc=await sbFetch('/rest/v1/rpc/ff_admin_analytics_v1',{method:'POST', token, apiKey:SUPABASE_ANON_KEY,body:{p_days:Number(req.body?.days)===30?30:7}});
+    if (!rpc.ok) {res.status(rpc.status||500).json({error:rpc.data?.message||'Failed to load creator analytics.'});return;}
+    res.json({ok:true,metrics:rpc.data});
+  });
+
   app.get('/api/admin/analytics', requireAdmin, async (req: AuthedRequest, res) => {
     const token = adminTokenFor(req);
     const rpc = await sbFetch('/rest/v1/rpc/admin_get_analytics', { method: 'POST', token, body: {} });

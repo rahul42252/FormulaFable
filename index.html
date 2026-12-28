@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=54" />
+  <link rel="stylesheet" href="./styles.css?v=55" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
   <link rel="stylesheet" href="./study.css?v=2">
   <link rel="stylesheet" href="./tutorial.css">
@@ -149,6 +149,10 @@
           <section id="ux-missions" aria-label="Daily missions"></section>
         </div>
       </div>
+<aside id="analytics-consent" class="analytics-consent" data-ff-analytics-consent hidden>
+        <div><strong>Help improve Formula Fable?</strong><p>Share optional, anonymous gameplay counts. No account details, formulas or advertising trackers.</p></div>
+        <div class="analytics-choice-row"><button type="button" class="btn btn--primary btn--sm" data-analytics-choice="on">Allow</button><button type="button" class="btn btn--ghost btn--sm" data-analytics-choice="off">No thanks</button></div>
+      </aside>
       <dialog id="review-dialog" aria-labelledby="review-heading">
         <div class="ux-controls"><h2 id="review-heading">My mistakes</h2><button id="review-close">Close ✕</button></div>
         <p>Retry a challenge without changing your score or campaign progress. Solve it without revealing the solution to clear it.</p>
@@ -1148,10 +1152,17 @@
     </main>
   </div>
 
+<dialog id="analytics-preferences" class="analytics-consent-dialog" aria-labelledby="analytics-pref-heading">
+    <h2 id="analytics-pref-heading">Analytics preferences</h2>
+    <p id="analytics-pref-status" role="status"></p>
+    <p>Optional gameplay counts help identify difficult levels and popular tools. We do not attach your account, formula entries, or advertising identifiers. You can change your choice at any time.</p>
+    <div class="analytics-choice-row"><button type="button" class="btn btn--primary" data-analytics-choice="on">Allow analytics</button><button type="button" class="btn btn--ghost" data-analytics-choice="off">Turn off</button><button type="button" class="btn btn--ghost" id="analytics-preferences-close">Close</button></div>
+  </dialog>
   <!-- Persistent Legal & Support Footer (visible across all screens) -->
   <footer id="site-footer" class="site-footer site-footer--game" aria-label="Legal and Support Links">
     <nav class="site-footer__nav">
       <a href="https://rahul42252.github.io/FormulaFable/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+      <span class="site-footer__sep" aria-hidden="true">·</span><button id="analytics-settings" type="button" hidden>Analytics preferences</button>
       <span class="site-footer__sep" aria-hidden="true">·</span>
       <a href="https://rahul42252.github.io/FormulaFable/privacy.html#data-deletion" target="_blank" rel="noopener noreferrer">User Data Deletion</a>
       <span class="site-footer__sep" aria-hidden="true">·</span>
@@ -2505,10 +2516,10 @@
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=11"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=26"></script>
+  <script src="./supabase-leaderboard.js?v=27"></script>
   <script src="./realtime.js?v=9"></script>
   <script src="./goal-streak.js"></script>
-  <script src="./app.js?v=75"></script>
+  <script src="./app.js?v=76"></script>
   <dialog id="lesson" aria-labelledby="lesson-title">
     <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
     <h2 id="lesson-title"></h2>
@@ -2527,7 +2538,7 @@
     <footer><label><input type="checkbox" id="lesson-disable"> Skip future intros</label><button id="lesson-play">Let's play ▶</button></footer>
   </dialog>
   <script src="./lessons.js"></script>
-  <script src="./tutorial.js"></script>
+  <script src="./tutorial.js?v=2"></script>
   <script src="./public/club.js"></script>
   <script src="./public/career-data.js"></script>
   <script src="./public/career.js?v=2"></script>

@@ -119,6 +119,7 @@
     el('task').textContent=getCurrentLevel().title;
     paint();
     dialog.showModal();
+    window.FFAnalytics?.feature('tutorial');
     write('seen:'+lesson.id,'1');
     lesson.keys.forEach(k=>write('skill:'+k,'1'));
     if(reduced.matches){position=9;paint();pause()}

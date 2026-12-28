@@ -1541,6 +1541,7 @@ function renderWorldMap() {
         actionBtn.textContent = "Login / Register to Unlock";
         actionBtn.addEventListener("click", () => {
           playSound("playClick");
+          window.FFAnalytics?.gate(world.worldNumber);
           openAuthPromptModal(
             "register",
             `🔓 Register free in 10 seconds to unlock World ${world.worldNumber}–100 and keep all your progress!`
@@ -3301,6 +3302,7 @@ function applyInteractiveSolution(level) {
 
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
   if (requiresWorldLogin(worldIndex)) {
+    window.FFAnalytics?.gate(worldIndex+1);
     openAuthPromptModal(
       "register",
       `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
@@ -3326,6 +3328,7 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
 
   const world = getCurrentWorld();
   const level = getCurrentLevel();
+  if (currentScreenEl===gameScreen) window.FFAnalytics?.campaignStart(world.worldNumber, level.levelNumber);
   const coreTotal = getWorldCoreLevels(world).length;
   lockedCells = new Set(Object.keys(level.cells));
 
@@ -3752,6 +3755,7 @@ function startTimedQuestionClock() {
 }
 
 function loadChallengeIntoWorkspace(mode, scenario, badgeText, feedbackText, isBonusPill = false) {
+  window.FFAnalytics?.feature(mode === "multiplayer" ? "duel" : scenario?.reviewKey ? "review" : mode);
   stopTimedQuestionClock();
   closeCelebration();
   currentMode = mode;
@@ -4275,6 +4279,7 @@ function openWorldMap() {
 
 function openWorldLevel(worldIndex, levelIndex) {
   if (requiresWorldLogin(worldIndex)) {
+    window.FFAnalytics?.gate(worldIndex+1);
     openAuthPromptModal(
       "register",
       `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
@@ -8481,6 +8486,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function openMultiplayerModal() {
+    window.FFAnalytics?.feature("lobby");
     playSound("playClick");
     if (quickMatchState.active) {
       showMpOverlayView("quickmatch");
@@ -14220,4 +14226,138 @@ startWithFacebookInstantFallback();
   });
   gridBody.addEventListener("mouseleave",()=>references(formulaInput.value));
   new MutationObserver(()=>references(formulaInput.value)).observe(gridBody,{childList:true});
+})();
+
+
+// Optional, first-party gameplay analytics. The ID is generated in memory per
+// game launch; never attach the cloud account, a formula, free text or a user ID.
+(function initCreatorAnalytics() {
+  const cards = document.querySelectorAll('[data-ff-analytics-consent]');
+  const settings = document.getElementById('analytics-settings');
+  const dialog = document.getElementById('analytics-preferences');
+  const host = location.hostname;
+  const platform = host === 'rahul42252.github.io' ? 'pages' :
+    /(^|\.)itch\.(io|zone)$/.test(host) ? 'itch' :
+    /(^|\.)(facebook\.com|fbcdn\.net|fbsbx\.com)$/.test(host) ? 'facebook' : 'other';
+  // Development previews and unrecognized hosts never transmit telemetry.
+  if (platform === 'other' || !CloudLB?.recordAnonymousAnalytics || !globalThis.crypto?.randomUUID) return;
+  const preferenceKey = 'ff-anonymous-analytics-v1';
+  const features = new Set(['campaign','practice','daily','timed','duel','lobby','tutorial','interview','pro','teams','rewards','review','shop','friends','leaderboard','learning_plan','learning_stats','badges','live_chat','how_to_play']);
+  let preference = null;
+  try { preference = localStorage.getItem(preferenceKey); } catch {}
+  if (!['on','off'].includes(preference)) preference = null;
+  let session = null, queue = [], seen = new Set(), timer = null, sending = false;
+  let needsStart = false, retryCount = 0, lastEventAt = 0;
+  let blocked = false;
+  const clearTimer = () => { if (timer !== null) clearTimeout(timer); timer = null; };
+  function syncUI() {
+    cards.forEach(el => { el.hidden = preference !== null; });
+    if (settings) settings.hidden = false;
+    const status = document.getElementById('analytics-pref-status');
+    if (status) status.textContent = preference === 'on' ? 'Optional gameplay analytics: on' : 'Optional gameplay analytics: off';
+  }
+  function newSession() {
+    session = crypto.randomUUID(); queue = []; seen = new Set();
+    blocked = false; needsStart = true; retryCount = 0; lastEventAt = Date.now();
+  }
+  function schedule(delay = 1200) {
+    if (preference !== 'on' || blocked || timer !== null) return;
+    timer = setTimeout(() => { timer = null; flush(); }, delay);
+  }
+  async function flush() {
+    clearTimer();
+    if (preference !== 'on' || blocked || sending || !session || (!needsStart && !queue.length)) return;
+    const activeId = session, batch = queue.splice(0, 20);
+    const device = innerWidth <= 600 ? 'phone' : innerWidth <= 1024 ? 'tablet' : 'desktop';
+    sending = true;
+    let result;
+    try { result = await CloudLB.recordAnonymousAnalytics({p_session:activeId,p_platform:platform,p_device:device,p_events:batch}); }
+    catch { result = {ok:false,retry:true}; }
+    finally { sending = false; }
+    if (preference !== 'on' || activeId !== session) {
+      if (preference === 'on' && session) schedule();
+      return;
+    }
+    if (result?.ok) {
+      needsStart = false; retryCount = 0;
+      if (result.expired) { newSession(); batch.forEach(enqueue); }
+    } else if (result?.retry && retryCount < 2) {
+      queue.unshift(...batch); retryCount++; schedule(3000 * retryCount); return;
+    } else {
+      // Missing migrations, quota/API errors, or repeated offline failures must
+      // never disturb gameplay or create a busy retry loop.
+      blocked = true; queue = []; return;
+    }
+    if (needsStart || queue.length) schedule();
+  }
+  function enqueue(entry) {
+    if (preference !== 'on') return;
+    if (!session || (Date.now() - lastEventAt > 30 * 60 * 1000 && !sending && !queue.length)) newSession();
+    lastEventAt = Date.now();
+    if (blocked) return;
+    const signature = [entry.kind, entry.world || 0, entry.level || 0, entry.feature || ''].join(':');
+    if (seen.has(signature) || seen.size >= 150) return;
+    seen.add(signature); queue.push(entry); schedule(queue.length >= 20 ? 0 : 1200);
+  }
+  function feature(name) { if (features.has(name)) enqueue({kind:'feature',feature:name}); }
+  function campaign(kind, w, l) {
+    if (Number.isInteger(w) && w>=1 && w<=100 && Number.isInteger(l) && l>=1 && l<=6)
+      enqueue({kind,world:w,level:l});
+  }
+  function currentCampaign(kind) {
+    if (currentMode !== 'campaign' || currentScreenEl !== gameScreen) return;
+    const w = getCurrentWorld(), l = getCurrentLevel();
+    if (w && l) campaign(kind,w.worldNumber,l.levelNumber);
+  }
+  window.FFAnalytics = {
+    feature,
+    campaignStart(w,l) { feature('campaign'); campaign('start',w,l); },
+    gate(w) { if (Number.isInteger(w) && w>=3 && w<=100) enqueue({kind:'gate',world:w}); }
+  };
+  function choose(on) {
+    if (preference === (on ? 'on' : 'off')) { syncUI(); if (dialog?.open) dialog.close(); return; }
+    preference = on ? 'on' : 'off';
+    try { localStorage.setItem(preferenceKey, preference); } catch {}
+    clearTimer(); queue = []; seen.clear(); session = null; needsStart = false; blocked = false;
+    if (on) { newSession(); if (currentMode === 'campaign' && currentScreenEl === gameScreen) { feature('campaign'); currentCampaign('start'); } schedule(); }
+    syncUI();
+    if (dialog?.open) dialog.close();
+  }
+  document.querySelectorAll('[data-analytics-choice]').forEach(b => b.addEventListener('click',() => choose(b.dataset.analyticsChoice === 'on')));
+  settings?.addEventListener('click',() => { syncUI(); if (!dialog.open) dialog.showModal(); });
+  document.getElementById('analytics-preferences-close')?.addEventListener('click',() => dialog.close());
+  window.addEventListener('storage',e => {
+    if (e.key !== preferenceKey) return;
+    preference = ['on','off'].includes(e.newValue) ? e.newValue : null;
+    clearTimer(); queue=[]; seen.clear(); session=null; needsStart=false; blocked=false;
+    if (preference === 'on') { newSession(); schedule(); }
+    syncUI();
+  });
+  window.addEventListener('ff:screen',() => queueMicrotask(() => {
+    if (currentScreenEl === gameScreen && currentMode === 'campaign') { feature('campaign'); currentCampaign('start'); }
+  }));
+  window.addEventListener('ff:solve',e => {
+    const m = /^W(\d+)-L(\d+)$/i.exec(e.detail?.key || '');
+    if (m) { campaign('start',+m[1],+m[2]); campaign('solve',+m[1],+m[2]); }
+  });
+  window.addEventListener('ff:miss',() => currentCampaign('miss'));
+  window.addEventListener('ff:hint',() => currentCampaign('hint'));
+  // Fixed selectors only; no text, URL, input value or user identifier is read.
+  const tracked = [
+    ['#review-open','review'],['#career-open','interview'],['#career [data-tab="interview"]','interview'],
+    ['#career [data-tab="pro"]','pro'],['#career [data-tab="teams"]','teams'],
+    ['.club-open','rewards'],['#start-shop-btn,#shop-open-btn,.js-shop-open-btn','shop'],
+    ['.js-friends-open-btn','friends'],['#map-leaderboard-btn,#view-leaderboard-btn,#weekend-leaderboard-btn,#friends-lb-btn','leaderboard'],
+    ['#study-edit','learning_plan'],['#ux-dashboard,#ux-stats','learning_stats'],['.open-collection','badges'],
+    ['#start-practice-btn,#map-practice-btn','practice'],['#daily-challenge-btn,#map-daily-btn','daily'],
+    ['#ux-timed,#club-run','timed'],['#how-to-play-btn','how_to_play'],['#chat-fab','live_chat']
+  ];
+  document.addEventListener('click',e => {
+    if (!(e.target instanceof Element) || !e.isTrusted) return;
+    for (const [selector,name] of tracked) if (e.target.closest(selector)) feature(name);
+  },true);
+  document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide',flush);
+  syncUI();
+  if (preference === 'on') { newSession(); schedule(); }
 })();

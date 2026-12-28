@@ -7,6 +7,38 @@
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=46" />
   <style>
+
+    .ca{--ca-accent:#17864c;--ca-tint:rgba(23,134,76,.12)}
+    [data-theme=dark] .ca{--ca-accent:#72e5af;--ca-tint:rgba(114,229,175,.13)}
+    .ca h2{font-size:clamp(1.45rem,3vw,2rem);margin:.18rem 0}.ca h3{font-size:1.1rem;margin:0 0 .35rem}.ca h4{margin:1rem 0 .35rem}
+    .ca p{color:var(--text-secondary);font-size:.9rem;margin:.25rem 0 .75rem;line-height:1.45}
+    .ca-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+    .ca-eyebrow{font-weight:800;letter-spacing:.10em;font-size:.77rem;color:var(--ca-accent)}
+    .ca-controls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px}
+    .ca-controls label{display:grid;gap:4px;font-size:.76rem;font-weight:700;color:var(--text-secondary)}
+    .ca-controls select{max-width:100%;min-width:115px}
+    .ca-status{padding:10px 14px;background:var(--ca-tint);border-radius:10px;border-left:3px solid var(--ca-accent)}
+    .ca-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0}
+    .ca-kpi{padding:15px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--bg-surface);min-width:0;box-shadow:0 4px 14px #00000009}
+    .ca-kpi small{font-weight:700;color:var(--text-secondary);display:block;line-height:1.3}
+    .ca-kpi strong{font-size:clamp(1.6rem,3vw,2.2rem);display:block;margin-top:7px;color:var(--text-primary)}
+    .ca-kpi span{color:var(--ca-accent);font-size:.77rem}
+    .ca-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .ca-card{padding:16px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--bg-surface);margin:0 0 12px;min-width:0}
+    .ca-bar-row{display:grid;grid-template-columns:minmax(82px,1fr) minmax(60px,1.6fr) auto;align-items:center;gap:9px;margin:10px 0;font-size:.85rem}
+    .ca-bar{height:12px;background:var(--ca-tint);border-radius:7px;overflow:hidden;min-width:0}
+    .ca-bar i{display:block;height:100%;background:var(--ca-accent);border-radius:7px}
+    .ca-bar-row b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.83rem}
+    .ca-daily-row{display:grid;grid-template-columns:65px minmax(55px,1fr) auto;align-items:center;gap:9px;margin:7px 0;font-size:.82rem}
+    .ca-day-track{height:13px;background:var(--ca-tint);border-radius:7px;overflow:hidden;position:relative}
+    .ca-day-track i{position:absolute;top:0;left:0;height:100%;background:var(--ca-accent);opacity:.42}
+    .ca-day-track em{position:absolute;top:0;left:0;height:100%;background:var(--ca-accent)}
+    .ca-callout{border-left:3px solid var(--ca-accent);padding:10px 12px;background:var(--ca-tint);border-radius:7px;font-size:.86rem;margin:12px 0}
+    .ca-table{white-space:nowrap}.ca-table td:first-child{white-space:normal;min-width:175px}.ca-table td:not(:first-child){font-variant-numeric:tabular-nums}
+    .ca-history-wrap{max-height:440px;overflow:auto}
+    .ca-muted{color:var(--text-secondary);font-size:.8rem}
+    @media(max-width:760px){.ca-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ca-columns{grid-template-columns:1fr}}
+    @media(max-width:400px){.ca-card{padding:12px}.ca-kpi{padding:12px}.ca-controls{width:100%}.ca-controls button{flex:1;min-height:40px}}
     body {
       background: var(--bg-app);
       color: var(--text-primary);
@@ -548,6 +580,7 @@
 
     <nav class="admin-tabs" role="tablist">
       <button class="btn btn--primary btn--sm js-admin-tab" data-tab="overview" type="button">📊 Overview &amp; Game Analysis</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="creator-analytics" type="button">📈 Player Analytics</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="users" type="button">👥 Users &amp; Progress</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="frontend" type="button">🎛️ Frontend Control Center</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="content" type="button">🧩 Levels &amp; Scenarios</button>
@@ -562,6 +595,34 @@
       <div id="admin-kpi-grid" class="admin-kpi-grid"></div>
       <h3 style="margin-bottom:8px;">Campaign Structure Analysis</h3>
       <div id="admin-game-structure" class="admin-table-wrap"></div>
+    </section>
+
+    <section id="tab-creator-analytics" class="admin-panel js-admin-panel ca" hidden>
+      <div class="ca-head">
+        <div><span class="ca-eyebrow">CREATOR INSIGHTS</span><h2>Player Analytics</h2><p>Identify where learners stop, which features they explore and how far they progress.</p></div>
+        <div class="ca-controls"><label>Reporting window <select id="ca-days" class="practice-input"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><button id="ca-refresh" type="button" class="btn btn--primary">Refresh data</button></div>
+      </div>
+      <p id="ca-status" class="ca-status" role="status">Select this tab to load analytics.</p>
+      <div id="ca-body" hidden>
+        <div id="ca-kpis" class="ca-kpis"></div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>Campaign engagement funnel</h3><p>Opted-in page sessions, not unique people. A start without a solve is a drop-off indicator, not proof that a player quit.</p><div id="ca-funnel"></div><div id="ca-gate" class="ca-callout"></div></section>
+          <section class="ca-card"><h3>Daily sessions</h3><p>Sessions opened and sessions that solved a campaign challenge (UTC).</p><div id="ca-daily"></div></section>
+        </div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>Feature engagement</h3><p>Number of consenting sessions that opened each tool.</p><div id="ca-features"></div></section>
+          <section class="ca-card"><h3>Platform &amp; device</h3><p>Broad categories only; no fingerprints or account identifiers.</p><h4>Platforms</h4><div id="ca-platforms"></div><h4>Device categories</h4><div id="ca-devices"></div></section>
+        </div>
+        <section class="ca-card">
+          <div class="ca-head"><div><h3>Challenge drop-off</h3><p>One start or solve per level per session; sorted by most starts without a solve. Fewer than 5 starts is a small sample.</p></div><div class="ca-controls"><label>World <select id="ca-world" class="practice-input"><option value="0">All worlds</option></select></label><button class="btn btn--ghost" id="ca-export" type="button">Export CSV</button></div></div>
+          <div class="admin-table-wrap"><table class="admin-table ca-table"><thead><tr><th>Challenge</th><th>Starts</th><th>Solves</th><th>Not solved</th><th>Solve rate</th><th>Mistake sessions</th></tr></thead><tbody id="ca-levels"></tbody></table></div><p id="ca-level-count" class="ca-muted"></p>
+        </section>
+        <section class="ca-card">
+          <div class="ca-head"><div><span class="ca-eyebrow">EXISTING CLOUD PROGRESS</span><h3>Registered players' campaign reach</h3><p>All-time saved progress, independent of the selected date range. Reached = at least one solved level; completed = all six solved. Guest progress before tracking is not available.</p></div></div>
+          <div id="ca-history-summary" class="ca-callout"></div>
+          <div class="admin-table-wrap ca-history-wrap"><table class="admin-table ca-table"><thead><tr><th>World</th><th>Players reached</th><th>Players completed</th><th>Completion rate</th></tr></thead><tbody id="ca-history"></tbody></table></div>
+        </section>
+      </div>
     </section>
 
     <!-- Tab 2: Users & Progress -->
@@ -1421,7 +1482,7 @@
   <script src="./levels.js?v=5"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./templates-catalog.js?v=1"></script>
-  <script src="./admin.js?v=8"></script>
+  <script src="./admin.js?v=9"></script>
 <script>
   (() => {
     const controls=document.querySelectorAll('.ff-theme');
