@@ -3575,8 +3575,9 @@ body.ff-app-shell > .screen,
   padding: 0;
   margin: 0;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--excel-green-dark);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -6414,5 +6415,4 @@ input.practice-input::placeholder,.auth-form input::placeholder {color:var(--tex
 #analytics-preferences-close{grid-column:1/-1;min-height:36px;border-color:transparent}
 .analytics-consent-dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--border-color,#829c92);border-radius:14px;padding:20px;background:var(--bg-surface,#fff);color:var(--text-primary,#17382c)}
 .analytics-consent-dialog::backdrop{background:#0008}
-#analytics-settings{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;padding:3px;font:inherit}
 @media(max-width:480px){.analytics-consent{padding:10px;gap:8px}.analytics-choice-row{width:100%}}
