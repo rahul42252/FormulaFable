@@ -14094,6 +14094,11 @@ startWithFacebookInstantFallback();
     el("home-world-count").textContent=WORLDS.length;
     el("home-level-count").textContent=getTotalLevelCount();
     el("home-badge-count").textContent=BADGES.length;
+    const returning=!resumeBtn.hidden && !!gameState.lastPlayed;
+    const hero=el("home-headline");
+    hero.replaceChildren(returning?"Continue your":"Learn Excel.",document.createElement("br"),returning?"Excel adventure.":"Build real skills.");
+    el("home-eyebrow-copy").textContent=returning?"Ready for your next challenge?":"Level up your spreadsheet skills";
+    el("home-intro").textContent=returning?"Pick up where you left off, or choose another way to train.":"Solve real-life formula challenges and progress from your first SUM to advanced Excel. Play at your own pace.";
     playBtn.textContent=resumeBtn.hidden?"Start playing":"Explore all worlds";
     if(!resumeBtn.hidden && gameState.lastPlayed){
       const {worldIndex,levelIndex}=gameState.lastPlayed;
