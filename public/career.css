@@ -1,0 +1,68 @@
+#career-open,#career .career-hero {
+ background:radial-gradient(ellipse at top right,#237862,transparent 62%),#102e38;
+ border:1px solid #337261;border-radius:16px;padding:18px;color:white
+}
+#career-open {
+ width:100%;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+ margin-top:12px;text-align:left;font:inherit;cursor:pointer;padding:13px 16px
+}
+#career-open:hover {box-shadow:0 0 0 2px #51c894}
+#career-open b {background:#ffffff25;border-radius:50%;padding:6px 10px}
+#start-screen #career-open small {display:block;text-transform:none;font-size:.81rem;letter-spacing:0;font-weight:500;color:#baf6de;margin-top:3px}
+#career {width:min(95vw,640px);max-height:93dvh;overscroll-behavior:contain;margin:auto;padding:22px;border:1px solid var(--border-strong);border-radius:22px;background:var(--bg-surface);color:var(--text-main);text-align:left;box-shadow:0 20px 72px #05132666}
+#career::backdrop {background:#05172dc4;backdrop-filter:blur(5px)}
+#career :is(header,nav,.career-row) {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#career :is(button,input,select) {border:1px solid var(--border-strong);background:var(--bg-header);color:inherit;border-radius:10px;font:inherit;font-size:.9rem;padding:11px;min-width:0}
+#career button {cursor:pointer;font-weight:700}
+#career button:hover {border-color:var(--excel-green)}
+#career :is(input,select) {display:block;width:100%;margin-top:6px}
+#career label {display:block;font-size:.86rem;font-weight:650;margin:14px 0}
+#career :is(.career-main,[aria-pressed=true]) {background:#086347;color:#fff;border-color:#086347}
+#career .career-main {width:100%;padding:13px}
+#career .career-row>* {flex:1}
+#career nav {margin:14px 0}
+#career nav button {flex:1}
+#career :is(h2,h3,p) {margin:0}
+#career h2 {font-size:1.23rem}
+#career h3 {font-size:1.25rem;line-height:1.3;margin:6px 0}
+#career p {font-size:.9rem;line-height:1.5;color:var(--text-muted);margin:10px 0}
+#career .career-hero p {color:#dcf8ee;margin:5px 0 0}
+#career small {font-weight:750;font-size:.73rem;letter-spacing:.06em;color:var(--excel-green-dark)}
+#career .career-hero small {color:#94efc1}
+#career table {width:100%;border-collapse:collapse;font-size:.88rem;text-align:center;table-layout:fixed;margin:16px 0}
+#career :is(td,th) {border:1px solid var(--border-strong);padding:8px 3px;overflow-wrap:anywhere}
+#career th {background:var(--bg-header)}
+#career tr>:first-child {width:30px}
+#career progress {width:100%;accent-color:#11a876;margin:8px 0}
+#career .career-box,#career details {padding:12px;border:1px solid var(--border-subtle);border-radius:12px;margin:10px 0;background:var(--bg-header);font-size:.88rem}
+#career summary {cursor:pointer;font-weight:700}
+#career code,#career-formula {font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+#career #career-formula {font-size:1rem}
+#career #career-error {color:var(--error-red)}
+#career .career-good {color:var(--excel-green-dark)}
+#career #career-clock {font-variant-numeric:tabular-nums}
+#career .career-code {font:700 1.12rem ui-monospace,monospace;letter-spacing:.08em}
+#career .career-warn {color:var(--error-red)}
+@media(max-width:760px){
+ #career-open {margin:0;order:1}
+ #career {padding:14px}
+ #career :is(button,td,th,select) {font-size:.8rem}
+ #career nav button {padding:10px 4px}
+ #career .career-hero {padding:14px}
+ #career h3 {font-size:1.1rem}
+}
+#career button:disabled {cursor:default;opacity:.5}
+#career .career-box.career-row button {flex:none}
+#career .career-box.career-row span {font-size:.8rem;color:var(--text-muted)}
+#career #career-code {font:700 1.08rem ui-monospace,monospace;letter-spacing:.05em}
+#career .career-unit {font-size:.82rem;font-weight:650;margin-bottom:6px}
+#career .career-source {font-size:.76rem;color:var(--text-muted);line-height:1.65}
+#career .career-source a {display:inline-block;color:var(--excel-green-dark);text-decoration:underline;text-underline-offset:2px}
+#career table {margin:6px 0;font-variant-numeric:tabular-nums}
+#career tbody tr:first-child {font-weight:700;background:var(--bg-header)}
+@media(max-width:480px){
+ #career table :is(td,th) {font-size:clamp(.68rem,3.1vw,.81rem);padding:6px 2px}
+ #career tr>:first-child {width:20px}
+ #career #career-body>h3 {font-size:1.01rem}
+ #career details {padding:8px}
+}
