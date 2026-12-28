@@ -1,0 +1,23 @@
+.health-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.health-head h2{font-size:clamp(1.45rem,3vw,2rem);margin:.1rem 0 .3rem;color:var(--text-primary)}
+.health-head p,.health-note{margin:.25rem 0;font-size:.87rem;line-height:1.5;color:var(--text-secondary)}
+.health-head button{min-height:40px;white-space:normal}
+.health-summary{padding:10px 13px;line-height:1.5;font-size:.87rem;background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:10px;overflow-wrap:anywhere}
+.health-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.health-row{--health-fg:var(--text-secondary);--health-bg:var(--bg-app);min-width:0;padding:14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-surface)}
+.health-row[data-state=ok]{--health-fg:#146737;--health-bg:#d9fbe7}
+.health-row[data-state=fail]{--health-fg:#9f1239;--health-bg:#ffe4e6}
+.health-row[data-state=slow],.health-row[data-state=pending]{--health-fg:#854d0e;--health-bg:#fef3c7}
+.health-row[data-state=unknown]{--health-fg:#374151;--health-bg:#e5e7eb}
+[data-theme=dark] .health-row[data-state=ok]{--health-fg:#a7f3d0;--health-bg:#18432e}
+[data-theme=dark] .health-row[data-state=fail]{--health-fg:#fecdd3;--health-bg:#601d31}
+[data-theme=dark] .health-row[data-state=slow],[data-theme=dark] .health-row[data-state=pending]{--health-fg:#fde68a;--health-bg:#56391c}
+[data-theme=dark] .health-row[data-state=unknown]{--health-fg:#d3d9e2;--health-bg:#293446}
+.health-row-title{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+.health-row-title h3{font-size:1rem;margin:0}
+.health-state{background:var(--health-bg);color:var(--health-fg);font-size:.76rem;font-weight:700;border-radius:20px;padding:4px 9px;white-space:nowrap}
+.health-time{font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+.health-detail{margin:.7rem 0 .4rem;line-height:1.48;font-size:.86rem;overflow-wrap:anywhere;color:var(--text-primary)}
+.health-row a,.health-links a{font-size:.82rem;color:var(--text-primary);text-decoration:underline;overflow-wrap:anywhere;text-underline-offset:2px}
+.health-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px}
+@media(max-width:700px){.health-grid{grid-template-columns:1fr}.health-head button{flex:1}}

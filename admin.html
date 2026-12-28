@@ -6,6 +6,7 @@
   <title>Formula Fable · Backend Admin Control</title>
   <link rel="icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./styles.css?v=46" />
+  <link rel="stylesheet" href="./admin-health.css?v=1" />
   <style>
 
     .ca{--ca-accent:#17864c;--ca-tint:rgba(23,134,76,.12)}
@@ -587,6 +588,7 @@
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="moderation" type="button">🏆 Leaderboard &amp; Social</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="chatmod" type="button">🛡️ Chat Moderation &amp; Audit</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="shop" type="button">🛍️ Shop &amp; Templates</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="system-health" type="button">🩺 System Health</button>
     </nav>
 
     <!-- Tab 1: Overview -->
@@ -623,6 +625,22 @@
           <div class="admin-table-wrap ca-history-wrap"><table class="admin-table ca-table"><thead><tr><th>World</th><th>Players reached</th><th>Players completed</th><th>Completion rate</th></tr></thead><tbody id="ca-history"></tbody></table></div>
         </section>
       </div>
+    </section>
+
+    <!-- On-demand system health; separate from continuous service monitoring. -->
+    <section id="tab-system-health" class="admin-panel js-admin-panel" hidden>
+      <div class="health-head"><div><h2>System Health</h2><p>Check the services Formula Fable depends on before publishing or investigating a player report.</p></div><button type="button" id="health-check-btn" class="btn btn--primary">Run health checks</button></div>
+      <div id="health-summary" class="health-summary" role="status">Not checked yet. Run a quick, read-only check when needed.</div>
+      <div class="health-grid">
+        <article class="health-row" data-health-probe="auth" data-state="idle"><div class="health-row-title"><h3>Authentication</h3><span class="health-state">Not checked</span></div><p class="health-detail">Checks the Supabase authentication service without trying to sign in.</p><span class="health-time"></span><div><a href="https://status.supabase.com/" target="_blank" rel="noopener noreferrer">Supabase status ↗</a></div></article>
+        <article class="health-row" data-health-probe="database" data-state="idle"><div class="health-row-title"><h3>Database API</h3><span class="health-state">Not checked</span></div><p class="health-detail">Reads only the public game configuration ID.</p><span class="health-time"></span><div><a href="https://status.supabase.com/" target="_blank" rel="noopener noreferrer">Supabase status ↗</a></div></article>
+        <article class="health-row" data-health-probe="realtime" data-state="idle"><div class="health-row-title"><h3>Multiplayer Realtime</h3><span class="health-state">Not checked</span></div><p class="health-detail">Opens one temporary WebSocket and verifies a heartbeat, without joining any lobby.</p><span class="health-time"></span><div><a href="https://status.supabase.com/" target="_blank" rel="noopener noreferrer">Supabase status ↗</a></div></article>
+        <article class="health-row" data-health-probe="pages" data-state="idle"><div class="health-row-title"><h3>GitHub Pages game</h3><span class="health-state">Not checked</span></div><p class="health-detail">Checks that the live game HTML is being served.</p><span class="health-time"></span><div><a href="https://rahul42252.github.io/FormulaFable/" target="_blank" rel="noopener noreferrer">Open live game ↗</a></div></article>
+        <article class="health-row" data-health-probe="pages-release" data-state="idle"><div class="health-row-title"><h3>GitHub Pages deployment</h3><span class="health-state">Not checked</span></div><p class="health-detail">Reads the latest main-branch Pages workflow status.</p><span class="health-time"></span><div><a href="https://github.com/rahul42252/FormulaFable/actions" target="_blank" rel="noopener noreferrer">GitHub Actions ↗</a></div></article>
+        <article class="health-row" data-health-probe="itch-release" data-state="idle"><div class="health-row-title"><h3>itch.io deployment</h3><span class="health-state">Not checked</span></div><p class="health-detail">Reads the latest main-branch itch.io upload workflow status. Gameplay cannot be verified cross-origin.</p><span class="health-time"></span><div><a href="https://formulafable.itch.io/formula-fable" target="_blank" rel="noopener noreferrer">Open itch.io game ↗</a></div></article>
+      </div>
+      <p class="health-note">These are point-in-time checks from this browser, not continuous monitoring. A slow result means a response took 1.8 seconds or longer. An unverified check may reflect a network, cross-origin or rate-limit issue, not an outage. Green deployment status means GitHub reported upload success; verify the actual game by opening it. No login credentials or player information are sent, and no multiplayer presence is created.</p>
+      <div class="health-links"><a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer">GitHub service status ↗</a><a href="https://itch.io/" target="_blank" rel="noopener noreferrer">itch.io ↗</a><a href="https://github.com/rahul42252/FormulaFable/actions/workflows/deploy-itch.yml" target="_blank" rel="noopener noreferrer">itch.io upload workflow ↗</a></div>
     </section>
 
     <!-- Tab 2: Users & Progress -->
@@ -1482,6 +1500,7 @@
   <script src="./levels.js?v=5"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./templates-catalog.js?v=1"></script>
+  <script src="./admin-health.js?v=1"></script>
   <script src="./admin.js?v=9"></script>
 <script>
   (() => {

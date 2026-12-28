@@ -2547,6 +2547,8 @@
 
   refreshAllBtn.addEventListener("click", () => {loadAllData(); if(!document.getElementById("tab-creator-analytics").hidden)loadCreatorAnalytics();});
 
+  window.FormulaFableAdminHealth?.init({ supabaseUrl: SUPABASE_URL, apiKey: SUPABASE_ANON_KEY });
+
   (async function boot() {
     await detectBackendTransport();
     const saved = loadSession();
