@@ -759,6 +759,13 @@
     });
   }
 
+  function renderAccountDate(timestamp) {
+    if (!timestamp) return "—";
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "—";
+    return `<time datetime="${date.toISOString()}" title="${escapeHtml(date.toLocaleString())}">${escapeHtml(date.toLocaleDateString(undefined, {day:"2-digit", month:"short", year:"numeric"}))}</time>`;
+  }
+
   function renderUsersTable() {
     const q = (userSearchInput.value || "").trim().toLowerCase();
     const list = cachedUsers.filter((u) => {
@@ -792,7 +799,8 @@
         <td>${doneCount} / ${campaignLevelCount} lvls (W${(Number(prog.highestUnlockedWorldIndex) || 0) + 1})</td>
         <td><strong>${totalPts}</strong></td>
         <td>🔥 ${prog.bestStreak || 0} · 📅 ${prog.dailyState ? prog.dailyState.bestDailyStreak || 0 : 0}d</td>
-        <td>${u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString() : "Never"}</td>
+        <td>${renderAccountDate(u.created_at)}</td>
+        <td>${u.last_sign_in_at ? renderAccountDate(u.last_sign_in_at) : "Never"}</td>
         <td class="admin-row-actions">
           <button class="btn btn--primary btn--sm js-row-edit-btn" type="button">Edit</button>
           <button class="btn btn--ghost btn--sm js-row-mod-btn" type="button">🛡️ Moderate</button>
