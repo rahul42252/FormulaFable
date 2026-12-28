@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./tutorial.css">
   <link rel="stylesheet" href="./public/club.css">
   <link rel="stylesheet" href="./public/career.css?v=2">
+  <link rel="stylesheet" href="./public/feedback.css?v=1">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
@@ -2452,6 +2453,24 @@
     <span>Feedback / Report a Bug</span>
   </a>
 
+  <!-- Voluntary, anonymous report inbox. Existing external feedback form remains available. -->
+  <dialog id="ff-report-dialog" aria-labelledby="ff-report-title">
+    <header class="ff-report-head"><h2 id="ff-report-title">Feedback / Report a Bug</h2><button id="ff-report-close" class="btn btn--ghost btn--sm" type="button">Close ✕</button></header>
+    <p>Send a report directly to the Formula Fable team. No account or email is needed. Only the details you enter are sent; please do not include personal information, passwords, payment details or secrets.</p>
+    <form id="ff-report-form" novalidate>
+      <fieldset id="ff-report-fields">
+        <label>Category <select id="ff-report-category" required><option value="bug">Bug / Error</option><option value="challenge">Challenge / Answer</option><option value="feature">Feature Idea</option><option value="other">General Feedback</option></select></label>
+        <label>Subject <input id="ff-report-subject" maxlength="120" minlength="3" placeholder="What happened?" required></label>
+        <label>Details <textarea id="ff-report-details" maxlength="2000" minlength="10" rows="5" placeholder="Include the world/level if relevant, what you expected and what happened." required></textarea><span class="ff-report-count" id="ff-report-length">0 / 2000</span></label>
+        <div class="ff-report-honeypot" aria-hidden="true"><label>Website <input id="ff-report-website" tabindex="-1" autocomplete="off"></label></div>
+      </fieldset>
+      <p id="ff-report-status" role="status" aria-live="polite" hidden></p>
+      <div class="ff-report-controls"><button id="ff-report-send" type="submit" class="btn btn--primary">Send report</button><button id="ff-report-reset" type="button" class="btn btn--ghost" hidden>Write another report</button></div>
+    </form>
+    <p>Reports are private to authorized admins and retained for 180 days, then cleared on subsequent inbox use. <a href="https://rahul42252.github.io/FormulaFable/privacy.html#player-feedback" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
+    <p>Need a reply? <a href="mailto:formulafable@gmail.com">Email support</a>. You can also use the <a href="https://forms.gle/e9k3Tpp6qdzx6zwF9" target="_blank" rel="noopener noreferrer">original feedback form ↗</a>.</p>
+  </dialog>
+
   <div id="badge-award" role="status" aria-live="polite" hidden></div>
   <dialog id="club" aria-labelledby="club-title">
     <header><h2 id="club-title">League &amp; rewards</h2><button id="club-close" aria-label="Close rewards">✕</button></header>
@@ -2542,5 +2561,6 @@
   <script src="./public/club.js"></script>
   <script src="./public/career-data.js"></script>
   <script src="./public/career.js?v=2"></script>
+  <script src="./public/feedback.js?v=1"></script>
 </body>
 </html>

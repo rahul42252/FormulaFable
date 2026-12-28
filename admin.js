@@ -222,6 +222,13 @@
     }
 
     // Direct Supabase Admin fallback (when hosted statically on GitHub Pages)
+    if (path === "/api/admin/feedback/list") {
+      const data = await sbRest("/rest/v1/rpc/ff_admin_feedback_list_v1", {method:"POST", body:{p_status:opts.body.status,p_category:opts.body.category,p_offset:opts.body.offset,p_limit:opts.body.limit}});
+      return {ok:true,data};
+    }
+    if (path === "/api/admin/feedback/status") {
+      return await sbRest("/rest/v1/rpc/ff_admin_feedback_status_v1", {method:"POST", body:{p_id:opts.body.id,p_status:opts.body.status}});
+    }
     if (path === "/api/admin/creator-analytics") {
       const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v1",{method:"POST",body:{p_days:Number(opts.body?.days)===30?30:7}});
       return {ok:true,metrics};
@@ -597,6 +604,8 @@
     creatorRequest++; creatorData=null; ca("body").hidden=true;
     showLogin("");
   });
+
+  window.FFAdminFeedback?.init({apiReq, isAuthenticated: () => Boolean(adminSession)});
 
   // Creator-only analytics returned by an admin-guarded aggregate RPC.
   const ca = id => document.getElementById('ca-'+id);
