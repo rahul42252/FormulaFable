@@ -14034,18 +14034,28 @@ startWithFacebookInstantFallback();
     const world=resume?WORLDS[resume.worldIndex]:WORLDS.find((w,i)=>
       isWorldUnlocked(i)&&getWorldCompletedCount(w)<w.levels.length);
     study("steps").replaceChildren();
+    study("steps").hidden=!world;
     if(!world){
+      el("home-level-progress").textContent="Campaign complete";
+      study("steps").removeAttribute("aria-valuemax");
+      study("steps").removeAttribute("aria-valuenow");
       study("location").textContent="WORLD MAP";
       study("title").textContent=gameState.levelScores.size+" challenges complete";
       return;
     }
     const solved=l=>gameState.levelScores.has(levelKey(world.worldNumber,l.levelNumber));
+    const completed=world.levels.filter(solved).length;
+    el("home-level-progress").textContent=`${completed}/${world.levels.length} solved`;
+    study("steps").setAttribute("aria-valuemax",String(world.levels.length));
+    study("steps").setAttribute("aria-valuenow",String(completed));
     const index=resume?resume.levelIndex:world.levels.findIndex(l=>!solved(l));
     study("location").textContent="WORLD "+world.worldNumber+"  /  LEVEL "+(index+1)+" OF "+world.levels.length;
     study("title").textContent=world.title;
     world.levels.forEach((l,i)=>{
       const step=document.createElement("i");
       step.className=solved(l)?"passed":i===index?"current":"";
+      step.classList.toggle("bonus",!!l.isBonus);
+      step.setAttribute("aria-hidden","true");
       study("steps").append(step);
     });
   }

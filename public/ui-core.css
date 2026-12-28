@@ -103,3 +103,11 @@ body.ff-app-shell :is(.site-footer__nav a,.site-footer__btn):hover {color: var(-
   .ff-support-dock :is(.chat-fab,.feedback-fab),body.ff-app-shell :where(.btn,.topbar__logo) {transition: none;}
   .ff-support-dock :is(.chat-fab,.feedback-fab):hover,body.ff-app-shell :where(.btn):active {transform: none;}
 }
+
+/* Reserve support space even on desktop and short landscape screens, keeping it off controls. */
+body.ff-app-shell.ff-viewport-lock,body.ff-app-shell .ff-scroll-viewport{touch-action:pan-x pan-y pinch-zoom}
+html:has(body.ff-app-shell){touch-action:pan-x pan-y pinch-zoom}
+.ff-support-dock{position:relative;flex:0 0 auto;background:var(--bg-surface);border-top:1px solid var(--border-subtle);padding:5px clamp(12px,3vw,36px) max(5px,env(safe-area-inset-bottom));box-shadow:none;pointer-events:auto}
+.ff-support-dock :is(.chat-fab,.feedback-fab){min-height:44px;box-shadow:none;border-radius:10px}
+@media(max-height:540px) and (orientation:landscape){.ff-support-dock{position:relative;padding:3px 12px;pointer-events:auto;background:var(--bg-surface);border-top:1px solid var(--border-subtle)}.ff-support-dock :is(.chat-fab,.feedback-fab){min-height:44px}.ff-scroll-viewport .site-footer.site-footer--game{padding:12px}}
+@media(max-width:665px){.ff-support-dock{padding:4px 12px max(4px,env(safe-area-inset-bottom))}}
