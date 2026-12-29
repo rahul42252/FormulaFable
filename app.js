@@ -4307,6 +4307,22 @@ function cleanupActiveMultiplayerDuel() {
   }
 }
 
+// Logo navigation preserves saved campaign progress and uses the existing
+// duel-exit confirmation so a tap never silently abandons an active match.
+function goHomeFromBrand() {
+  playSound("playClick");
+  if (mpRun && !mpRun.matchFinished && typeof window.__requestMultiplayerHome === "function") {
+    window.__requestMultiplayerHome();
+    return;
+  }
+  cleanupActiveMultiplayerDuel();
+  closeCelebration();
+  switchScreen(startScreen);
+}
+document.querySelectorAll(".ff-brand-home").forEach(btn => {
+  btn.addEventListener("click", goHomeFromBrand);
+});
+
 function openWorldMap() {
   cleanupActiveMultiplayerDuel();
   closeCelebration();
@@ -8050,11 +8066,12 @@ function initSocialAndMultiplayerUI() {
     clearBotRoundTimer();
     const round = run.round;
     const scenario = getCurrentLevel();
-    // Allow a learner genuine time to read and enter a spreadsheet formula;
-    // longer formulas are given a longer bot solve time. Vary each round.
+    // The fallback bot should be approachable on a phone, while remaining
+    // competitive. Give learners 30–40s to read, think and type; lengthier
+    // formulas get up to another 15s. Human duels and scoring are unaffected.
     const formulaLength = String(scenario?.solution || "").length;
-    const complexityMs = Math.min(9000, Math.max(0, formulaLength - 18) * 220);
-    const thinkMs = 11000 + complexityMs + Math.floor(Math.random() * 9000);
+    const complexityMs = Math.min(15000, Math.max(0, formulaLength - 18) * 500);
+    const thinkMs = 30000 + complexityMs + Math.floor(Math.random() * 10000);
     run.botTimerId = window.setTimeout(() => {
       if (mpRun !== run || run.matchFinished || run.round !== round || run.botRoundDone) return;
       run.botTimerId = null;
@@ -8805,18 +8822,34 @@ function initSocialAndMultiplayerUI() {
     }
   };
 
+  let mpQuitDestination = "map";
+  function finishMultiplayerQuit(destination) {
+    window.__cleanupMultiplayerDuel();
+    if (destination === "home") {
+      closeCelebration();
+      switchScreen(startScreen);
+    } else {
+      openWorldMap();
+    }
+  }
+  function requestMultiplayerQuit(destination = "map") {
+    mpQuitDestination = destination;
+    if (mpQuitConfirmOverlay) {
+      const text = document.getElementById("mp-quit-confirm-text");
+      if (text) text.textContent = destination === "home"
+        ? "Leave the current duel and return to Home?"
+        : "Leave the current duel room and return to the World Map?";
+      mpQuitConfirmOverlay.hidden = false;
+      if (mpQuitCancelBtn && typeof mpQuitCancelBtn.focus === "function") mpQuitCancelBtn.focus();
+      return;
+    }
+    finishMultiplayerQuit(destination);
+  }
+  window.__requestMultiplayerHome = () => requestMultiplayerQuit("home");
   if (mpQuitDuelBtn) {
     mpQuitDuelBtn.addEventListener("click", () => {
       playSound("playClick");
-      if (mpQuitConfirmOverlay) {
-        mpQuitConfirmOverlay.hidden = false;
-        if (mpQuitCancelBtn && typeof mpQuitCancelBtn.focus === "function") {
-          mpQuitCancelBtn.focus();
-        }
-        return;
-      }
-      window.__cleanupMultiplayerDuel();
-      openWorldMap();
+      requestMultiplayerQuit("map");
     });
   }
   if (mpQuitCancelBtn) {
@@ -8829,8 +8862,7 @@ function initSocialAndMultiplayerUI() {
     mpQuitConfirmBtn.addEventListener("click", () => {
       playSound("playClick");
       if (mpQuitConfirmOverlay) mpQuitConfirmOverlay.hidden = true;
-      window.__cleanupMultiplayerDuel();
-      openWorldMap();
+      finishMultiplayerQuit(mpQuitDestination);
     });
   }
   if (mpQuitConfirmOverlay) {

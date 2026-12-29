@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core');
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(process.env.FF_GAME_ROOT||path.join(__dirname,'..'));
 const clients=new Map(), outgoing=[];
 function attachWS(ws,label){
   const c={ws,label,rooms:new Map()};clients.set(ws,c);
@@ -88,8 +88,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   console.log('BOT FALLBACK AND SAME DUEL REWARDS PASS',JSON.stringify({elapsedCheck:10.1,rounds:3,end:{score:end.score,wins:end.wins,botWins:end.botWins},rewardWrites:rewards.recordCalls.length}));
   // Play again must start a bot rematch, not create a real room.
   await A.click('#mp-play-again-btn');assert((await state(A)).bot);assert.equal((await state(A)).round,0);assert.equal((await state(A)).room,null);
-  await A.clock.runFor(31000);
-  assert((await state(A)).botWins>0,'bot should actually solve rounds');
+  await A.clock.runFor(28500);
+  assert.equal((await state(A)).botWins,0,'bot must give mobile learners at least 30 seconds');
+  await A.clock.runFor(27000);
+  assert((await state(A)).botWins>0,'bot should solve within the 55 second maximum');
   console.log('BOT REMATCH AND AUTO-SOLVE PASS',JSON.stringify(await state(A)));
   await A.close();
 
@@ -142,7 +144,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await H.clock.runFor(10100);await H.waitForFunction(()=>mpRun?.isBotPractice);
   assert.equal((await state(H)).mode,'bonus_race');
   assert(await within(H,'#mp-live-room-pill'));
-  for(let i=0;i<32;i++){
+  await H.clock.runFor(28000);
+  assert.equal((await state(H)).claimed,false,'bonus-race bot must also allow at least 30 seconds');
+  for(let i=0;i<28;i++){
     if((await state(H)).claimed)break;
     await H.clock.runFor(1000);
   }
@@ -150,6 +154,19 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await solve(H);const caught=await state(H);assert.equal(caught.wins,0);assert(caught.score>0);assert.equal(caught.round,0);
   await H.clock.runFor(1300);assert.equal((await state(H)).round,1);
   console.log('BONUS RACE CATCHUP AND 320PX LAYOUT PASS');
+  // The logo must honor the same quit confirmation as the existing Duel button.
+  const home=H.locator('#game-screen .ff-brand-home');
+  await home.click();
+  assert(await H.locator('#mp-quit-confirm-overlay').isVisible());
+  assert.match(await H.locator('#mp-quit-confirm-text').innerText(),/return to Home/);
+  await H.click('#mp-quit-cancel-btn');assert.equal((await state(H)).round,1);
+  assert(await H.locator('#game-screen').isVisible());
+  await home.click();await H.click('#mp-quit-confirm-btn');
+  assert(await H.locator('#start-screen').isVisible());assert.equal((await state(H)).bot,false);
+  await H.clock.runFor(60000);assert(await H.locator('#start-screen').isVisible());
+  assert.equal((await state(H)).room,null);
+  console.log('LOGO HOME DUEL CONFIRMATION AND TIMER CLEANUP PASS');
+
   await H.close();
   assert.deepEqual(errors,[]);
   console.log('ALL QUICK MATCH TESTS PASSED');

@@ -6,7 +6,7 @@
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico?v=2" sizes="any" />
   <link rel="icon" href="./public/android-wayfinder.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=60" />
+  <link rel="stylesheet" href="./styles.css?v=61" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
   <link rel="stylesheet" href="./study.css?v=2">
   <link rel="stylesheet" href="./tutorial.css">
@@ -46,10 +46,7 @@
   <main id="start-screen" class="screen screen--active" aria-label="Start Screen">
     <div class="start-backdrop" aria-hidden="true"></div>
     <header class="home-header">
-      <div class="home-brand">
-        <div class="brand-badge" aria-hidden="true"><img src="./public/android-wayfinder.svg" alt="" width="60" height="60"></div>
-        <div><strong>Formula Fable</strong><small>The Excel learning game</small></div>
-      </div>
+      <button class="home-brand ff-brand-home" type="button" aria-label="Formula Fable Home" title="Home"><span class="brand-badge" aria-hidden="true"><img src="./public/android-wayfinder.svg" alt="" width="60" height="60"></span><span><strong>Formula Fable</strong><small>The Excel learning game</small></span></button>
       <a class="home-android-download-link" href="https://rahul42252.github.io/FormulaFable/android.html" aria-label="Download Android app" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg> <span>Android app</span></a>
       <div class="start-top-right" role="navigation" aria-label="Account and quick controls">
         <button class="btn btn--ghost admin-nav-btn js-admin-open-btn" type="button" hidden>🛡️ Admin</button>
@@ -202,8 +199,8 @@
   <div id="how-to-play-screen" class="screen" aria-label="How to Play" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
         <span class="topbar__world">How to Play</span>
       </div>
       <div class="topbar__hud">
@@ -314,8 +311,8 @@
   <div id="world-map-screen" class="screen" aria-label="World Select Map" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
         <span class="topbar__world">World Map</span>
       </div>
       <nav class="map-links" aria-label="Main navigation">
@@ -471,8 +468,8 @@
   <div id="game-screen" class="screen" aria-label="Game Screen" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
       </div>
       <div class="topbar__hud" aria-label="Game navigation">
         <button id="world-map-btn" class="btn btn--ghost" type="button">
@@ -797,8 +794,8 @@
   <div id="leaderboard-screen" class="screen" aria-label="Leaderboard" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
         <span class="topbar__world">Leaderboard</span>
       </div>
       <div class="topbar__hud">
@@ -873,8 +870,8 @@
   <div id="shop-screen" class="screen" aria-label="Excel Templates Shop" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
         <span class="topbar__world">Excel Templates Shop</span>
       </div>
       <div class="topbar__hud">
@@ -972,8 +969,8 @@
   <div id="friends-screen" class="screen" aria-label="Friends and Players" hidden>
     <header class="topbar">
       <div class="topbar__brand">
-        <img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
-        <span class="topbar__title">Formula Fable</span>
+        <button class="ff-brand-home" type="button" aria-label="Formula Fable Home" title="Return to Home"><img class="topbar__logo ff-wayfinder-logo" src="./public/android-wayfinder.svg" alt="" aria-hidden="true" width="34" height="34">
+        <span class="topbar__title">Formula Fable</span></button>
         <span class="topbar__world">Friends &amp; Players</span>
       </div>
       <div class="topbar__hud">
@@ -2578,7 +2575,7 @@
   <script src="./supabase-leaderboard.js?v=28"></script>
   <script src="./realtime.js?v=9"></script>
   <script src="./goal-streak.js"></script>
-  <script src="./app.js?v=81"></script>
+  <script src="./app.js?v=83"></script>
   <dialog id="lesson" aria-labelledby="lesson-title">
     <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
     <h2 id="lesson-title"></h2>

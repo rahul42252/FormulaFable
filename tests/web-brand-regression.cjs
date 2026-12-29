@@ -13,6 +13,17 @@ try{
   if(width===390&&colorScheme==='dark')await p.screenshot({path:'/tmp/ff-wayfinder-web.png'});
   await p.click('#play-btn');await check(p.locator('#world-map-screen .topbar__logo'));
   assert.equal(await p.locator('#world-map-screen .topbar__logo').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+  await p.locator('#world-map-screen .ff-brand-home').focus();
+  await p.keyboard.press('Enter');assert(await p.locator('#start-screen').isVisible());
+  // All game screens use the same button and screen transition.
+  for(const screen of ['how-to-play-screen','game-screen','leaderboard-screen','shop-screen','friends-screen']){
+   await p.evaluate(id=>{if(id==="game-screen")openWorldLevel(0,0);else switchScreen(document.getElementById(id));},screen);
+   if(screen==="game-screen"&&await p.locator("#lesson[open]").isVisible())await p.click("#lesson-skip");
+   const home=p.locator('#'+screen+' .ff-brand-home');await home.waitFor({state:'visible'});
+   const r=await home.boundingBox();assert(r.height>=44&&r.x>=0&&r.x+r.width<=width+1,JSON.stringify(r));
+   await home.click();assert(await p.locator('#start-screen').isVisible());
+  }
+
   for(const file of ['privacy.html','terms.html','reset-password.html','admin.html']){
     await p.goto(base+file);await check(p.locator('.brand-row img,.brand-badge img,.admin-brand .topbar__logo').filter({visible:true}).first());
   }
