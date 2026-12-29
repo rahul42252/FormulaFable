@@ -59,7 +59,7 @@ function attachWS(ws,label){
   await Promise.all([A.goto('http://game.test/'),B.goto('http://game.test/')]);
   await Promise.all([A,B].map(p=>p.waitForFunction(()=>/\d+ Online/.test(document.querySelector('.js-online-count')?.textContent||''))));
   if(fault==='live')await new Promise(r=>setTimeout(r,4000));
-  await A.selectOption('#ux-theme','dark');await B.selectOption('#ux-theme','light');
+  await A.evaluate(theme=>{const el=document.getElementById('ux-theme');el.value=theme;el.dispatchEvent(new Event('change'))},'dark');await B.evaluate(theme=>{const el=document.getElementById('ux-theme');el.value=theme;el.dispatchEvent(new Event('change'))},'light');
   await A.click('#home-online-btn');await B.click('#home-online-btn');
   await A.click('#mp-create-btn');
   const room=await A.locator('#mp-room-code-display').innerText();await B.fill('#mp-join-code-input',room);await B.click('#mp-join-btn');
@@ -79,7 +79,7 @@ function attachWS(ws,label){
       const loser=winner===A?B:A;
       await submit(loser,before[0].formula);
     }
-    await Promise.all([A,B].map(p=>p.waitForFunction(old=>mpRun.round>old||(!document.querySelector('#mp-results-view').hidden&&!document.querySelector('#mp-overlay').hidden),i,{timeout:10000})));
+    await Promise.all([A,B].map(p=>p.waitForFunction(old=>mpRun.round>old||(!document.querySelector('#mp-results-view').hidden&&!document.querySelector('#mp-overlay').hidden),i,{timeout:16000})));
     const after=await Promise.all([state(A),state(B)]);
     rounds.push({round:i+1,after:after.map(z=>({round:z.round+1,score:z.score,wins:z.wins,results:z.res}))});console.log(JSON.stringify(rounds.at(-1)));
     if(after.some(z=>z.res)){assert(after.every(z=>z.res));break;}

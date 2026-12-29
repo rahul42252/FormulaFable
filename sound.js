@@ -3,7 +3,34 @@
   const SAMPLE_RATE = 22050;
 
   let audioCtx = null;
+  let masterBus = null, effectsBus = null;
   let muted = loadMutePreference();
+  const VOLUME_KEY = "ff-audio:volume";
+  function loadVolume(){
+    try {const stored=global.localStorage.getItem(VOLUME_KEY);if(stored===null)return 1;const v=Number(stored);return Number.isFinite(v)?Math.max(0,Math.min(1,v)):1;}catch{return 1}
+  }
+  let volume = loadVolume();
+  function refreshMasterBus(){
+    if(!masterBus||!audioCtx)return;
+    const now=audioCtx.currentTime;
+    try{masterBus.gain.cancelScheduledValues(now);masterBus.gain.setTargetAtTime(muted?0:volume*volume,now,.025)}catch{masterBus.gain.value=muted?0:volume*volume}
+  }
+  function getVolume(){return volume;}
+  function setVolume(value){
+    const next=Number(value);if(!Number.isFinite(next))return volume;
+    volume=Math.max(0,Math.min(1,next));
+    try{global.localStorage.setItem(VOLUME_KEY,String(volume))}catch{}
+    refreshMasterBus();return volume;
+  }
+  const categoryEnabled = name => {try{return global.localStorage.getItem("ff-audio:"+name)!=="off"}catch{return true}};
+  let musicEnabled = categoryEnabled("music"), effectsEnabled = categoryEnabled("effects");
+  function setCategory(name,enabled){
+    const on=Boolean(enabled);
+    if(name==="music"){musicEnabled=on;if(!on&&audioCtx)fadeOutActiveSource(audioCtx);else if(on&&!muted&&desiredTrack)startMusic(desiredTrack,true,true);}
+    else if(name==="effects"){effectsEnabled=on;if(effectsBus&&audioCtx)effectsBus.gain.setTargetAtTime(on?1:0,audioCtx.currentTime,.015);}
+    else return;
+    try{global.localStorage.setItem("ff-audio:"+name,on?"on":"off")}catch{}
+  }
   let desiredTrack = null; // "home" | "focus" | "celebrate" | "timed"
   let currentPlayingTrack = null;
   let activeSourceNode = null;
@@ -45,6 +72,9 @@
     if (!AudioCtx) return null;
     if (!audioCtx) {
       audioCtx = new AudioCtx();
+      // All game audio flows through one device-local master gain.
+      masterBus=audioCtx.createGain();masterBus.gain.value=muted?0:volume*volume;masterBus.connect(audioCtx.destination);
+      effectsBus=audioCtx.createGain();effectsBus.gain.value=effectsEnabled?1:0;effectsBus.connect(masterBus);
       ensureAudioContextListeners(audioCtx);
     }
     return audioCtx;
@@ -364,7 +394,7 @@
     const clean = normalizeTrackName(trackName);
     desiredTrack = clean;
 
-    if (muted) {
+    if (muted || !musicEnabled) {
       if (audioCtx) fadeOutActiveSource(audioCtx);
       return;
     }
@@ -415,7 +445,7 @@
     };
 
     source.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterBus || ctx.destination);
     source.start(now);
 
     activeSourceNode = source;
@@ -428,70 +458,155 @@
     fadeOutActiveSource(getAudioContext());
   }
 
-  function playTone(freq, startOffset, duration, type = "sine", gainPeak = 0.08) {
-    if (muted) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state !== "running" && typeof ctx.resume === "function") {
-      ctx.resume().catch(() => {});
+  // Curated CC0 interface samples from Kenney. Original gentle fallback
+  // synthesis is available if a local asset fails to load.
+  const effectSamples=Object.create(null),effectBuffers=Object.create(null);
+  const FX_RATE=22050;
+  const effectNames=["click-soft","click-crisp","click-classic","tick","tickAccent","success","error","world","notify","notifyHigh","ready","duelWin","duelEnd","roundLoss","levelUp"];
+  // The cue groups below are the single source of truth for playback and
+  // the Settings picker. Every cue has three compact local sample choices.
+  const cueGroups=[
+    {id:"click",label:"Button click",section:"Interface",options:[["soft","Soft"],["crisp","Crisp"],["classic","Classic"]]},
+    {id:"tick",label:"Countdown tick",section:"Interface",options:[["default","Default"],["soft","Subtle"],["bright","Crisp"]]},
+    {id:"notify",label:"Notifications",section:"Interface",options:[["default","Default"],["soft","Tap"],["bright","Chime"]]},
+    {id:"success",label:"Correct answer",section:"Learning",options:[["default","Default"],["soft","Pluck"],["bright","Sparkle"]]},
+    {id:"error",label:"Try again",section:"Learning",options:[["default","Default"],["soft","Gentle"],["firm","Firm"]]},
+    {id:"levelUp",label:"Level up",section:"Learning",options:[["default","Default"],["soft","Glass"],["bright","Chime"]]},
+    {id:"world",label:"World completed",section:"Learning",options:[["default","Default"],["soft","Simple"],["grand","Celebration"]]},
+    {id:"ready",label:"Matchup",section:"Multiplayer",options:[["default","Default"],["soft","Glide"],["bold","Lift"]]},
+    {id:"duelWin",label:"Duel victory",section:"Multiplayer",options:[["default","Default"],["soft","Clean"],["bright","Fanfare"]]},
+    {id:"duelEnd",label:"Duel ended",section:"Multiplayer",options:[["default","Default"],["soft","Soft"],["bright","Crisp"]]},
+    {id:"roundLoss",label:"Round lost",section:"Multiplayer",options:[["default","Default"],["soft","Drop"],["firm","Firm"]]}
+  ];
+  const variantBase=Object.create(null);
+  for(const group of cueGroups)for(const [option] of group.options){
+    if(group.id!=="click"&&option!=="default"){const key=group.id+"-"+option;effectNames.push(key);variantBase[key]=group.id}
+  }
+  const clickStyles=["soft","crisp","classic"];
+  let clickStyle="soft";
+  try{const chosen=global.localStorage.getItem("ff-audio:click-style");if(clickStyles.includes(chosen))clickStyle=chosen}catch{}
+  function getClickStyle(){return clickStyle}
+  function setClickStyle(style){if(clickStyles.includes(style)){clickStyle=style;try{global.localStorage.setItem("ff-audio:click-style",style)}catch{}}return clickStyle}
+  const cueSelection=Object.create(null);
+  for(const group of cueGroups){
+    if(group.id==="click")continue;
+    let selected="default";
+    try{const saved=global.localStorage.getItem("ff-audio:cue:"+group.id);if(group.options.some(([key])=>key===saved))selected=saved}catch{}
+    cueSelection[group.id]=selected;
+  }
+  function getSoundCueOptions(){return cueGroups.map(group=>({...group,options:group.options.map(([v,label])=>({value:v,label}))}))}
+  function getCueStyle(group){return group==="click"?getClickStyle():cueSelection[group]||"default"}
+  function setCueStyle(group,style){
+    if(group==="click")return setClickStyle(style);
+    const config=cueGroups.find(item=>item.id===group);
+    if(!config||!config.options.some(([key])=>key===style))return getCueStyle(group);
+    cueSelection[group]=style;try{global.localStorage.setItem("ff-audio:cue:"+group,style)}catch{}return style;
+  }
+  function resetCueStyles(){setClickStyle("soft");for(const group of cueGroups)if(group.id!=="click")setCueStyle(group.id,"default")}
+  function selectedEffect(group,base=group){
+    const selection=getCueStyle(group);
+    return group==="click"?"click-"+selection:selection==="default"?base:group+"-"+selection;
+  }
+  function makeRng(seed){let x=seed>>>0;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296*2-1}}
+  function renderEffect(name) {
+    const duration={"click-soft":.065,"click-crisp":.045,"click-classic":.060,tick:.06,tickAccent:.07,success:.33,error:.16,world:.54,notify:.16,notifyHigh:.26,ready:.23,duelWin:.52,duelEnd:.24,roundLoss:.17,levelUp:.28}[name]||.18;
+    const out=new Float32Array(Math.ceil(duration*FX_RATE));
+    const random=makeRng([...name].reduce((a,c)=>a*35+c.charCodeAt(0),71));
+    // Soft, band-limited foley texture with a real attack and fading tail.
+    function brush(at,len,amp,color){
+      const offset=Math.floor(at*FX_RATE),count=Math.min(out.length-offset,Math.floor(len*FX_RATE));let body=0,slow=0;
+      for(let i=0;i<count;i++){
+        const t=i/FX_RATE,phase=i/Math.max(1,count-1),r=random();
+        body+=color*(r-body);slow+=.035*(body-slow);
+        const envelope=Math.pow(Math.sin(Math.PI*phase),1.8)*Math.exp(-1.9*phase);
+        out[offset+i]+=(body-slow)*envelope*amp;
+      }
     }
-
-    const now = ctx.currentTime + startOffset;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
-  }
-
-  function playClick() {
-    playTone(620, 0, 0.055, "triangle", 0.05);
-  }
-
-  function playTick(isAccent = false) {
-    if (muted) return;
-    const freq = isAccent ? 1280 : 960;
-    playTone(freq, 0, 0.04, "triangle", isAccent ? 0.11 : 0.085);
-  }
-
-  function playSuccess() {
-    playTone(523.25, 0, 0.14, "sine", 0.09); // C5
-    playTone(659.25, 0.08, 0.14, "sine", 0.09); // E5
-    playTone(783.99, 0.16, 0.24, "sine", 0.1); // G5
-  }
-
-  function playError() {
-    playTone(329.63, 0, 0.14, "triangle", 0.08); // E4
-    playTone(261.63, 0.1, 0.22, "triangle", 0.08); // C4
-  }
-
-  function playWorldComplete() {
-    playTone(523.25, 0, 0.15, "sine", 0.09); // C5
-    playTone(659.25, 0.09, 0.15, "sine", 0.09); // E5
-    playTone(783.99, 0.18, 0.15, "sine", 0.09); // G5
-    playTone(1046.5, 0.27, 0.36, "sine", 0.11); // C6
-  }
-
-  function playNotify(isHigh = false) {
-    if (muted) return;
-    if (isHigh) {
-      playTone(659.25, 0, 0.11, "sine", 0.08);
-      playTone(880, 0.09, 0.18, "sine", 0.09);
-    } else {
-      playTone(587.33, 0, 0.09, "sine", 0.06);
-      playTone(783.99, 0.07, 0.16, "sine", 0.07);
+    // One struck glass/felt resonance; no stock electronic pitch sweeps/jingles.
+    function glint(at,freq,amp,decay){
+      const offset=Math.floor(at*FX_RATE);for(let i=offset;i<out.length;i++){
+        const t=(i-offset)/FX_RATE, attack=Math.min(1,t/.012);
+        const shape=.79*Math.sin(2*Math.PI*freq*t)*Math.exp(-decay*t)
+          +.15*Math.sin(2*Math.PI*freq*2.01*t)*Math.exp(-decay*2.3*t)
+          +.06*Math.sin(2*Math.PI*freq*3.73*t)*Math.exp(-decay*4.4*t);
+        out[i]+=shape*amp*attack;
+      }
     }
+    function softImpact(at,freq,amp){
+      const offset=Math.floor(at*FX_RATE);for(let i=offset;i<out.length;i++){
+        const t=(i-offset)/FX_RATE;if(t>.25)break;
+        out[i]+=Math.sin(2*Math.PI*(freq*t+3*(1-Math.exp(-t*38))/38))*Math.min(1,t/.009)*Math.exp(-t*40)*amp
+      }
+    }
+    switch(name){
+      case "click-soft":case "click-crisp":case "click-classic":brush(0,.038,.18,.33);softImpact(.003,185,.075);break;
+      case "tick":case "tickAccent":brush(0,.034,.12,.35);softImpact(.005,205,.035);break;
+      case "success":brush(0,.075,.15,.40);glint(.018,440,.105,16);break;
+      case "error":brush(0,.13,.42,.22);softImpact(.01,122,.045);break;
+      case "world":brush(0,.27,.24,.38);softImpact(.065,130,.07);glint(.09,392,.105,10.5);glint(.095,587.33,.042,13);break;
+      case "notify":brush(0,.08,.15,.30);softImpact(.01,240,.052);break;
+      case "notifyHigh":brush(0,.12,.20,.35);glint(.025,490,.065,19);break;
+      case "ready":brush(0,.18,.30,.23);softImpact(.08,125,.055);break;
+      case "duelWin":brush(0,.25,.30,.34);softImpact(.055,146,.075);glint(.09,493.88,.105,10.5);glint(.09,740,.035,15);break;
+      case "duelEnd":brush(0,.20,.24,.27);softImpact(.03,180,.055);break;
+      case "roundLoss":brush(0,.145,.32,.22);softImpact(.015,112,.045);break;
+      case "levelUp":brush(0,.10,.18,.36);glint(.035,465,.085,18);break;
+    }
+    const fade=Math.max(1,Math.floor(FX_RATE*.035));
+    for(let i=0;i<out.length;i++){const tail=Math.min(1,(out.length-i)/fade);out[i]=Math.tanh(out[i])*tail}
+    return out;
   }
+  function getRawEffectSamples(name){
+    if(!effectNames.includes(name))return new Float32Array(1);
+    if(!effectSamples[name]){
+      const encoded=global.FFInterfaceSoundPCM?.[name];
+      if(encoded&&typeof global.atob==="function"){
+        try {const bytes=global.atob(encoded),samples=new Float32Array(bytes.length/2);
+          for(let i=0;i<samples.length;i++){const value=bytes.charCodeAt(i*2)|(bytes.charCodeAt(i*2+1)<<8);samples[i]=(value>=32768?value-65536:value)/32768}
+          effectSamples[name]=samples;
+        }catch{}
+      }
+      if(!effectSamples[name])effectSamples[name]=renderEffect(variantBase[name]||name);
+    }return effectSamples[name];
+  }
+  function playEffect(name) {
+    if(muted||!effectsEnabled||volume<=0||!effectNames.includes(name))return;
+    const ctx=getAudioContext();if(!ctx||!effectsBus)return;
+    if(ctx.state!=="running"&&typeof ctx.resume==="function")ctx.resume().catch(()=>{});
+    let buffer=effectBuffers[name];
+    if(!buffer){
+      const samples=getRawEffectSamples(name);
+      buffer=ctx.createBuffer(1,samples.length,FX_RATE);
+      if(typeof buffer.copyToChannel==="function")buffer.copyToChannel(samples,0);else buffer.getChannelData(0).set(samples);
+      effectBuffers[name]=buffer;
+    }
+    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(effectsBus);source.start(ctx.currentTime);
+    source.onended=()=>{try{source.disconnect()}catch{}};
+    return source;
+  }
+  let previewSource=null;
+  function previewSoundCue(group){
+    if(!cueGroups.some(item=>item.id===group))return;
+    if(previewSource){try{previewSource.stop()}catch{}previewSource=null}
+    previewSource=playEffect(selectedEffect(group))||null;
+  }
+  let lastClickAt=-1;
+  function playClick(){
+    if(muted||!effectsEnabled||volume<=0)return;
+    const now=typeof global.performance?.now==="function"?global.performance.now():Date.now();
+    if(lastClickAt>=0&&now-lastClickAt<45)return;
+    lastClickAt=now;playEffect(selectedEffect("click"));
+  }
+  function playTick(accent=false){playEffect(selectedEffect("tick",accent?"tickAccent":"tick"))}
+  function playSuccess(){playEffect(selectedEffect("success"))}
+  function playError(){playEffect(selectedEffect("error"))}
+  function playWorldComplete(){playEffect(selectedEffect("world"))}
+  function playNotify(high=false){playEffect(selectedEffect("notify",high?"notifyHigh":"notify"))}
+  function playDuelReady(){playEffect(selectedEffect("ready"))}
+  function playDuelWin(){playEffect(selectedEffect("duelWin"))}
+  function playDuelEnd(){playEffect(selectedEffect("duelEnd"))}
+  function playRoundLoss(){playEffect(selectedEffect("roundLoss"))}
+  function playLevelUp(){playEffect(selectedEffect("levelUp"))}
 
   function isMuted() {
     return muted;
@@ -500,6 +615,7 @@
   function setMuted(value) {
     muted = Boolean(value);
     saveMutePreference(muted);
+    refreshMasterBus();
     if (muted) {
       if (audioCtx) fadeOutActiveSource(audioCtx);
     } else {
@@ -556,6 +672,12 @@
     global.addEventListener("focus", resumeExistingAudioIfVisible, { passive: true });
   }
   if (global.document && typeof global.document.addEventListener === "function") {
+    // Covers the new Settings and other controls that don't already call
+    // playClick. Event handlers' existing clicks are deduplicated above.
+    global.document.addEventListener("click",event=>{
+      const target=event.target?.closest?.("button,a[href],summary,[role=button],input[type=checkbox],input[type=radio]");
+      if(target&&!target.disabled&&!target.closest(".ffs-sound-options,.ffs-cue-controls"))playClick();
+    },{capture:true,passive:true});
     global.document.addEventListener("visibilitychange", () => {
       if (global.document.visibilityState === "visible") {
         resumeExistingAudioIfVisible();
@@ -565,6 +687,19 @@
 
   global.FormulaQuestSound = {
     isMuted,
+    isMusicEnabled:()=>musicEnabled,
+    isEffectsEnabled:()=>effectsEnabled,
+    setCategory,
+    getVolume,
+    setVolume,
+    getClickStyle,
+    setClickStyle,
+    getSoundCueOptions,
+    getCueStyle,
+    setCueStyle,
+    resetCueStyles,
+    previewSoundCue,
+    getRawEffectSamples,
     setMuted,
     toggleMuted,
     startMusic,
@@ -576,5 +711,10 @@
     playError,
     playWorldComplete,
     playNotify,
+    playLevelUp,
+    playDuelReady,
+    playDuelWin,
+    playDuelEnd,
+    playRoundLoss,
   };
 })(window);

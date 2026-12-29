@@ -1404,6 +1404,16 @@
     const viewer = getCurrentUser();
     const isAuthed = Boolean(viewer && viewer.id && session && session.access_token);
 
+    // Versioned extension; the original RPC remains compatible with older releases.
+    try {
+      const url = `${baseUrl()}/rest/v1/rpc/ff_player_profile_v2`;
+      const options = { method: "POST", body: JSON.stringify({ target_user_id: cleanId }) };
+      const res = isAuthed ? await authedFetch(url, options) : await fetch(url, { ...options, headers: headers() });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && typeof data.found === "boolean") {
+        return data.found ? { ok: true, profile: data } : { ok: false, notFound: true, message: "Player profile not found." };
+      }
+    } catch { /* Older backend or unavailable extension: use original RPC. */ }
     try {
       const rpcUrl = `${baseUrl()}/rest/v1/rpc/get_player_public_profile`;
       const res = isAuthed
@@ -2184,7 +2194,19 @@
     } catch { return {ok:false,retry:true}; }
   }
 
+  async function saveProfileCustomization(prefs) {
+    if (!getCurrentUser() || !session?.access_token) return {ok:false,message:"Sign in to personalize your profile."};
+    try {
+      const res = await authedFetch(baseUrl()+"/rest/v1/rpc/ff_save_profile_customization_v1", {
+        method:"POST", body:JSON.stringify({p_avatar:prefs.avatar,p_country:prefs.country,p_frame:prefs.frame,p_title:prefs.title,p_badges:prefs.featured_badges})
+      });
+      const data=await res.json().catch(()=>null);
+      return res.ok && data?.ok ? data : {ok:false,message:data?.message || "Could not save personalization. Try again."};
+    } catch { return {ok:false,message:"Personalization is temporarily unavailable. Try again."}; }
+  }
+
   global.FormulaQuestCloudLB = {
+    saveProfileCustomization,
     recordAnonymousAnalytics,
     isConfigured,
     getPlayerId,

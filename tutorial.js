@@ -20,6 +20,7 @@
   el('auto').onchange=()=>{write('auto',el('auto').checked?'on':'off');settings()};
   el('disable').onchange=()=>{write('auto',el('disable').checked?'off':'on');settings()};
   document.getElementById('ux-dashboard').addEventListener('click',settings);
+  window.__syncTutorialPreference = settings;
   settings();
 
   let lesson, misses=0, position=0, duration=0, frame, last, playing=false;
@@ -76,7 +77,7 @@
       dialog.dataset.phase=phase;
       table(clip,phase);
     }
-    const length=phase<2?0:reduced.matches?clip.formula.length:Math.ceil(clip.formula.length*Math.min(1,(t-5)/4));
+    const length=phase<2?0:(reduced.matches || document.documentElement.dataset.reduceMotion==="true")?clip.formula.length:Math.ceil(clip.formula.length*Math.min(1,(t-5)/4));
     const formula=clip.formula.slice(0,length);
     if(el('formula').textContent!==formula)el('formula').textContent=formula;
     el('seek').value=position;
@@ -122,7 +123,7 @@
     window.FFAnalytics?.feature('tutorial');
     write('seen:'+lesson.id,'1');
     lesson.keys.forEach(k=>write('skill:'+k,'1'));
-    if(reduced.matches){position=9;paint();pause()}
+    if((reduced.matches || document.documentElement.dataset.reduceMotion==="true")){position=9;paint();pause()}
     else play();
   }
   el('watch').onclick=show;

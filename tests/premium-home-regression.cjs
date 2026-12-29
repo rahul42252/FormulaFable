@@ -25,12 +25,14 @@ if(output) fs.mkdirSync(output,{recursive:true});
    assert.match(await h1.innerText(),/Learn Excel/);
    assert.equal(await page.locator('#play-btn').isVisible(),true);
    assert.equal(await page.locator('#resume-btn').isVisible(),false);
-   assert.equal(await page.locator('#play-btn').innerText(),'Start playing');
+   assert.equal(await page.locator('#first-play-btn').isVisible(),true);
+   assert.equal(await page.locator('#first-play-btn').innerText(),'Start first challenge');
+   assert.equal(await page.locator('#play-btn').innerText(),'Explore all worlds');
    assert.equal(await page.locator('#home-world-count').innerText(),'100');
    assert.equal(await page.locator('#home-level-count').innerText(),'600');
    assert.equal(await page.locator('#home-badge-count').innerText(),'50');
    const layout=await page.evaluate(()=>{
-     const screen=document.querySelector('#start-screen'),b=screen.getBoundingClientRect(),ct=document.querySelector('#play-btn').getBoundingClientRect();
+     const screen=document.querySelector('#start-screen'),b=screen.getBoundingClientRect(),ct=document.querySelector('#first-play-btn').getBoundingClientRect();
      const controls=[...screen.querySelectorAll('.start-top-right button,.home-launch-actions button,.start-actions button,.home-resource-actions button,.home-meta .ux-controls button,.home-meta .ux-controls select')].filter(el=>el.getClientRects().length);
      return {width:document.documentElement.scrollWidth,screenWidth:b.width,ctaTop:ct.top,ctaBottom:ct.bottom,controlMinimum:Math.min(...controls.map(el=>el.getBoundingClientRect().height)),overflow:controls.filter(el=>el.getBoundingClientRect().left<0||el.getBoundingClientRect().right>innerWidth+2).map(el=>el.id||el.className)}
    });
@@ -66,6 +68,7 @@ if(output) fs.mkdirSync(output,{recursive:true});
    });
    await page.goto(base);await page.waitForTimeout(600);
    assert.equal(await page.locator('#resume-btn').isVisible(),true);
+   assert.equal(await page.locator('#first-play-btn').isVisible(),false);
    assert.match(await page.locator('#resume-btn').innerText(),/Continue playing/);
    assert.match(await page.locator('#resume-btn').innerText(),/World 1 · Level 4/);
    assert.equal(await page.locator('#play-btn').innerText(),'Explore all worlds');

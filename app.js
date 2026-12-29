@@ -490,6 +490,13 @@ const gameScreen = document.getElementById("game-screen");
 
 const playBtn = document.getElementById("play-btn");
 const resumeBtn = document.getElementById("resume-btn");
+const firstPlayBtn = document.createElement("button");
+firstPlayBtn.id = "first-play-btn";
+firstPlayBtn.type = "button";
+firstPlayBtn.className = "btn btn--primary btn--lg";
+firstPlayBtn.textContent = "Start first challenge";
+firstPlayBtn.hidden = true;
+playBtn.before(firstPlayBtn);
 const startPracticeBtn = document.getElementById("start-practice-btn");
 const howToPlayBtn = document.getElementById("how-to-play-btn");
 const howToPlayBackBtn = document.getElementById("how-to-play-back-btn");
@@ -817,6 +824,8 @@ function syncMuteButtons() {
     }
   });
 }
+
+window.__syncMuteButtons = syncMuteButtons;
 
 function playSound(name) {
   if (remoteConfig.features && remoteConfig.features.sound === false) return;
@@ -1156,7 +1165,9 @@ function buildGrid() {
       const cell = document.createElement("td");
       const cellId = getCellId(c, r);
       cell.className = "cell";
-      cell.tabIndex = 0;
+      // A grid is one tab stop, not sixty. Arrow keys retain spreadsheet movement.
+      cell.tabIndex = r === 0 && c === 0 ? 0 : -1;
+      cell.setAttribute("aria-selected",r === 0 && c === 0 ? "true" : "false");
       cell.dataset.cellId = cellId;
       cell.dataset.colIndex = String(c);
       cell.dataset.rowIndex = String(r);
@@ -1184,6 +1195,11 @@ function updateStartExtrasUI() {
   renderWeekendEventUI();
 }
 
+function firstCampaignEligible() {
+  return !gameState.lastPlayed && gameState.levelScores.size === 0 &&
+    WORLDS[0]?.levels?.length > 0 && isWorldUnlocked(0) && !requiresWorldLogin(0);
+}
+
 function updateStartResumeButton() {
   const lp = gameState.lastPlayed;
   const hasSavedProgress =
@@ -1203,6 +1219,7 @@ function updateStartResumeButton() {
   } else {
     resumeBtn.hidden = true;
   }
+  firstPlayBtn.hidden = !firstCampaignEligible();
   updateStartExtrasUI();
   window.dispatchEvent(new Event("ff:home"));
 }
@@ -1333,7 +1350,7 @@ function celebrateBadges(badges){
 }
 
 // Short-lived effects use the actual score delta and never block the next input.
-const motionAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionAllowed = () => document.documentElement.dataset.reduceMotion !== "true" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const chapterColors = ["#107c41","#296acc","#7847bb","#c75e1e","#008aa0","#c93d56","#ad7912","#4948ae","#bd3584","#a9700d"];
 // Pure visual metadata for the illustrated world cards; no game state or unlock rules.
 const worldArtScenes = ["grid", "logic", "lookup", "chart", "clean", "calendar", "dashboard", "formula", "store", "boxes", "truck", "team", "ledger", "chart", "boxes", "ledger", "truck", "shield", "award", "book", "boxes", "ticket", "store", "team", "calendar", "route", "ticket", "lab", "ledger", "target", "book", "tag", "logic", "tag", "boxes", "phone", "mail", "clean", "calendar", "calendar", "calendar", "calendar", "team", "calendar", "shield", "dashboard", "book", "truck", "grid", "lookup", "warehouse", "lookup", "ticket", "route", "ledger", "chart", "award", "route", "chart", "target", "dashboard", "target", "lab", "money", "chart", "money", "bank", "ledger", "bank", "money", "logic", "shield", "warehouse", "team", "ledger", "clean", "ledger", "money", "store", "book", "money", "forecast", "award", "award", "formula", "chart", "calendar", "warehouse", "chart", "chart", "store", "bank", "ledger", "warehouse", "store", "plane", "health", "money", "shield", "award"];
@@ -1916,6 +1933,11 @@ function renderAllCells() {
 
       cellEl.textContent = formatted;
       cellEl.title = formatted;
+      const isTarget = Boolean(level && cellId === level.targetCell);
+      const isReadOnly = isSeeded || Boolean(level?.interaction);
+      cellEl.setAttribute("aria-readonly",String(isReadOnly));
+      const visibleValue=String(formatted??"").trim().slice(0,120);
+      cellEl.setAttribute("aria-label",`Cell ${cellId}${isTarget?", answer cell":""}${visibleValue?", "+visibleValue:", empty"}${isReadOnly?", read only":""}`);
 
       const cfColor = cfHighlights ? cfHighlights.get(cellId) : null;
       cellEl.classList.toggle("cell--seeded", isSeeded);
@@ -2232,8 +2254,8 @@ function selectCell(colIndex, rowIndex, focusInput = false, preserveRangeAnchor 
   const cellId = getCellId(clampedCol, clampedRow);
 
   spreadsheetGrid
-    .querySelectorAll(".cell--selected")
-    .forEach((el) => el.classList.remove("cell--selected"));
+    .querySelectorAll(".cell--selected, td[tabindex='0']")
+    .forEach((el) => {el.classList.remove("cell--selected");el.tabIndex=-1;el.setAttribute("aria-selected","false")});
   spreadsheetGrid
     .querySelectorAll(".header--active")
     .forEach((el) => el.classList.remove("header--active"));
@@ -2241,6 +2263,8 @@ function selectCell(colIndex, rowIndex, focusInput = false, preserveRangeAnchor 
   const targetCell = spreadsheetGrid.querySelector(`td[data-cell-id="${cellId}"]`);
   if (targetCell) {
     targetCell.classList.add("cell--selected");
+    targetCell.tabIndex=0;
+    targetCell.setAttribute("aria-selected","true");
   }
 
   const colHeader = spreadsheetGrid.querySelector(`th[data-col="${COLUMNS[clampedCol]}"]`);
@@ -2453,7 +2477,7 @@ function showAdvanceButtons() {
 }
 
 function startConfetti() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!motionAllowed()) {
     return;
   }
 
@@ -3184,6 +3208,7 @@ function evaluateInteractiveSubmission(level) {
         wrongAttempt: "none selected",
         actualDisplay: "none selected",
         detail: "Select one of the option cards below first.",
+        diagnostic: { kind: "choice-empty" },
       };
     }
     const chosen = cfg.options.find((o) => o.id === interactiveState.selectedId);
@@ -3195,7 +3220,8 @@ function evaluateInteractiveSubmission(level) {
       actualDisplay: chosenLabel,
       detail: isValid
         ? `Selected "${chosenLabel}".`
-        : `"${chosenLabel}" is not the right tool for this task. ${level.hints[0] || ""}`,
+        : `"${chosenLabel}" does not meet the requested goal yet.`,
+      diagnostic: { kind: "choice" },
     };
   }
 
@@ -3204,6 +3230,7 @@ function evaluateInteractiveSubmission(level) {
     const expected = cfg.expected || {};
     const zones = interactiveState.zones || {};
     const summaryParts = [];
+    const mismatchedZones = [];
     let allMatch = true;
 
     Object.keys(zones).forEach((zId) => {
@@ -3217,6 +3244,7 @@ function evaluateInteractiveSubmission(level) {
         actualList.some((v, idx) => v !== expectedList[idx])
       ) {
         allMatch = false;
+        mismatchedZones.push(zId);
       }
     });
 
@@ -3227,7 +3255,8 @@ function evaluateInteractiveSubmission(level) {
       actualDisplay: layoutText,
       detail: allMatch
         ? `Pivot Table configured (${layoutText}).`
-        : `Current Pivot layout (${layoutText}) doesn't match the goal yet. ${level.hints[0] || ""}`,
+        : `Current Pivot layout (${layoutText}) doesn't match the goal yet.`,
+      diagnostic: { kind: "drag", problems: mismatchedZones },
     };
   }
 
@@ -3243,13 +3272,18 @@ function evaluateInteractiveSubmission(level) {
         Math.abs(numThresh - Number(cfg.expectedValue)) < 1e-6 &&
         interactiveState.color === cfg.expectedColor;
       const attempt = `${interactiveState.operator} ${rawThresh || "?"} (${interactiveState.color})`;
+      const problems = [];
+      if (interactiveState.operator !== cfg.expectedOperator) problems.push("condition");
+      if (!rawThresh || Number.isNaN(numThresh) || Math.abs(numThresh - Number(cfg.expectedValue)) >= 1e-6) problems.push("threshold");
+      if (interactiveState.color !== cfg.expectedColor) problems.push("fill color");
       return {
         isValid,
         wrongAttempt: attempt,
         actualDisplay: attempt,
         detail: isValid
           ? `Rule active: ${cfg.solutionLabel}.`
-          : `Check condition (>), threshold (${cfg.expectedValue}), and fill color (${cfg.expectedColor}).`,
+          : "The current formatting rule does not match the task.",
+        diagnostic: { kind: "format-rule", problems },
       };
     }
 
@@ -3264,13 +3298,17 @@ function evaluateInteractiveSubmission(level) {
         actualItems.length === expectedItems.length &&
         actualItems.every((v, idx) => v === expectedItems[idx]);
       const attempt = `Allow=${interactiveState.allow}, Source="${interactiveState.itemsRaw}"`;
+      const problems = [];
+      if (interactiveState.allow !== cfg.expectedAllow) problems.push("rule type");
+      if (actualItems.length !== expectedItems.length || actualItems.some((v,idx) => v !== expectedItems[idx])) problems.push("source items");
       return {
         isValid,
         wrongAttempt: attempt,
         actualDisplay: attempt,
         detail: isValid
           ? `Validation rule active: ${cfg.solutionLabel}.`
-          : `Set Allow to "List" and enter the exact comma-separated items: ${cfg.expectedItems.join(", ")}.`,
+          : "The current validation rule does not match the task.",
+        diagnostic: { kind: "validation-rule", problems },
       };
     }
   }
@@ -3340,6 +3378,53 @@ function applyInteractiveSolution(level) {
   return level.solution || "";
 }
 
+function hideFirstChallengeCoach() {
+  const coach = document.getElementById("first-challenge-coach");
+  if (coach) coach.hidden = true;
+}
+function showFirstChallengeCoach() {
+  if (currentScreenEl !== gameScreen || currentMode !== "campaign" || currentWorldIndex !== 0 ||
+      currentLevelIndex !== 0 || levelFinished || getCurrentLevel()?.interaction ||
+      gameState.levelScores.has(levelKey(1, 1))) return;
+  let coach = document.getElementById("first-challenge-coach");
+  if (!coach) {
+    coach = document.createElement("aside");
+    coach.id = "first-challenge-coach";
+    coach.setAttribute("aria-label", "First challenge guide");
+    const heading = document.createElement("div");
+    heading.className = "first-coach-heading";
+    const title = document.createElement("strong");
+    title.textContent = "Your first formula";
+    const dismiss = document.createElement("button");
+    dismiss.type = "button"; dismiss.className = "first-coach-dismiss";
+    dismiss.textContent = "Hide guide";
+    dismiss.addEventListener("click", () => { hideFirstChallengeCoach(); formulaInput.focus({preventScroll:true}); });
+    heading.append(title, dismiss);
+    const list = document.createElement("ol");
+    for (const step of ["The answer cell is already selected.", "Type an Excel formula starting with =.", "Press Submit to check your real answer."]) {
+      const item = document.createElement("li"); item.textContent = step; list.append(item);
+    }
+    coach.append(heading, list);
+    document.getElementById("formula-form").before(coach);
+  }
+  coach.hidden = false;
+}
+window.addEventListener("ff:solve", hideFirstChallengeCoach);
+window.addEventListener("ff:screen", () => {
+  if (currentScreenEl !== gameScreen) hideFirstChallengeCoach();
+});
+
+let challengeArrivalAnimation = null;
+function animateCampaignArrival() {
+  challengeArrivalAnimation?.cancel();
+  challengeArrivalAnimation = null;
+  if (currentScreenEl !== gameScreen || document.hidden || !motionAllowed()) return;
+  const card = gameScreen.querySelector(".task-card");
+  if (card?.animate) challengeArrivalAnimation = card.animate(
+    [{opacity:0.8, transform:"translateY(4px)"}, {opacity:1, transform:"translateY(0)"}],
+    {duration:170, easing:"ease-out"}
+  );
+}
 function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation = true) {
   if (requiresWorldLogin(worldIndex)) {
     window.FFAnalytics?.gate(worldIndex+1);
@@ -3349,6 +3434,7 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
     );
     return;
   }
+  hideFirstChallengeCoach();
   stopTimedQuestionClock();
   currentMode = "campaign";
   currentWorldIndex = worldIndex;
@@ -3398,6 +3484,7 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
   } else {
     setFeedback(`Enter a formula in cell ${level.targetCell} and click Submit.`);
   }
+  animateCampaignArrival();
 }
 
 function initOfflinePracticeBank() {
@@ -3471,40 +3558,196 @@ function pickOfflineScenario(fnName) {
   };
 }
 
-function buildOfflineMistakeExplanation(level, wrong) {
+// Local, evidence-based coaching for a submitted attempt. It never reads the
+// reference solution or paid hints, and never sends a formula over the network.
+function inspectMistakeFormula(input) {
+  const source = String(input || "").trim();
+  let code = "";
+  let quoted = false;
+  let sheetQuoted = false;
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"' && source[i + 1] === '"') { i += 1; continue; }
+      if (char === '"') quoted = false;
+      continue;
+    }
+    if (sheetQuoted) {
+      if (char === "'" && source[i + 1] === "'") { i += 1; continue; }
+      if (char === "'") sheetQuoted = false;
+      continue;
+    }
+    if (char === '"') { quoted = true; code += " "; continue; }
+    if (char === "'") { sheetQuoted = true; code += " "; continue; }
+    code += char;
+  }
+  let depth = 0, earlyClose = false;
+  for (const char of code) {
+    if (char === "(") depth += 1;
+    else if (char === ")") {
+      depth -= 1;
+      if (depth < 0) earlyClose = true;
+    }
+  }
+  const refs = [...code.toUpperCase().matchAll(/(?:^|[^A-Z0-9_.])\$?([A-Z]{1,3})\$?(\d+)(?:\s*:\s*\$?([A-Z]{1,3})\$?(\d+))?(?![A-Z0-9_.(])/g)]
+    .map(m => ({ from: m[1] + m[2], to: m[3] ? m[3] + m[4] : null }));
+  return {
+    unclosedQuote: quoted || sheetQuoted,
+    unbalanced: earlyClose || depth !== 0,
+    functions: [...code.matchAll(/([A-Za-z_][A-Za-z0-9_.]*)\s*\(/g)].map(m => m[1].toUpperCase()),
+    refs,
+  };
+}
+
+const MISTAKE_FUNCTION_PURPOSE = {
+  SUM: "adds numeric values",
+  AVERAGE: "calculates the arithmetic mean of numeric values",
+  MIN: "returns the smallest numeric value",
+  MAX: "returns the largest numeric value",
+  COUNT: "counts cells containing numbers",
+  COUNTA: "counts non-empty cells",
+  COUNTIF: "counts cells that meet one condition",
+  COUNTIFS: "counts rows that meet all supplied conditions",
+  SUMIF: "adds values that meet one condition",
+  SUMIFS: "adds values that meet all supplied conditions",
+  AVERAGEIF: "averages values meeting one condition",
+  AVERAGEIFS: "averages values meeting all supplied conditions",
+  IF: "returns a result for a true condition or a false condition",
+  AND: "checks whether every condition is true",
+  OR: "checks whether at least one condition is true",
+  VLOOKUP: "searches the first column of a table and returns a value from a selected column",
+  HLOOKUP: "searches the first row and returns a value from a selected row",
+  MATCH: "returns the position of a matching item, not the item itself",
+  INDEX: "returns a value from a given position in a range",
+  ROUND: "rounds a number to the requested precision",
+  LEFT: "returns characters from the beginning of text",
+  RIGHT: "returns characters from the end of text",
+  MID: "returns characters from a starting position within text",
+  LEN: "counts characters in text",
+  FIND: "finds a case-sensitive text position",
+  SEARCH: "finds a text position without checking letter case",
+  YEAR: "returns the year component of a date",
+  MONTH: "returns the month component of a date",
+  DAY: "returns the day component of a date",
+  IFERROR: "returns a fallback value if the first expression produces an error",
+};
+
+function diagnoseMistake(level, wrong) {
+  const kind = wrong.kind || "result";
   const formula = String(wrong.formula || "").trim();
-  const actual = String(wrong.actualResult || "");
-
-  if (!formula.startsWith("=")) {
-    return `Your entry "${formula || "(empty)"}" did not start with "=". Every Excel formula must begin with an equals sign (=) before the function name or calculation.`;
+  const target = level?.targetCell || "the target cell";
+  const issue = (title, next, explanation) => ({ title, next, explanation });
+  if (kind === "locked" || kind === "placement") {
+    return issue("check the selected cell", `Select ${target} and submit there.`,
+      "The spreadsheet evaluates formulas in the cell where they are entered. This challenge checks a specific target cell, not the entire sheet.");
   }
-  if (actual.startsWith("#NAME?")) {
-    return `Excel returned #NAME?, which usually means a function name was misspelled or text criteria weren't wrapped in double quotes (like "West"). Check your spelling and quotes.`;
+  if (kind === "empty" || kind === "not-formula") {
+    return issue("start with an Excel formula", "Begin with = before your function or calculation.",
+      "Excel treats ordinary numbers and text as values rather than formulas. The equals sign tells the spreadsheet to evaluate the calculation.");
   }
-  if (actual.startsWith("#VALUE!")) {
-    return `Excel returned #VALUE!, meaning a cell or argument has the wrong data type (for example, adding text where a number is expected). Check the cell ranges in your formula.`;
+  if (kind === "required-refs") {
+    return issue("check your cell references", "Reference the input cells named in the task rather than hard-coding the result.",
+      "This challenge checks whether your formula uses the spreadsheet inputs as well as the calculated result. Re-read the task's input references; the result may also need correcting.");
   }
-  if (actual.startsWith("#DIV/0!")) {
-    return `Your formula divided by zero (#DIV/0!). Wrap the division inside IFERROR(..., fallback) or double-check the divisor cell.`;
+  if (kind === "choice-empty") {
+    return issue("choose an option", "Select a card, then submit.",
+      "Read the task goal, then select one available action before checking it.");
   }
-  if (actual.startsWith("#N/A")) {
-    return `Lookup returned #N/A because the search key was not found in the lookup range. Make sure the lookup range starts with the key column and uses 0 or FALSE for an exact match.`;
+  if (kind === "choice") {
+    return issue("check the tool's purpose", "Read the selected tool's description and compare it with the goal.",
+      "Different spreadsheet tools solve different problems. Decide whether the task needs a transformation, a summary, a visual comparison, or a rule before selecting an option.");
   }
-  if (actual.startsWith("#")) {
-    return `Your formula produced ${actual}. Double-check your cell coordinates, commas, and parentheses. ${level.hints && level.hints[0] ? level.hints[0] : ""}`;
+  if (kind === "drag") {
+    const zones = (wrong.problems || []).filter(x => ["rows", "columns", "values", "filters"].includes(x));
+    const label = zones.length ? zones.map(x => x[0].toUpperCase() + x.slice(1)).join(", ") : "field placement";
+    return issue("review the Pivot layout", `Recheck ${label.toLowerCase()} against the task.`,
+      "Rows and columns define the groups; Values contains the fields to summarize. Compare the layout and preview with the requested summary. A field in the wrong area changes the result.");
   }
-  if (wrong.detail && wrong.detail.includes("Use cell references")) {
-    return `Your formula produced the right number, but it didn't reference the input cells required by the task. Use cell coordinates (like B2 or C2) instead of typing raw numbers.`;
+  if (kind === "format-rule" || kind === "validation-rule") {
+    const allowed = new Set(["condition", "threshold", "fill color", "rule type", "source items"]);
+    const problems = (wrong.problems || []).filter(x => allowed.has(x));
+    return issue("review your rule", problems.length ? `Recheck ${problems.join(", ")} against the task.` : "Recheck the rule fields against the task.",
+      kind === "format-rule"
+        ? "Conditional formatting applies a visual style only when the comparison with its threshold is satisfied. The comparison, threshold and style all need to match the goal."
+        : "Data validation controls which values a cell accepts. The rule type and supplied options must work together, and a list must contain the requested entries in the correct order.");
   }
-  if (wrong.detail && wrong.detail.includes("asks for cell")) {
-    return `Your formula was entered in a different cell instead of target cell ${level.targetCell}. Select ${level.targetCell} and submit your formula there.`;
+  if (level?.interaction) {
+    return issue("finish the interactive task", "Review your setup and try again.",
+      "Compare the selected action or current setup with the requested result before submitting.");
   }
-
-  const expectedText =
-    typeof level.expectedAnswer === "string"
-      ? `"${level.expectedAnswer}"`
-      : String(level.expectedAnswer);
-  return `Your formula evaluated to ${actual}, whereas ${level.targetCell} should evaluate to ${expectedText}. ${level.hints && level.hints[0] ? level.hints[0] : "Check the cell range and function arguments."}`;
+  const facts = inspectMistakeFormula(formula);
+  const code = String(wrong.errorCode || "").trim().toUpperCase();
+  if (code) {
+    if (facts.unclosedQuote) return issue("check your quotation marks", "Close quoted text before submitting.",
+      "Excel text arguments need matching quotation marks. Unclosed text can make cell references or function arguments unreadable to the formula engine.");
+    if (facts.unbalanced) return issue("check your parentheses", "Make sure each opening parenthesis has a matching closing parenthesis.",
+      "Parentheses group function arguments and control calculation order. A missing or extra parenthesis prevents the expression from being parsed.");
+    switch (code) {
+      case "#NAME?":
+        return issue("a name was not recognized", "Check function spelling and put literal text inside double quotes.",
+          "#NAME? means Excel could not resolve a name or function. A misspelling, unsupported function, undefined name or unquoted text can cause it.");
+      case "#VALUE!":
+        return issue("check argument types", "Check that numeric inputs, text inputs and range sizes match the function's requirements.",
+          "#VALUE! can mean an argument has an unsuitable type, or that arrays have incompatible dimensions. Inspect the source cells instead of changing the result directly.");
+      case "#DIV/0!":
+        return issue("check the divisor", "A calculation tried to divide by zero or a blank value; inspect the denominator or range.",
+          "#DIV/0! can occur in division or when averaging a range with no numeric observations. Check the denominator and source data before deciding how to handle an error.");
+      case "#REF!":
+        return issue("check invalid references", "Inspect the referenced cells, table range and any row or column index.",
+          "#REF! means a cell or range reference cannot be resolved. A damaged reference or an index outside a lookup table or range can produce this error.");
+      case "#CYCLE!": case "#CIRC!":
+        return issue("check circular references", "Your formula depends on its own result, directly or through another cell.",
+          "A circular dependency prevents the sheet from calculating the cell independently. Check whether any referenced cell or range includes the target or refers back to it.");
+      case "#N/A":
+        return issue("a value is unavailable", "Check the lookup key, source values and match settings, if your formula uses a lookup.",
+          "#N/A means a requested value was not available. In lookup functions, a missing key, mismatched data type or inappropriate matching option can cause it.");
+      case "#NUM!":
+        return issue("check numeric arguments", "Review numeric limits, positions or values required by the function.",
+          "#NUM! usually indicates a numeric argument or calculation outside the supported domain. For example, a rank index must be within the available items.");
+      case "#SPILL!":
+        return issue("check the output area", "An array result may need more empty cells to expand.",
+          "#SPILL! means the formula could not place all of its results into the available worksheet area.");
+      case "#NULL!":
+        return issue("check the reference operator", "Inspect unexpected spaces or intersections between ranges.",
+          "#NULL! can appear when a formula requests an intersection of ranges that do not overlap.");
+      case "#LIC!":
+        return issue("this function may be unavailable", "Try a supported spreadsheet function for the same task.",
+          "The formula engine reported a licensing or availability error; this is not proof that the Excel syntax was wrong.");
+      case "#ERROR!": case "#PARSE!":
+        return issue("check formula syntax", "Review separators, operators and the function's argument order.",
+          "The formula engine could not parse this expression. Check for extra or missing commas/operators and incomplete nested arguments.");
+      default:
+        return issue("review the spreadsheet error", "Recheck the formula's syntax and input references.",
+          `The spreadsheet reported ${code}. Review the function arguments and any source cells that already contain an error.`);
+    }
+  }
+  // When the formula calculates successfully, only make observations we can
+  // substantiate from the submitted expression and the visible task wording.
+  const promptRanges = [...String(level?.description || "").toUpperCase().matchAll(/\b([A-Z]{1,3}\d+)\s*:\s*([A-Z]{1,3}\d+)\b/g)];
+  const taskRange = promptRanges.length === 1 ? promptRanges[0] : null;
+  const submittedRange = facts.refs.length === 1 && facts.refs[0].to ? facts.refs[0] : null;
+  if (taskRange && submittedRange) {
+    const norm = (a, b) => [a,b].sort().join(":");
+    if (norm(taskRange[1], taskRange[2]) !== norm(submittedRange.from, submittedRange.to)) {
+      return issue("check the input range", `Your formula references ${submittedRange.from}:${submittedRange.to}. Compare it with the cells in the task.`,
+        "The formula produced a value, so calculation syntax was accepted. Its range differs from the range named in the task. Check its first and last cells, and whether the range includes the correct row and column.");
+    }
+  }
+  const expectedType = typeof level?.expectedAnswer;
+  const actualType = wrong.actualType;
+  if (actualType && actualType !== expectedType && !Array.isArray(level?.alternateAnswers) &&
+      ["number", "string", "boolean"].includes(expectedType) && ["number", "string", "boolean"].includes(actualType)) {
+    const typeName = t => t === "string" ? "text" : t === "boolean" ? "TRUE/FALSE" : "a number";
+    return issue("check the result type", `Your formula returned ${typeName(actualType)}; the task expects ${typeName(expectedType)}.`,
+      "A formula can be syntactically valid but return a different kind of result. Review what each function returns and whether a further calculation or comparison is needed.");
+  }
+  const fn = facts.functions.length === 1 ? facts.functions[0] : null;
+  if (fn && MISTAKE_FUNCTION_PURPOSE[fn]) {
+    return issue("check what the function calculates", `${fn} ${MISTAKE_FUNCTION_PURPOSE[fn]}. Compare that with the task.`,
+      "The formula calculated a value, but it does not satisfy this challenge yet. Check the function's purpose, its input ranges and argument order; a valid Excel formula can still calculate the wrong thing.");
+  }
+  return issue("check the calculation", "Review the referenced cells, function arguments and operation required by the task.",
+    "The formula was submitted, but its result did not match the task. Work through each argument or calculation one step at a time, checking the relevant spreadsheet values. You can revise the same formula and submit again.");
 }
 
 const PRACTICE_DISPLAY_NAMES = {
@@ -3704,45 +3947,15 @@ function hasBackendApiHost() {
   );
 }
 
-async function handleExplainMistake() {
-  playSound("playClick");
-  if (!lastWrongSubmission) return;
-
+function handleExplainMistake() {
+  if (!lastWrongSubmission || levelFinished || !["campaign", "practice"].includes(currentMode)) return;
   const level = getCurrentLevel();
   if (!level) return;
-
-  const hasHttpBackend = hasBackendApiHost();
-
-  if (!hasHttpBackend || !GeminiClient) {
-    mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent = buildOfflineMistakeExplanation(level, lastWrongSubmission);
-    return;
-  }
-
-  explainMistakeBtn.disabled = true;
-  explainMistakeBtn.textContent = "Explaining your mistake...";
-
-  try {
-    const explanation = await GeminiClient.explainFormulaMistake(null, {
-      title: level.title,
-      description: level.description,
-      targetCell: level.targetCell,
-      cells: level.cells,
-      expectedAnswer: level.expectedAnswer,
-      submittedFormula: lastWrongSubmission.formula,
-      actualOutput: lastWrongSubmission.actualResult,
-      reasonNote: lastWrongSubmission.detail,
-    });
-    mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent =
-      explanation || buildOfflineMistakeExplanation(level, lastWrongSubmission);
-  } catch {
-    mistakeExplanationBox.hidden = false;
-    mistakeExplanationText.textContent = buildOfflineMistakeExplanation(level, lastWrongSubmission);
-  } finally {
-    explainMistakeBtn.disabled = false;
-    explainMistakeBtn.textContent = "Explain my mistake";
-  }
+  playSound("playClick");
+  const diagnosis = diagnoseMistake(level, lastWrongSubmission);
+  mistakeExplanationBox.querySelector(".mistake-explanation-box__heading").textContent = "Formula Coach";
+  mistakeExplanationText.textContent = diagnosis.explanation;
+  mistakeExplanationBox.hidden = false;
 }
 
 function stopTimedQuestionClock() {
@@ -4586,6 +4799,21 @@ function openWorldLevel(worldIndex, levelIndex) {
     });
   }
 
+  // The map remains available to everyone. New players may instead jump
+  // directly into the real campaign and existing optional formula tutorial.
+  firstPlayBtn.addEventListener("click", () => {
+    playSound("playClick");
+    if (!firstCampaignEligible()) {
+      openWorldMap();
+      return;
+    }
+    closeCelebration();
+    switchScreen(gameScreen);
+    // Establish the selected target without forcing the phone keyboard open.
+    loadLevel(0, 0, false, true);
+    showFirstChallengeCoach();
+  });
+
   playBtn.addEventListener("click", () => {
   playSound("playClick");
   openWorldMap();
@@ -5029,7 +5257,25 @@ gridBody.addEventListener("keydown", (event) => {
     return;
   }
 
+  if (event.key === "Escape") {
+    // Escape always releases spreadsheet navigation to the following UI,
+    // including when the Excel-style Tab preference is enabled.
+    event.preventDefault();
+    const grid=spreadsheetGrid;
+    const controls=[...document.querySelectorAll("button, input, select, textarea, a[href], [tabindex='0']")];
+    const next=controls.find(el=>!grid.contains(el)&&Boolean(grid.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)&&!el.disabled&&el.tabIndex>=0&&el.getClientRects().length&&!el.closest("[hidden],[inert]")&&getComputedStyle(el).visibility!=="hidden");
+    (next || formulaInput).focus();
+    return;
+  }
+
   if (event.key === "Tab") {
+    let excelTab=true;
+    try{excelTab=localStorage.getItem("ff-ui:excel-tab")!=="off"}catch{}
+    // Native Tab traversal can be selected in Settings; both end cells also
+    // release focus instead of cycling forever.
+    const atBeginning=colIndex===0&&rowIndex===0;
+    const atEnd=colIndex===COLUMNS.length-1&&rowIndex===ROW_COUNT-1;
+    if(!excelTab||(event.shiftKey&&atBeginning)||(!event.shiftKey&&atEnd))return;
     event.preventDefault();
     const step = event.shiftKey ? -1 : 1;
     let nextCol = colIndex + step;
@@ -5191,7 +5437,7 @@ formulaInput.addEventListener("change", () => {
   }
 });
 
-function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") {
+function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A", diagnostic = {}) {
   window.dispatchEvent(new Event("ff:miss"));
   shakeFeedback(gridBody.querySelector(".cell--target") || formulaInput);
   playSound("playError");
@@ -5206,12 +5452,21 @@ function handleWrongAnswer(detail, submittedFormula = "", actualResult = "N/A") 
     formula: submittedFormula || formulaInput.value.trim(),
     actualResult,
     detail,
+    ...diagnostic,
   };
 
   hideCompletionUI();
   if(currentMode==="practice" && practiceLevel?.reviewKey)dailyHomeBtn.hidden=false;
-  setFeedback("Not quite, try again", "error", detail);
-  mistakeActions.hidden = false;
+  const learningMode = ["campaign", "practice"].includes(currentMode);
+  if (learningMode) {
+    const diagnosis = diagnoseMistake(getCurrentLevel(), lastWrongSubmission);
+    setFeedback(`Not quite — ${diagnosis.title}`, "error", `${detail} ${diagnosis.next}`);
+  } else {
+    // Competitive modes expose only the normal engine/placement result.
+    setFeedback("Not quite, try again", "error", detail);
+  }
+  mistakeActions.hidden = !learningMode;
+  explainMistakeBtn.disabled = false;
   mistakeExplanationBox.hidden = true;
   const activeLevel = getCurrentLevel();
   if (!activeLevel || !activeLevel.interaction) {
@@ -5340,7 +5595,7 @@ formulaForm.addEventListener("submit", (event) => {
   if (level.interaction) {
     const evalResult = evaluateInteractiveSubmission(level);
     if (!evalResult.isValid) {
-      handleWrongAnswer(evalResult.detail, evalResult.wrongAttempt, evalResult.actualDisplay);
+      handleWrongAnswer(evalResult.detail, evalResult.wrongAttempt, evalResult.actualDisplay, evalResult.diagnostic || { kind: "interactive" });
       return;
     }
 
@@ -5383,7 +5638,8 @@ formulaForm.addEventListener("submit", (event) => {
     handleWrongAnswer(
       `Cell ${activeId} is locked. Enter your formula in ${level.targetCell}.`,
       formulaInput.value.trim(),
-      "Locked cell"
+      "Locked cell",
+      { kind: "locked" }
     );
     return;
   }
@@ -5393,7 +5649,8 @@ formulaForm.addEventListener("submit", (event) => {
     handleWrongAnswer(
       'Your answer must be an Excel formula starting with "=".',
       rawFormula,
-      rawFormula || "empty"
+      rawFormula || "empty",
+      { kind: rawFormula ? "not-formula" : "empty" }
     );
     return;
   }
@@ -5416,7 +5673,8 @@ formulaForm.addEventListener("submit", (event) => {
     handleWrongAnswer(
       `Formula evaluated in ${activeId}, but this level asks for cell ${level.targetCell}.`,
       rawFormula,
-      `Placed in ${activeId}`
+      `Placed in ${activeId}`,
+      { kind: "placement" }
     );
     return;
   }
@@ -5425,7 +5683,8 @@ formulaForm.addEventListener("submit", (event) => {
     handleWrongAnswer(
       `Cell ${level.targetCell} needs a formula starting with "=".`,
       rawFormula,
-      "empty"
+      "empty",
+      { kind: "placement" }
     );
     return;
   }
@@ -5435,9 +5694,10 @@ formulaForm.addEventListener("submit", (event) => {
     !formulaContainsRequiredRefs(targetFormula, level.requiredRefs)
   ) {
     handleWrongAnswer(
-      `Use cell references (${level.requiredRefs.join(" and ")}) in your formula.`,
+      "Use the input cell references requested by the task.",
       targetFormula,
-      formatCellValue(targetResult)
+      formatCellValue(targetResult),
+      { kind: "required-refs" }
     );
     return;
   }
@@ -5491,7 +5751,8 @@ formulaForm.addEventListener("submit", (event) => {
     handleWrongAnswer(
       `${level.targetCell} evaluated to ${gotText}.`,
       targetFormula,
-      gotText
+      gotText,
+      { kind: "result", errorCode: isErrorValue(targetResult) ? gotText : "", actualType: typeof targetResult }
     );
   }
 });
@@ -6670,6 +6931,9 @@ function initSocialAndMultiplayerUI() {
   const mpModalSubtitle = document.getElementById("mp-modal-subtitle");
   const mpSetupView = document.getElementById("mp-setup-view");
   const mpQuickMatchView = document.getElementById("mp-quickmatch-view");
+  const mpIntroView = document.getElementById("mp-intro-view");
+  const mpIntroCountdown = document.getElementById("mp-intro-countdown");
+  const mpIntroCancelBtn = document.getElementById("mp-intro-cancel-btn");
   const mpQmTitle = document.getElementById("mp-qm-title");
   const mpQmSubtitle = document.getElementById("mp-qm-subtitle");
   const mpQmStatus = document.getElementById("mp-qm-status");
@@ -6983,6 +7247,7 @@ function initSocialAndMultiplayerUI() {
     return user && user.id ? user.id : null;
   }
 
+  let profileEditorSequence = 0;
   function openProfileModal() {
     if (!profileOverlay) return;
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -7026,6 +7291,17 @@ function initSocialAndMultiplayerUI() {
       profileCertificateBtn.hidden = !isAllCampaignCompleted();
     }
     profileOverlay.hidden = false;
+    const editorRequest = ++profileEditorSequence;
+    if (window.FFProfile) {
+      const selfSnapshot = {user_id:user.id,username:getSocialPlayerName(),can_view_stats:true,
+        progress_summary:{total_score:getTotalScore(),completed_level_keys:[...gameState.levelScores.keys()],completed_levels_count:getTotalCompletedCount(),unlocked_badges:[...gameState.unlockedBadges],best_daily_streak:dailyState.bestDailyStreak}};
+      window.FFProfile.editor(profileOverlay,selfSnapshot,WORLDS,BADGES,normalizeScoreKey,chapterTitles,Extras);
+      // Fetch personalization without blocking access to the existing edit form.
+      CloudLB.fetchPlayerPublicProfile?.(user.id).then(res=>{
+        if (editorRequest!==profileEditorSequence || profileOverlay.hidden || CloudLB.getCurrentUser()?.id!==user.id || !res?.ok) return;
+        window.FFProfile.editor(profileOverlay,{...res.profile,...selfSnapshot,progress_summary:{...res.profile.progress_summary,...selfSnapshot.progress_summary}},WORLDS,BADGES,normalizeScoreKey,chapterTitles,Extras);
+      }).catch(()=>{});
+    }
     if (typeof window.__syncCloudProgress === "function") {
       window.__syncCloudProgress(true);
     }
@@ -7035,9 +7311,12 @@ function initSocialAndMultiplayerUI() {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       playSound("playClick");
-      openProfileModal();
+      const uid = getSocialUserId();
+      if (uid && typeof window.__openOwnProfile === "function") window.__openOwnProfile(uid);
+      else openProfileModal();
     });
   });
+  window.__openProfileEditor = openProfileModal;
 
   if (profileCloseBtn) {
     profileCloseBtn.addEventListener("click", () => {
@@ -7092,7 +7371,7 @@ function initSocialAndMultiplayerUI() {
       const uid = getSocialUserId();
       if (!uid || typeof window.__openPlayerProfile !== "function") return;
       if (profileOverlay) profileOverlay.hidden = true;
-      window.__openPlayerProfile(uid);
+      (window.__openOwnProfile || window.__openPlayerProfile)(uid);
     });
   }
 
@@ -7116,8 +7395,6 @@ function initSocialAndMultiplayerUI() {
           const prefRes = await CloudLB.updateProfilePreferences({
             bio: profileBioInput ? profileBioInput.value : "",
             favoriteFormula: profileFormulaInput ? profileFormulaInput.value : "",
-            visibility: profileVisibilitySelect ? profileVisibilitySelect.value : "everyone",
-            emailFriendRequests: profileEmailNotify ? profileEmailNotify.checked : true,
           });
           if (prefRes && !prefRes.ok) {
             statusText = prefRes.message || statusText;
@@ -7134,6 +7411,14 @@ function initSocialAndMultiplayerUI() {
         }
       }
 
+      const cosmeticPrefs = window.FFProfile?.read();
+      if (cosmeticPrefs && CloudLB?.saveProfileCustomization && isPlayerLoggedIn()) {
+        const result = await CloudLB.saveProfileCustomization(cosmeticPrefs);
+        if (!result?.ok) {
+          statusText = "Account settings saved where possible. " + (result?.message || "Personalization could not be saved.");
+          statusColor = "var(--error-red)";
+        }
+      }
       if (profileSaveNameBtn) profileSaveNameBtn.disabled = false;
       if (profileStatus) {
         profileStatus.textContent = statusText;
@@ -7609,6 +7894,8 @@ function initSocialAndMultiplayerUI() {
 
   const QUICK_MATCH_QUEUE_CODE = "QUICKMATCH";
   const QUICK_MATCH_WAIT_MS = 10000;
+  const DUEL_INTRO_VERSION = 1;
+  const DUEL_INTRO_MS = 5000;
   const quickMatchState = {
     active: false,
     paired: false,
@@ -7654,14 +7941,18 @@ function initSocialAndMultiplayerUI() {
     if (mpSetupView) mpSetupView.hidden = viewName !== "setup";
     if (viewName === "setup") renderOnlineUI();
     if (mpQuickMatchView) mpQuickMatchView.hidden = viewName !== "quickmatch";
+    if (mpIntroView) mpIntroView.hidden = viewName !== "intro";
+    mpOverlay.dataset.mpView = viewName;
     if (mpRoomView) mpRoomView.hidden = viewName !== "room";
     if (mpResultsView) mpResultsView.hidden = viewName !== "results";
-    if (mpFooterCloseWrap) mpFooterCloseWrap.hidden = viewName === "results" || viewName === "quickmatch";
+    if (mpFooterCloseWrap) mpFooterCloseWrap.hidden = viewName === "results" || viewName === "quickmatch" || viewName === "intro";
 
     if (mpModalTitle) {
       mpModalTitle.textContent =
         viewName === "results"
           ? "🏆 Match Results"
+          : viewName === "intro"
+            ? "⚔️ The Matchup"
           : viewName === "quickmatch"
             ? "⚡ Quick Match"
             : viewName === "room"
@@ -7672,6 +7963,8 @@ function initSocialAndMultiplayerUI() {
       mpModalSubtitle.textContent =
         viewName === "results"
           ? "Final standings for this Formula Fable duel."
+          : viewName === "intro"
+            ? "Meet your rivals. Sharpen your formulas."
           : viewName === "quickmatch"
             ? "Searching live players first. A bot joins after 10 seconds if no match is found."
             : viewName === "room"
@@ -7707,6 +8000,7 @@ function initSocialAndMultiplayerUI() {
     clearMpRoundTimers();
     clearBotRoundTimer();
     clearQuickJoinGrace();
+    clearDuelIntro();
     mpRun = null;
     duelStateSnapshots.clear();
     roomChatLog.length = 0;
@@ -7745,6 +8039,7 @@ function initSocialAndMultiplayerUI() {
       qmSearching: true,
       qmJoinedAt: quickMatchState.joinedAt,
       qmSearchId: quickMatchState.searchId,
+      duelIntroVersion: DUEL_INTRO_VERSION,
       score: 0,
       roundIndex: 0,
       lastSolveText: "Searching",
@@ -7794,7 +8089,7 @@ function initSocialAndMultiplayerUI() {
       }
       const chosenMode = quickMatchState.selectedMode;
       const matchPayload = {
-        ...buildMatchStartPayload({ duelMode: chosenMode, isQuickMatch: true }),
+        ...buildMatchStartPayload({ duelMode: chosenMode, isQuickMatch: true, introRoster: [p0, p1] }),
         functionKey: "__RANDOM__",
         isQuickMatch: true,
       };
@@ -7861,6 +8156,7 @@ function initSocialAndMultiplayerUI() {
         name: getSocialPlayerName(),
         isLoggedIn: isPlayerLoggedIn(),
         userId: getSocialUserId(),
+        duelIntroVersion: DUEL_INTRO_VERSION,
         score: 0,
         roundIndex: 0,
         lastSolveText: "Playing",
@@ -7897,6 +8193,9 @@ function initSocialAndMultiplayerUI() {
       ...buildMatchStartPayload({ duelMode: mode }),
       functionKey: "__RANDOM__",
       isQuickMatch: true,
+      introVersion: DUEL_INTRO_VERSION,
+      introSentAt: Date.now(),
+      introStartAt: Date.now() + DUEL_INTRO_MS,
       matchId: `bot-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     }, true);
   }
@@ -7914,6 +8213,7 @@ function initSocialAndMultiplayerUI() {
       name: getSocialPlayerName(),
       isLoggedIn: isPlayerLoggedIn(),
       userId: getSocialUserId(),
+      duelIntroVersion: DUEL_INTRO_VERSION,
       score: 0,
       roundIndex: 0,
       lastSolveText: "",
@@ -7951,7 +8251,65 @@ function initSocialAndMultiplayerUI() {
     mpRun.intervalId = window.setInterval(updateMpClockDisplay, 100);
   }
 
+  const mpRoundReview = document.getElementById("mp-round-review");
+  const ROUND_REVIEW_MS = 5000;
+
+  function hideRoundReview() {
+    if (mpRoundReview) mpRoundReview.hidden = true;
+    if (mpRun) {
+      mpRun.roundReviewActive = false;
+      mpRun.roundReviewSignature = null;
+    }
+  }
+
+  function renderRoundReview(run, endMatch, duration, startedAt) {
+    if (!mpRoundReview || mpRun !== run) return;
+    const localId = localDuelTabId();
+    const winner = run.roundWinner;
+    const name = String(winner?.winnerName || "Opponent").slice(0, 40);
+    const ownWin = winner?.winnerTabId === localId;
+    const set = (id, text) => {const e = document.getElementById(id); if(e && e.textContent!==String(text))e.textContent=String(text);};
+    set("mp-review-round", "ROUND " + (run.round + 1) + " / " + run.totalRounds + " · COMPLETE");
+    set("mp-review-emblem", winner ? (ownWin ? "★" : "⚡") : "—");
+    set("mp-review-title", winner ? (ownWin ? "You won this round!" : name + " won!") : "Round complete");
+    set("mp-review-detail", winner ? (Number(winner.elapsedSec)||0).toFixed(1) + " seconds · " + (ownWin ? "Well played!" : "Keep going, you've got the next one.") : "No winner this round.");
+    const level = getCurrentLevel();
+    set("mp-review-formula", level?.solution || winner?.formula || "Review the solution");
+    mpRoundReview.dataset.outcome = ownWin ? "win" : "neutral";
+    const rosterMap = new Map(getDuelPlayers().map(p => [p.tabId, p]));
+    rosterMap.set(localId, {...rosterMap.get(localId),tabId:localId,name:getSocialPlayerName(),score:run.totalScore,roundWins:run.roundWins});
+    if (winner && !rosterMap.has(winner.winnerTabId)) rosterMap.set(winner.winnerTabId,{tabId:winner.winnerTabId,name:winner.winnerName,score:null});
+    const wins=new Map();for(const id of run.roundWinners.values())wins.set(id,(wins.get(id)||0)+1);
+    const entries=[...rosterMap.values()].slice(0,8).map(p=>({id:p.tabId,name:String(p.name||"Player").slice(0,40),points:p.score==null?null:Math.max(0,Number(p.score)||0),wins:wins.get(p.tabId)||0,won:winner?.winnerTabId===p.tabId}));
+    const signature=JSON.stringify(entries);
+    if (signature!==run.roundReviewSignature) {
+      run.roundReviewSignature=signature;
+      const list=document.getElementById("mp-review-scores");
+      if(list){list.replaceChildren();for(const item of entries){
+        const row=document.createElement("div");row.className="mp-review-score"+(item.won?" mp-review-score--winner":"");
+        const who=document.createElement("div");who.className="mp-review-player";const whoName=document.createElement("strong");whoName.textContent=item.id===localId?item.name+" (You)":item.name;who.append(whoName);
+        if(item.won){const tag=document.createElement("small");tag.textContent="Round winner";who.append(tag)}
+        const rounds=document.createElement("span");rounds.className="mp-review-wins";rounds.textContent=item.wins+"W";
+        const score=document.createElement("strong");score.className="mp-review-points";score.textContent=item.points===null?"Syncing…":item.points.toLocaleString()+" pts";
+        row.append(who,rounds,score);list.append(row);
+      }}
+    }
+    set("mp-review-next-label",endMatch?"Final results in":"Next round starts in");
+    const left=Math.max(0,duration-(Date.now()-startedAt));
+    set("mp-review-countdown",Math.max(1,Math.ceil(left/1000)));
+    const bar=document.getElementById("mp-review-progress");if(bar){bar.max=duration;bar.value=left}
+    const justOpened=mpRoundReview.hidden;
+    mpRoundReview.hidden=false;
+    if (justOpened) {
+      // Close the phone keyboard and announce the review once, not on every tick.
+      const active=document.activeElement;
+      if (active instanceof HTMLElement && active!==document.body && !mpRoundReview.contains(active)) active.blur();
+      mpRoundReview.focus({preventScroll:true});
+    }
+  }
+
   function clearMpRoundTimers() {
+    hideRoundReview();
     if (!mpRun) return;
     if (mpRun.advanceTimerId) {
       window.clearTimeout(mpRun.advanceTimerId);
@@ -7983,6 +8341,7 @@ function initSocialAndMultiplayerUI() {
       roundWins: mpRun.roundWins,
       roundIndex: mpRun.completedRounds,
       duelMode: mpRun.duelMode,
+      duelIntroVersion: DUEL_INTRO_VERSION,
       duelMatchId: mpRun.matchId,
       duelSeq: ++mpRun.duelSeq,
       duelRound: mpRun.round,
@@ -8002,7 +8361,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function reconcileDuelPresence() {
-    if (!mpRun || mpRun.isBotPractice || mpRun.matchFinished || !Realtime) return;
+    if (!mpRun || mpRun.isBotPractice || mpRun.matchFinished || mpRun.introPending || !Realtime) return;
     const mine = Realtime.getTabId();
     const peers = latestRoomPlayers.filter(p =>
       p && p.tabId !== mine && p.duelMatchId === mpRun.matchId &&
@@ -8037,6 +8396,166 @@ function initSocialAndMultiplayerUI() {
         Boolean(advanced.duelFinished)
       );
     }
+  }
+
+  function introRosterIdentity(players) {
+    const byTab = new Map();
+    for (const p of (Array.isArray(players) ? players : []).slice(0, 12)) {
+      if (!p || typeof p.tabId !== "string" || p.tabId.length > 100 || byTab.has(p.tabId)) continue;
+      const userId = typeof p.userId === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(p.userId) ? p.userId : null;
+      byTab.set(p.tabId, {
+        tabId: p.tabId,
+        name: String(p.name || "Player").trim().slice(0, 32) || "Player",
+        userId,
+        isLoggedIn: Boolean(userId),
+        duelIntroVersion: Number(p.duelIntroVersion) || 0,
+      });
+    }
+    const me = localDuelTabId();
+    byTab.set(me, {
+      tabId: me,
+      name: getSocialPlayerName(),
+      userId: getSocialUserId(),
+      isLoggedIn: isPlayerLoggedIn(),
+      duelIntroVersion: DUEL_INTRO_VERSION,
+    });
+    return [...byTab.values()].slice(0, 8);
+  }
+
+  function introLevelData(completed, worldIndex) {
+    const total = Math.max(1, getTotalLevelCount());
+    const clear = Math.max(0, Math.min(total, Math.floor(Number(completed))));
+    const world = Math.max(1, Math.min(WORLDS.length, Math.floor(Number(worldIndex)) + 1));
+    if (!Number.isFinite(clear)) return { level:"Level unavailable", detail:"" };
+    return {
+      level: `Level ${Math.min(total, clear + 1)}`,
+      detail: `${Number.isFinite(world) ? "World " + world + " · " : ""}${clear} challenges cleared`,
+    };
+  }
+
+  function refreshDuelIntro(run, additions = []) {
+    if (mpRun !== run || !run.introPending) return;
+    if (!run.isBotPractice) {
+      for (const p of introRosterIdentity(additions)) {
+        const old = run.introPlayers.get(p.tabId);
+        run.introPlayers.set(p.tabId, { ...old, ...p });
+      }
+    }
+    const me = localDuelTabId();
+    const self = {
+      tabId: me,
+      name: getSocialPlayerName(),
+      userId: getSocialUserId(),
+      isSelf: true,
+      ...introLevelData(getTotalCompletedCount(), gameState.highestUnlockedWorldIndex),
+    };
+    const draw = () => {
+      if (mpRun !== run || !run.introPending) return;
+      const players = [{ ...self, ...(run.introProfileDetails.get(me) || {}) }];
+      if (run.isBotPractice) {
+        players.push({ name: BOT_DUEL_NAME.replace(/^🤖\s*/u, ""), isBot:true, level:"Standard difficulty",
+          detail:"Computer opponent" });
+      } else {
+        for (const p of run.introPlayers.values()) {
+          if (p.tabId === me || players.length >= 8) continue;
+          players.push({
+            ...p,
+            level: p.userId ? "Level unavailable" : "Guest · level unavailable",
+            detail: p.userId ? "" : "Guest player",
+            ...(run.introProfileDetails.get(p.tabId) || {}),
+          });
+        }
+      }
+      const signature = JSON.stringify(players);
+      if (signature === run.introDrawSignature) return;
+      run.introDrawSignature = signature;
+      window.FFDuelIntro?.render(mpIntroView, players, {
+        rounds: run.totalRounds,
+        modeLabel: run.duelMode === "bonus_race" ? "🏁 Bonus Race" : "⚡ First-Answer Wins",
+      });
+    };
+    draw();
+    // A public profile RPC is optional and never part of the start barrier.
+    // Do not publish campaign level or any customization in room presence.
+    const lookup = [{ ...self }, ...(!run.isBotPractice ? run.introPlayers.values() : [])];
+    for (const p of lookup) {
+      if (!CloudLB?.fetchPlayerPublicProfile || typeof p.userId !== "string" ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(p.userId) ||
+          run.introLookups.has(p.tabId) || run.introLookups.size >= 8) continue;
+      run.introLookups.add(p.tabId);
+      Promise.resolve().then(() => CloudLB.fetchPlayerPublicProfile(p.userId)).then(result => {
+        if (mpRun !== run || !run.introPending || !result?.ok || !result.profile) return;
+        const profile = result.profile;
+        const details = { customization: (p.tabId === me || profile.can_view_stats === true)
+          ? profile.profile_customization || {} : {} };
+        if (p.tabId !== me) {
+          if (profile.can_view_stats === true && typeof profile.progress_summary?.completed_levels_count === "number" &&
+              Number.isFinite(profile.progress_summary.completed_levels_count)) {
+            Object.assign(details, introLevelData(profile.progress_summary.completed_levels_count,
+              profile.progress_summary.highest_unlocked_world_index));
+          } else if (profile.can_view_stats === false) {
+            details.level = "Level private";
+            details.detail = "Profile stats hidden";
+          }
+        }
+        run.introProfileDetails.set(p.tabId, details);
+        draw();
+      }).catch(() => {});
+    }
+  }
+
+  function clearDuelIntro(run = mpRun) {
+    if (!run) return;
+    if (run.introTimerId) window.clearTimeout(run.introTimerId);
+    if (run.introTickId) window.clearInterval(run.introTickId);
+    run.introTimerId = null;
+    run.introTickId = null;
+    run.introPending = false;
+  }
+
+  function beginDuelIntro(run, payload) {
+    // Older cached clients ignore this field. Only advertise a synchronized
+    // start when we know both/all human players support the same intro.
+    if (!run.isBotPractice && payload.introVersion !== DUEL_INTRO_VERSION) return false;
+    const now = Date.now();
+    const proposed = Number(payload.introStartAt);
+    const sentAt = Number(payload.introSentAt);
+    const believableClock = Number.isFinite(sentAt) && Math.abs(now - sentAt) <= 60000;
+    const remaining = run.isBotPractice ? DUEL_INTRO_MS :
+      (believableClock && Number.isFinite(proposed) && proposed >= sentAt
+        ? Math.max(0, Math.min(DUEL_INTRO_MS + 1500, proposed - now)) : DUEL_INTRO_MS);
+    if (remaining < 100 && !run.isBotPractice) return false;
+    run.introPending = true;
+    run.introDeadline = now + remaining;
+    run.introOpenedAt = now;
+    currentMode = "multiplayer";
+    showMpOverlayView("intro");
+    refreshDuelIntro(run, [
+      ...(Array.isArray(payload.introParticipants) ? payload.introParticipants : []),
+      ...latestRoomPlayers,
+    ]);
+    playSound("playDuelReady");
+    const tick = () => {
+      if (mpRun !== run || !run.introPending || !mpIntroCountdown) return;
+      const value = String(Math.max(1, Math.ceil((run.introDeadline - Date.now()) / 1000)));
+      if (mpIntroCountdown.textContent !== value) mpIntroCountdown.textContent = value;
+    };
+    tick();
+    run.introTickId = window.setInterval(tick, 200);
+    // Publish a lightweight ready snapshot even before round 1, so quick
+    // matching detects a genuine opponent without waiting for throttled presence.
+    publishDuelState({ lastSolveText:"Ready" });
+    syncRealtimeUser();
+    run.introTimerId = window.setTimeout(() => {
+      if (mpRun !== run || !run.introPending) return;
+      clearDuelIntro(run);
+      if (mpOverlay) mpOverlay.hidden = true;
+      loadCurrentMultiplayerRound();
+      syncRealtimeUser();
+      for (const event of run.introDeferredEvents.splice(0)) handleDuelRoundEvent(event.name, event.payload);
+      reconcileDuelPresence();
+    }, remaining);
+    return true;
   }
 
   function clearQuickJoinGrace(run = mpRun) {
@@ -8153,14 +8672,26 @@ function initSocialAndMultiplayerUI() {
       clearMpRoundTimers();
       clearBotRoundTimer();
       clearQuickJoinGrace();
+      clearDuelIntro();
     }
     duelStateSnapshots.clear();
     mpRun = {
       roomCode: isBotPractice ? "BOT DUEL" : (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
       isBotPractice,
+      roundReviewEnabled: isBotPractice || payload.introVersion === DUEL_INTRO_VERSION,
+      roundReviewActive: false,
+      roundReviewSignature: null,
       expectedQuickOpponent: null,
       quickOpponentConfirmed: false,
       quickJoinGraceTimerId: null,
+      introPending: false,
+      introTimerId: null,
+      introTickId: null,
+      introPlayers: new Map(),
+      introLookups: new Set(),
+      introProfileDetails: new Map(),
+      introDrawSignature: null,
+      introDeferredEvents: [],
       botTimerId: null,
       botRoundDone: false,
       botScore: 0,
@@ -8203,6 +8734,7 @@ function initSocialAndMultiplayerUI() {
       countdownIntervalId: null,
     };
 
+    if (beginDuelIntro(mpRun, payload)) return;
     if (mpOverlay) mpOverlay.hidden = true;
     loadCurrentMultiplayerRound();
     syncRealtimeUser();
@@ -8425,7 +8957,7 @@ function initSocialAndMultiplayerUI() {
         saveState();
         celebrateBadges(medals);
       }
-      playSound(!isTie && winnerIsMe ? "playWorldComplete" : "playLevelUp");
+      playSound(!isTie && winnerIsMe ? "playDuelWin" : "playDuelEnd");
     }
     maybeRecordCompletedDuelResult();
   }
@@ -8496,7 +9028,42 @@ function initSocialAndMultiplayerUI() {
 
   function scheduleRoundTransition(delayMs, endMatch = false, countdownBannerPrefix = "") {
     if (!mpRun) return;
+    const run = mpRun;
+    // Bonus Race still allows a fair five-second catch-up window. Reveal the
+    // answer and start the review only after that window ends or everyone finishes.
+    const catchupOpen = run.roundReviewEnabled && run.duelMode === "bonus_race" &&
+      run.roundClaimed && delayMs >= 5000 && !everyoneFinishedOrSkippedCurrentRound();
+    if (run.roundReviewEnabled && run.roundReviewActive) {
+      // Self echoes, presence reconciliation and duplicate catch-up events
+      // must never restart the visible countdown.
+      run.reviewEndMatch = endMatch;
+      renderRoundReview(run, endMatch, run.reviewDuration, run.reviewStartedAt);
+      return;
+    }
     clearMpRoundTimers();
+    if (run.roundReviewEnabled && !catchupOpen) {
+      stopTimedQuestionClock();
+      clearBotRoundTimer();
+      levelFinished = true;
+      solutionShown = true;
+      hideMistakeTutor();
+      const duration = ROUND_REVIEW_MS + (run.isBotPractice ? 0 : 500);
+      run.roundReviewActive = true;
+      run.reviewDuration = duration;
+      run.reviewEndMatch = endMatch;
+      run.reviewStartedAt = Date.now();
+      const round = run.round;
+      const finish = () => {
+        if (mpRun !== run || run.matchFinished || run.round !== round) return;
+        broadcastRoundAdvance(round + 1, run.reviewEndMatch);
+      };
+      renderRoundReview(run, endMatch, duration, run.reviewStartedAt);
+      run.countdownIntervalId = window.setInterval(() => {
+        if (mpRun === run && run.round === round) renderRoundReview(run,run.reviewEndMatch,duration,run.reviewStartedAt);
+      },250);
+      run.advanceTimerId = window.setTimeout(finish,duration);
+      return;
+    }
     const targetNextRound = mpRun.round + 1;
     const currentMatchId = mpRun.matchId;
     const startedAt = Date.now();
@@ -8516,7 +9083,11 @@ function initSocialAndMultiplayerUI() {
 
     mpRun.advanceTimerId = window.setTimeout(() => {
       if (!mpRun || mpRun.matchId !== currentMatchId || targetNextRound !== mpRun.round + 1) return;
-      broadcastRoundAdvance(targetNextRound, endMatch);
+      if (catchupOpen && mpRun === run) {
+        // The catch-up timer has expired. Only now display the answer.
+        clearMpRoundTimers();
+        scheduleRoundTransition(1200, endMatch);
+      } else broadcastRoundAdvance(targetNextRound, endMatch);
     }, Math.max(400, delayMs));
   }
 
@@ -8578,7 +9149,7 @@ function initSocialAndMultiplayerUI() {
             // Ignore preview errors
           }
         }
-        playSound("playError");
+        playSound("playRoundLoss");
         setFeedback(
           `⚡ ${claim.winnerName || "Opponent"} answered first!`,
           "info",
@@ -8726,7 +9297,7 @@ function initSocialAndMultiplayerUI() {
         Realtime.sendRoomBroadcast("duel_round_claim", claim);
       }
       const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
-      playSound(matchEnded ? "playWorldComplete" : "playSuccess");
+      playSound("playSuccess");
       setFeedback(
         mpRun.duelMode === "bonus_race" ? `🏁 First Solved! (+${earned} pts)` : `🏆 Won Round ${mpRun.round + 1} First!`,
         "success",
@@ -8799,6 +9370,7 @@ function initSocialAndMultiplayerUI() {
     clearMpRoundTimers();
     clearBotRoundTimer();
     clearQuickJoinGrace();
+    clearDuelIntro();
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
@@ -8832,6 +9404,10 @@ function initSocialAndMultiplayerUI() {
       openWorldMap();
     }
   }
+  document.getElementById("mp-review-quit")?.addEventListener("click", () => requestMultiplayerQuit("map"));
+  mpRoundReview?.addEventListener("keydown",event=>{
+    if(event.key==="Tab"){event.preventDefault();document.getElementById("mp-review-quit")?.focus()}
+  });
   function requestMultiplayerQuit(destination = "map") {
     mpQuitDestination = destination;
     if (mpQuitConfirmOverlay) {
@@ -8888,6 +9464,8 @@ function initSocialAndMultiplayerUI() {
     playSound("playClick");
     if (quickMatchState.active || quickMatchState.paired) {
       showMpOverlayView("quickmatch");
+    } else if (mpRun?.introPending) {
+      showMpOverlayView("intro");
     } else if (mpRun?.isBotPractice && mpRun.matchFinished) {
       showMultiplayerResults();
     } else if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
@@ -8911,6 +9489,17 @@ function initSocialAndMultiplayerUI() {
       if (mpOverlay) mpOverlay.hidden = true;
     });
   }
+  if (mpIntroCancelBtn) {
+    mpIntroCancelBtn.addEventListener("click", () => {
+      playSound("playClick");
+      if (mpRun?.introPending && mpRun.isQuickMatch && !mpRun.isBotPractice && Realtime?.getRoomCode()) {
+        Realtime.sendRoomBroadcast("duel_intro_cancel", { matchId:mpRun.matchId, tabId:localDuelTabId() });
+      }
+      window.__cleanupMultiplayerDuel();
+      switchScreen(startScreen);
+      showMpOverlayView("setup");
+    });
+  }
   if (mpQmCancelBtn) {
     mpQmCancelBtn.addEventListener("click", () => {
       playSound("playClick");
@@ -8931,6 +9520,7 @@ function initSocialAndMultiplayerUI() {
         clearMpRoundTimers();
         clearBotRoundTimer();
         clearQuickJoinGrace();
+        clearDuelIntro();
         if (Realtime?.getRoomCode()) Realtime.leaveRoom();
         mpRun = null;
         latestRoomPlayers = [];
@@ -8954,12 +9544,21 @@ function initSocialAndMultiplayerUI() {
       (mpQuickModeSelect && mpQuickModeSelect.value) ||
       (mpRun && mpRun.duelMode) ||
       "first_wins";
+    const roster = introRosterIdentity(overrides.introRoster || latestRoomPlayers);
+    const now = Date.now();
+    const allSupported = roster.every(p => p.duelIntroVersion === DUEL_INTRO_VERSION);
     return {
       seed: Math.floor(Math.random() * 100000000),
       totalRounds,
       functionKey,
       duelMode,
-      matchId: `${Date.now()}`,
+      matchId: `${now}`,
+      ...(allSupported ? {
+        introVersion: DUEL_INTRO_VERSION,
+        introSentAt: now,
+        introStartAt: now + DUEL_INTRO_MS + 1500,
+        introParticipants: roster,
+      } : {}),
     };
   }
 
@@ -9063,6 +9662,30 @@ function initSocialAndMultiplayerUI() {
     });
   }
 
+  function handleDuelRoundEvent(evName, payload) {
+    if (!mpRun || !payload || payload.matchId !== mpRun.matchId || mpRun.matchFinished) return;
+    if (mpRun.introPending) {
+      if (mpRun.introDeferredEvents.length < 40) mpRun.introDeferredEvents.push({name:evName,payload});
+      return;
+    }
+    if (evName === "duel_round_claim") {
+      applyRoundWinnerClaim(payload);
+    } else if (evName === "duel_round_catchup" && payload.roundIndex === mpRun.round && payload.tabId) {
+      mpRun.finishedTabs.add(payload.tabId);
+      if (mpRun.roundClaimed && everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1000, mpRun.round + 1 >= mpRun.totalRounds);
+      }
+    } else if (evName === "duel_round_skip" && payload.roundIndex === mpRun.round && payload.tabId) {
+      mpRun.skippedTabs.add(payload.tabId);
+      if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds);
+      }
+    } else if (evName === "duel_advance_round") {
+      if (payload.claim) applyRoundWinnerClaim(payload.claim);
+      completeOrAdvanceMultiplayerRound(Number(payload.nextRound), Boolean(payload.endMatch));
+    }
+  }
+
   if (isAccountActiveForSocial()) {
     loadAuthedChatOnStateReady(true);
   }
@@ -9099,6 +9722,10 @@ function initSocialAndMultiplayerUI() {
           latestRoomPlayers.forEach(p => confirmQuickOpponent(p?.tabId));
         }
         if (justJoined && snapshot.roomCode === mpRun.roomCode) publishDuelState();
+        if (mpRun.introPending) {
+          refreshDuelIntro(mpRun, latestRoomPlayers);
+          return;
+        }
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
         if (mpResultsView && !mpResultsView.hidden) {
@@ -9112,6 +9739,10 @@ function initSocialAndMultiplayerUI() {
         if (payload.tabId === Realtime.getTabId()) return;
         confirmQuickOpponent(payload.tabId);
         receiveDuelState(payload);
+        if (mpRun.introPending) {
+          refreshDuelIntro(mpRun, latestRoomPlayers);
+          return;
+        }
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
         if (mpRun.matchFinished && mpResultsView && !mpResultsView.hidden) showMultiplayerResults();
@@ -9129,35 +9760,27 @@ function initSocialAndMultiplayerUI() {
         if (!offerMatchesCurrentSearch(payload) || !payload.searchIds ||
             payload.targetTabs[0] !== localDuelTabId() ||
             !sameQuickOffer(payload, quickMatchState.pendingOffer)) return;
-        Realtime.sendRoomBroadcast("quick_match_commit", payload);
-        launchHumanQuickMatch(payload);
+        // Set the shared start time at the final commitment, not the
+        // initial queue offer (which can be retried).
+        const now = Date.now();
+        const commit = payload.matchPayload.introVersion === DUEL_INTRO_VERSION
+          ? { ...payload, matchPayload:{ ...payload.matchPayload, introSentAt:now,
+            introStartAt:now + DUEL_INTRO_MS + 1500 } }
+          : payload;
+        Realtime.sendRoomBroadcast("quick_match_commit", commit);
+        launchHumanQuickMatch(commit);
       } else if (evName === "quick_match_commit") {
         if (!offerMatchesCurrentSearch(payload) || !payload.searchIds ||
             !sameQuickOffer(payload, quickMatchState.pendingOffer)) return;
         launchHumanQuickMatch(payload);
       } else if (evName === "match_start") {
         beginMultiplayerMatch(payload);
-      } else if (evName === "duel_round_claim" && payload) {
-        applyRoundWinnerClaim(payload);
-      } else if (evName === "duel_round_catchup" && payload) {
-        if (mpRun && payload.matchId === mpRun.matchId && payload.roundIndex === mpRun.round && payload.tabId) {
-          mpRun.finishedTabs.add(payload.tabId);
-          if (mpRun.roundClaimed && everyoneFinishedOrSkippedCurrentRound()) {
-            scheduleRoundTransition(1000, mpRun.round + 1 >= mpRun.totalRounds);
-          }
-        }
-      } else if (evName === "duel_round_skip" && payload) {
-        if (mpRun && payload.matchId === mpRun.matchId && payload.roundIndex === mpRun.round && payload.tabId) {
-          mpRun.skippedTabs.add(payload.tabId);
-          if (everyoneFinishedOrSkippedCurrentRound()) {
-            scheduleRoundTransition(1200, mpRun.round + 1 >= mpRun.totalRounds);
-          }
-        }
-      } else if (evName === "duel_advance_round" && payload) {
-        if (mpRun && !mpRun.matchFinished && payload.matchId === mpRun.matchId) {
-          if (payload.claim) applyRoundWinnerClaim(payload.claim);
-          completeOrAdvanceMultiplayerRound(Number(payload.nextRound), Boolean(payload.endMatch));
-        }
+      } else if (evName === "duel_intro_cancel" && payload && mpRun?.introPending &&
+          mpRun.isQuickMatch && payload.matchId === mpRun.matchId &&
+          payload.tabId === mpRun.expectedQuickOpponent) {
+        beginLocalBotMatch(mpRun.duelMode);
+      } else if (["duel_round_claim","duel_round_catchup","duel_round_skip","duel_advance_round"].includes(evName)) {
+        handleDuelRoundEvent(evName, payload);
       } else if (evName === "room_settings" && payload) {
         if (mpModeSelect && payload.duelMode) {
           mpModeSelect.value = payload.duelMode;
@@ -10539,16 +11162,30 @@ function initSocialAndMultiplayerUI() {
           const editBtn = document.createElement("button");
           editBtn.type = "button";
           editBtn.className = "btn btn--primary btn--sm";
-          editBtn.textContent = "✏️ Edit Profile & Privacy";
+          editBtn.textContent = "✏️ Edit profile";
           editBtn.addEventListener("click", () => {
             playSound("playClick");
             if (mode === "modal" && ppOverlay) {
               ppOverlay.hidden = true;
               ppState.currentUserId = null;
             }
-            openProfileModal();
+            if (window.FFSettings) window.FFSettings.open("profile");
+            else openProfileModal();
           });
           view.actions.appendChild(editBtn);
+          if (window.FFProfile?.share) {
+            const shareBtn=document.createElement("button");
+            shareBtn.type="button";shareBtn.className="btn btn--secondary btn--sm";
+            shareBtn.textContent="Share achievement card";
+            const shareStatus=document.createElement("p");shareStatus.setAttribute("role","status");
+            shareBtn.addEventListener("click",()=>window.FFProfile.share(profile,WORLDS,BADGES,normalizeScoreKey,Extras,shareStatus));
+            view.actions.append(shareBtn,shareStatus);
+          }
+          if (isAllCampaignCompleted()) {
+            const certBtn=document.createElement("button");certBtn.type="button";certBtn.className="btn btn--secondary btn--sm";
+            certBtn.textContent="View certificate";certBtn.addEventListener("click",()=>{if(ppOverlay)ppOverlay.hidden=true;openCertificateModal()});
+            view.actions.appendChild(certBtn);
+          }
         } else if (!isPlayerLoggedIn()) {
           const loginBtn = document.createElement("button");
           loginBtn.type = "button";
@@ -10658,6 +11295,7 @@ function initSocialAndMultiplayerUI() {
         }
       }
 
+      window.FFProfile?.renderPublic(view,profile,WORLDS,BADGES,normalizeScoreKey,chapterTitles);
       if (!profile.can_view_stats) {
         if (view.statsWrap) view.statsWrap.hidden = true;
         if (view.privateNotice) view.privateNotice.hidden = false;
@@ -10830,6 +11468,7 @@ function initSocialAndMultiplayerUI() {
       inlinePpCard.hidden = false;
       renderAllFriendsUI();
 
+      window.FFProfile?.clearPublic(ppInlineView);
       if (!opts.silentLoading) {
         showViewProfileStatus(ppInlineView, "");
         if (ppInlineView.username) ppInlineView.username.textContent = "Loading profile...";
@@ -10863,6 +11502,7 @@ function initSocialAndMultiplayerUI() {
       ppState.requestSeq += 1;
       const reqId = ppState.requestSeq;
 
+      window.FFProfile?.clearPublic(ppModalView);
       if (!opts.silentLoading) {
         showViewProfileStatus(ppModalView, "");
         if (ppModalView.username) ppModalView.username.textContent = "Loading profile...";
@@ -10878,14 +11518,20 @@ function initSocialAndMultiplayerUI() {
       }
       ppOverlay.hidden = false;
 
-      if (isPlayerLoggedIn() && (!friendsState.friendships || !friendsState.friendships.length)) {
+      if (cleanId !== getSocialUserId() && isPlayerLoggedIn() && (!friendsState.friendships || !friendsState.friendships.length)) {
         await refreshFriendships();
       }
 
-      const res = await CloudLB.fetchPlayerPublicProfile(cleanId);
+      let res;
+      try { res = await CloudLB.fetchPlayerPublicProfile(cleanId); } catch { res = null; }
       if (reqId !== ppState.requestSeq || ppOverlay.hidden) return;
       if (ppModalView.loading) ppModalView.loading.hidden = true;
 
+      if ((!res || !res.ok || !res.profile) && cleanId === getSocialUserId()) {
+        renderProfileInto(ppModalView, {user_id:cleanId, username:getSocialPlayerName(), partialFallback:true, can_view_stats:true}, "modal");
+        showViewProfileStatus(ppModalView, "Offline profile • cloud ranks and customization will sync when connected.", false);
+        return;
+      }
       if (!res || !res.ok || !res.profile) {
         if (ppModalView.username) ppModalView.username.textContent = "Player Profile";
         showViewProfileStatus(ppModalView, (res && res.message) || "Could not load player profile.", true);
@@ -10894,6 +11540,7 @@ function initSocialAndMultiplayerUI() {
       renderProfileInto(ppModalView, res.profile, "modal");
     }
 
+    window.__openOwnProfile = (targetUserId) => openPlayerProfileModal(targetUserId);
     window.__openPlayerProfile = (targetUserId, opts) => {
       if (friendsScreen && currentScreenEl === friendsScreen) {
         return openInlinePlayerProfile(targetUserId, opts);
@@ -13014,6 +13661,7 @@ function initSocialAndMultiplayerUI() {
       if (prefMutePromoCb) prefMutePromoCb.checked = state.settings.notif_mute_promo;
     }
 
+    window.__loadNotificationPreferences = loadAndApplySettings;
     async function checkForNewUnreadItems({ isInitialSignIn = false } = {}) {
       if (!CloudLB || !CloudLB.getMyNotifications) return;
       const user = CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -13163,9 +13811,14 @@ function initSocialAndMultiplayerUI() {
     if (settingsToggleBtn && settingsBox) {
       settingsToggleBtn.addEventListener("click", () => {
         playSound("playClick");
-        const nextOpen = settingsBox.hidden;
-        settingsBox.hidden = !nextOpen;
-        settingsToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        if (window.FFSettings) {
+          if (overlay) overlay.hidden = true;
+          window.FFSettings.open("social");
+        } else {
+          const nextOpen = settingsBox.hidden;
+          settingsBox.hidden = !nextOpen;
+          settingsToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        }
       });
     }
 
@@ -14175,12 +14828,6 @@ startWithFacebookInstantFallback();
   function colors(){
     document.documentElement.dataset.theme = theme.value==="auto" ? (system.matches?"dark":"light") : theme.value;
   }
-  for (const bar of document.querySelectorAll(".topbar__hud, .ux-tools")) {
-    const picker=theme.cloneNode(true);
-    picker.removeAttribute("id");
-    picker.className="ff-theme";
-    bar.append(picker);
-  }
   const pickers=document.querySelectorAll("#ux-theme,.ff-theme");
   function selectTheme(value){
     for (const picker of pickers) picker.value=value;
@@ -14217,9 +14864,32 @@ startWithFacebookInstantFallback();
     ["Win a multiplayer match",+!!today.wins,1,100]
   ];
   function missionCard(){
-    return '<div class="ux-row"><b>Daily missions</b><strong>'+stats.xp+' XP</strong></div>'+
-      missions().map(([title,n,max,xp])=>'<div class="ux-row '+(n===max?'done':'')+'"><span>'+(n===max?'✓ ':n+'/'+max+' · ')+title+'</span><b>+'+xp+'</b></div>').join("")+
-      '<small>Local XP · Missions reset at midnight</small>';
+    const list=missions();
+    const complete=list.filter(([,n,max])=>n===max).length;
+    const earned=list.reduce((sum,[,n,max,xp])=>sum+(n===max?xp:0),0);
+    const primaryComplete=list[0][1]===list[0][2];
+    const remaining=list[0][2]-list[0][1];
+    const next=complete===list.length?"All missions complete. Great work today!":primaryComplete?
+      "Daily solve goal complete! Try the bonus missions.":remaining===1?
+      "One more different campaign level to reach today’s solve goal.":"Start small: solve "+remaining+" more different campaign levels.";
+    const rows=list.map(([title,n,max,xp],i)=>{
+      const done=n===max;
+      const track=Array.from({length:max},(_,step)=>'<i class="'+(step<n?'is-filled':'')+'" aria-hidden="true"></i>').join("");
+      const hint=i===0?"Different levels count once today.":i===1?"Solve without hints or revealing the answer.":"Win against an opponent.";
+      return '<div class="ff-daily-mission '+(i===0?'is-primary ':'')+(done?'is-done':'')+'">'+
+        '<div class="ff-daily-mission-top"><div class="ff-daily-mission-copy">'+
+        (i===0?'<span class="ff-daily-mission-tag">TODAY’S MAIN GOAL</span>':'')+
+        '<strong>'+(done?'✓ ':'')+title+'</strong><small>'+hint+'</small></div>'+
+        '<span class="ff-daily-reward">'+(done?'✓ +':'+')+xp+' XP <small>'+(done?'Earned':'Reward')+'</small></span></div>'+
+        '<div class="ff-daily-progress"><div class="ff-daily-track" role="progressbar" aria-label="'+title+'" aria-valuemin="0" aria-valuemax="'+max+'" aria-valuenow="'+n+'">'+track+'</div>'+
+        '<span>'+n+'/'+max+'</span></div></div>';
+    }).join("");
+    return '<div class="ff-daily-goals">'+
+      '<div class="ff-daily-head"><div><h3>Daily goals</h3><span>Small steps, real momentum</span></div>'+
+      '<div class="ff-daily-xp"><strong>'+stats.xp+' XP</strong><small>Local total</small></div></div>'+
+      '<div class="ff-daily-overview"><strong>'+complete+' / '+list.length+' complete</strong><span>'+earned+' XP earned today</span></div>'+
+      '<p class="ff-daily-next'+(primaryComplete?' is-earned':'')+'">'+next+'</p>'+
+      rows+'<p class="ff-daily-foot">Resets at local midnight. XP is saved on this device, separate from campaign points and leaderboard scores.</p></div>';
   }
   const filo=document.createElement("span");
   filo.id="ux-filo";
@@ -14345,11 +15015,15 @@ startWithFacebookInstantFallback();
       }
     }
     let gained=0;
-    missions().forEach(([,n,max,xp],i)=>{if(n===max&&before[i][1]<max)gained+=xp});
+    const after=missions();
+    after.forEach(([,n,max,xp],i)=>{if(n===max&&before[i][1]<max)gained+=xp});
     stats.xp+=gained;
     save();
+    if(!startScreen.hidden)ui("missions").innerHTML=missionCard();
     if(result==="solve"){
-      guide(gained?"Mission complete! +"+gained+" XP":"Nice work! Challenge solved.",false,"cheer");
+      const mainGoalCompleted=after[0][1]===after[0][2] && before[0][1]<before[0][2];
+      const allCompleted=after.every(([,n,max])=>n===max) && gained>0;
+      guide(allCompleted?"All daily goals complete! +"+gained+" XP":mainGoalCompleted?"Daily solve goal complete! +"+gained+" XP":gained?"Mission complete! +"+gained+" XP":"Nice work! Challenge solved.",false,"cheer");
     }else if(result==="miss"){
       const message=currentMode==="campaign"?"Try again. I’ve saved this for review.":"Try again. Check the task and your inputs.";
       guide(message,false,"think");
@@ -14398,10 +15072,18 @@ startWithFacebookInstantFallback();
     const minutes=prefs?.minutes || 5;
     const elapsed=today.activeSeconds || 0;
     const done=elapsed>=minutes*60;
+    const ring=study("min").parentElement;
     study("min").textContent=Math.floor(elapsed/60);
-    study("min").parentElement.style.setProperty("--goal",Math.min(100,elapsed/(minutes*60)*100)+"%");
-    study("time").textContent=done?"Goal reached!":minutes+" minutes today";
-    study("note").textContent=Math.floor(elapsed/60)+"m "+elapsed%60+"s played"+(done?" · Nice work!":"");
+    ring.style.setProperty("--goal",Math.min(100,elapsed/(minutes*60)*100)+"%");
+    ring.classList.toggle("is-goal-met",done);
+    ring.setAttribute("role","progressbar");
+    ring.setAttribute("aria-label","Active learning time today");
+    ring.setAttribute("aria-valuemin","0");
+    ring.setAttribute("aria-valuemax",String(minutes*60));
+    ring.setAttribute("aria-valuenow",String(Math.min(elapsed,minutes*60)));
+    ring.setAttribute("aria-valuetext",Math.floor(elapsed/60)+" minutes "+elapsed%60+" seconds of "+minutes+" minutes");
+    study("time").textContent=done?"✓ Daily time goal reached!":minutes+"-minute daily goal";
+    study("note").textContent=Math.floor(elapsed/60)+"m "+elapsed%60+"s active"+(done?" · Streak secured!":today.goalMet?" · Today’s streak is secured":" · "+Math.ceil(Math.max(0,minutes*60-elapsed)/60)+" min to go");
     study("focus").textContent=prefs?tracks[prefs.track][0]:"Why are you learning Excel?";
     study("path").textContent=prefs?"Suggested milestones · "+route(prefs.track):
       "Pick your focus and daily pace for a personal learning plan.";
@@ -14476,7 +15158,7 @@ startWithFacebookInstantFallback();
     hero.replaceChildren(returning?"Continue your":"Learn Excel.",document.createElement("br"),returning?"Excel adventure.":"Build real skills.");
     el("home-eyebrow-copy").textContent=returning?"Ready for your next challenge?":"Level up your spreadsheet skills";
     el("home-intro").textContent=returning?"Pick up where you left off, or choose another way to train.":"Solve real-life formula challenges and progress from your first SUM to advanced Excel. Play at your own pace.";
-    playBtn.textContent=resumeBtn.hidden?"Start playing":"Explore all worlds";
+    playBtn.textContent=firstPlayBtn.hidden && resumeBtn.hidden?"Start playing":"Explore all worlds";
     if(!resumeBtn.hidden && gameState.lastPlayed){
       const {worldIndex,levelIndex}=gameState.lastPlayed;
       const location=document.createElement("small");
@@ -14656,7 +15338,7 @@ startWithFacebookInstantFallback();
     if (!element) return;
     element.tabIndex=-1;
     element.focus({preventScroll:true});
-    element.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    element.scrollIntoView({block:"start",behavior:motionAllowed()?"smooth":"auto"});
   }
   const liveStandings=document.getElementById("mp-live-bar");
   function promptPanel(){return !practiceControls.hidden ? practiceControls : liveStandings&&!liveStandings.hidden ? liveStandings : document.querySelector(".task-panel")}
@@ -14866,6 +15548,8 @@ startWithFacebookInstantFallback();
   }
   window.FFAnalytics = {
     feature,
+    getPreference: () => preference,
+    choosePreference: choose,
     campaignStart(w,l) { feature('campaign'); campaign('start',w,l); },
     gate(w) { if (Number.isInteger(w) && w>GUEST_WORLD_LIMIT && w<=100) enqueue({kind:'gate',world:w}); }
   };
@@ -14879,7 +15563,7 @@ startWithFacebookInstantFallback();
     if (dialog?.open) dialog.close();
   }
   document.querySelectorAll('[data-analytics-choice]').forEach(b => b.addEventListener('click',() => choose(b.dataset.analyticsChoice === 'on')));
-  settings?.addEventListener('click',() => { syncUI(); if (!dialog.open) dialog.showModal(); });
+  settings?.addEventListener('click',() => { if (window.FFSettings) window.FFSettings.open("social"); else {syncUI(); if (!dialog.open) dialog.showModal();} });
   document.getElementById('analytics-preferences-close')?.addEventListener('click',() => dialog.close());
   window.addEventListener('storage',e => {
     if (e.key !== preferenceKey) return;

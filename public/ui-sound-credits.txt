@@ -1,0 +1,42 @@
+Formula Fable interface sound effects
+Source: Kenney Interface Sounds 1.0 (2020), created/distributed by Kenney, https://kenney.nl/assets/interface-sounds
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+WAV repackaged by Calinou: https://github.com/Calinou/kenney-interface-sounds
+Selected sound effects were converted to compact mono PCM, with peak scaling and boundary fades. No music from source is used.
+click-soft: select_007.wav
+click-crisp: click_003.wav
+click-classic: click_005.wav
+tick: tick_004.wav
+tickAccent: select_002.wav
+success: confirmation_001.wav
+error: error_004.wav
+world: confirmation_002.wav
+notify: glass_002.wav
+notifyHigh: glass_001.wav
+ready: open_001.wav
+duelWin: confirmation_004.wav
+duelEnd: back_002.wav
+roundLoss: error_008.wav
+levelUp: pluck_002.wav
+
+Additional selectable sound-effect variations:
+tick-soft: tick_002.wav
+tick-bright: tick_001.wav
+success-soft: pluck_001.wav
+success-bright: confirmation_003.wav
+error-soft: error_008.wav
+error-firm: error_007.wav
+world-soft: confirmation_001.wav
+world-grand: confirmation_004.wav
+levelUp-soft: glass_003.wav
+levelUp-bright: confirmation_003.wav
+notify-soft: back_001.wav
+notify-bright: glass_006.wav
+ready-soft: open_002.wav
+ready-bold: maximize_003.wav
+duelWin-soft: confirmation_001.wav
+duelWin-bright: confirmation_002.wav
+duelEnd-soft: close_001.wav
+duelEnd-bright: back_004.wav
+roundLoss-soft: drop_001.wav
+roundLoss-firm: error_004.wav

@@ -22,7 +22,7 @@ const contrast=(fg,bg)=>{let a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Mat
     return r.abort();
    });
    await p.goto('http://game.test/');
-   await p.selectOption('#ux-theme',theme);
+   await p.evaluate(theme=>{const el=document.getElementById('ux-theme');el.value=theme;el.dispatchEvent(new Event('change'))},theme);
    await p.click('#home-online-btn');
    await p.click('#mp-quick-btn');
    await p.locator('#mp-quickmatch-view').waitFor({state:'visible'});

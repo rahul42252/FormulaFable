@@ -77,3 +77,12 @@ The first needs Chrome and `playwright-core` (or `PLAYWRIGHT_CORE_PATH`); it use
 ## Dark component contrast
 
 Run `node tests/dark-component-contrast-regression.cjs` with the same Chrome/Playwright setup. This verifies normal text contrast of at least 4.5:1 across the affected dark-mode surfaces: results and invites, profile and friend views, live chat, notification toasts, account settings and restrictions, moderation, support/feedback, and career input placeholders. It visits both light and dark layouts at 320, 390 and 1366 pixels using fictional fixtures and blocked network requests, and does not perform real account or moderation actions. Set `DARK_COMPONENT_QA_DIR` to an existing local directory to capture example dark-mode state screenshots.
+
+## Multiplayer matchup reveal
+
+Run `node tests/duel-intro-regression.cjs` with the same `PLAYWRIGHT_CORE_PATH` dependency. The local-only test exercises the real Quick Match entry point on a 320px dark/reduced-motion browser and paired 390px light / desktop dark browser clients. It verifies the existing ten-second bot fallback, five-second introductory countdown before the round and bot timers start, public profile avatar/country/level, hidden opponent stats, synchronized start, Round 2 synchronization, and Leave Match cleanup. Updated peers negotiate a shared timestamp; legacy cached clients can still match without the intro to avoid an unfair delayed round. The matchup never publishes a bot or private campaign statistics to player presence.
+
+
+## Dedicated settings and player profile
+
+Run `node tests/settings-regression.cjs` with Chrome and the same `PLAYWRIGHT_CORE_PATH`. It visits actual Settings buttons in isolated guest and mock signed-in browsers (320, 390, and 1366 widths in light/dark mode); verifies theme, motion, master sound, separate music and effects, automatic tutorials, Filo, guest restrictions, account/password access, privacy and notification saves, device persistence, responsive fit, and normal gameplay. All external HTTP and WebSocket traffic is blocked or mocked. The profile regression now enters the read-only player profile via the username and selects the Edit profile shortcut, preserving existing avatar, frame, title, country and privacy regression coverage. Settings does not enable telemetry on local previews. Web release notes are linked from About; the native bridge may expose `window.FFNativeSettings={version,checkForUpdates}` to enable the existing native updater without duplicating its implementation.

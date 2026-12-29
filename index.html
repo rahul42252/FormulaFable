@@ -6,18 +6,20 @@
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico?v=2" sizes="any" />
   <link rel="icon" href="./public/android-wayfinder.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=61" />
+  <link rel="stylesheet" href="./styles.css?v=66" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
-  <link rel="stylesheet" href="./study.css?v=2">
+  <link rel="stylesheet" href="./study.css?v=3">
   <link rel="stylesheet" href="./tutorial.css">
   <link rel="stylesheet" href="./public/club.css">
   <link rel="stylesheet" href="./public/career.css?v=2">
   <link rel="stylesheet" href="./public/feedback.css?v=2">
   <link rel="stylesheet" href="./public/ui-core.css?v=3">
-  <link rel="stylesheet" href="./public/ui-home.css?v=4">
+  <link rel="stylesheet" href="./public/ui-home.css?v=5">
   <link rel="stylesheet" href="./public/ui-map.css?v=2">
-  <link rel="stylesheet" href="./public/ui-challenge.css?v=2">
+  <link rel="stylesheet" href="./public/ui-challenge.css?v=3">
   <link rel="stylesheet" href="./public/ui-dark-components.css?v=1">
+  <link rel="stylesheet" href="./public/duel-intro.css?v=2">
+  <link rel="stylesheet" href="./public/settings.css?v=6">
 </head>
 <body class="ff-app-shell ff-viewport-lock">
   <!-- Remote Admin Announcement Banner -->
@@ -58,7 +60,7 @@
         </button>
         <button id="open-auth-btn" class="btn btn--ghost js-auth-open-btn" type="button">Login / Register</button>
         <div class="auth-user-pill js-auth-user-pill" hidden>
-          <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="Edit Profile &amp; View Stats"></button>
+          <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="View your profile"></button>
           <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
         </div>
         <button id="start-mute-btn" class="btn btn--ghost start-mute-btn js-mute-btn" type="button" aria-pressed="false">🔊 Sound On</button>
@@ -283,9 +285,9 @@
           <div class="shortcut-item"><kbd>F4</kbd><span>Toggle <code>$A$1</code> absolute references</span></div>
           <div class="shortcut-item"><kbd>Alt + =</kbd><span>AutoSum adjacent numbers</span></div>
           <div class="shortcut-item"><kbd>F2</kbd><span>Toggle formula edit / point mode</span></div>
-          <div class="shortcut-item"><kbd>Tab</kbd> / <kbd>Home</kbd><span>Move across cells or jump to Col A</span></div>
+          <div class="shortcut-item"><kbd>Tab</kbd> / <kbd>Home</kbd><span>Move across cells (Excel-style) or jump to Col A</span></div>
           <div class="shortcut-item"><kbd>Delete</kbd><span>Clear unlocked cell</span></div>
-          <div class="shortcut-item"><kbd>Escape</kbd><span>Cancel formula edit</span></div>
+          <div class="shortcut-item"><kbd>Escape</kbd><span>Cancel formula edit or leave spreadsheet</span></div>
         </div>
       </section>
 
@@ -352,7 +354,7 @@
           Log in / Sign up
         </button>
         <div class="auth-user-pill js-auth-user-pill" hidden>
-          <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="Edit Profile &amp; View Stats"></button>
+          <button class="auth-user-name js-auth-user-name js-profile-open-btn" type="button" title="View your profile"></button>
           <button class="btn btn--ghost auth-signout-btn js-auth-logout-btn" type="button">Logout</button>
         </div>
       </div>
@@ -568,8 +570,9 @@
         </div>
 
         <div id="ux-keys" role="group" aria-label="Formula shortcut keys"></div><div id="ux-ref" hidden></div><div id="ux-syntax" hidden></div>
+        <p id="ff-grid-keyboard-help" class="ff-visually-hidden">Use arrow keys to move between cells. Enter or F2 edits the selected unlocked cell. Escape leaves the grid. Change Tab navigation in Settings.</p>
         <div class="grid-wrapper" role="region" aria-label="Spreadsheet Grid A1 to F10">
-          <table id="spreadsheet-grid" class="spreadsheet" role="grid">
+          <table id="spreadsheet-grid" class="spreadsheet" role="grid" aria-label="Excel practice spreadsheet" aria-describedby="ff-grid-keyboard-help">
             <thead>
               <tr>
                 <th class="corner-header" scope="col" aria-label="Select all"></th>
@@ -1588,6 +1591,23 @@
         </div>
       </div>
 
+      <!-- Shared matchup reveal before the first duel round -->
+      <section id="mp-intro-view" class="mp-section" aria-label="Duel matchup" hidden>
+        <div class="duel-intro-stage">
+          <div class="duel-intro-meta">
+            <span id="mp-intro-mode">First-Answer Wins</span>
+            <span id="mp-intro-rounds">ROUND 1 / 5</span>
+          </div>
+          <div id="mp-intro-roster" class="duel-intro-roster" aria-label="Players"></div>
+          <div class="duel-intro-countdown" aria-live="polite">
+            <span>First challenge starts in</span><strong id="mp-intro-countdown">3</strong>
+          </div>
+        </div>
+        <div class="celebration-actions celebration-actions--row">
+          <button id="mp-intro-cancel-btn" type="button" class="btn btn--ghost">Leave Match</button>
+        </div>
+      </section>
+
       <!-- Inside Room Waiting / Lobby View -->
       <div id="mp-room-view" class="mp-section" hidden>
         <div class="mp-room-banner">
@@ -1705,6 +1725,22 @@
         <button id="mp-close-btn" type="button" class="btn btn--ghost">Close</button>
       </div>
     </div>
+  </div>
+
+  <!-- Round review: answer, score and a paced countdown before the next duel round. -->
+  <div id="mp-round-review" class="celebration-overlay mp-round-review" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mp-review-title" hidden>
+    <section class="celebration-card mp-review-card">
+      <div class="mp-review-kicker" id="mp-review-round">ROUND COMPLETE</div>
+      <div id="mp-review-emblem" class="mp-review-emblem" aria-hidden="true">★</div>
+      <h2 id="mp-review-title" class="celebration-card__title">Round winner</h2>
+      <p id="mp-review-detail" class="mp-review-detail"></p>
+      <div class="mp-review-answer"><span>Correct formula</span><code id="mp-review-formula">—</code></div>
+      <div class="mp-review-score-heading"><strong>Current standings</strong><span>Rounds won · Total points</span></div>
+      <div id="mp-review-scores" class="mp-review-scores"></div>
+      <div class="mp-review-next"><span id="mp-review-next-label">Next round starts in</span><strong id="mp-review-countdown">5</strong></div>
+      <progress id="mp-review-progress" max="5000" value="5000" aria-label="Time before next round"></progress>
+      <button id="mp-review-quit" type="button" class="btn btn--ghost btn--sm">Leave duel</button>
+    </section>
   </div>
 
   <!-- Quit Duel In-Game Confirmation Popup (avoids native window.confirm exiting itch.io fullscreen) -->
@@ -2570,12 +2606,15 @@
   <script src="./templates-catalog.js?v=3"></script>
   <script src="./offlineScenarios.js?v=5"></script>
   <script src="./gemini.js?v=6"></script>
-  <script src="./sound.js?v=11"></script>
+  <script src="./public/ui-sounds.js?v=2"></script>
+  <script src="./sound.js?v=16"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=28"></script>
+  <script src="./supabase-leaderboard.js?v=29"></script>
   <script src="./realtime.js?v=9"></script>
   <script src="./goal-streak.js"></script>
-  <script src="./app.js?v=83"></script>
+  <script src="./public/duel-intro.js?v=2"></script>
+  <script src="./public/profile-enhance.js?v=4"></script>
+  <script src="./app.js?v=89"></script>
   <dialog id="lesson" aria-labelledby="lesson-title">
     <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
     <h2 id="lesson-title"></h2>
@@ -2594,10 +2633,11 @@
     <footer><label><input type="checkbox" id="lesson-disable"> Skip future intros</label><button id="lesson-play">Let's play ▶</button></footer>
   </dialog>
   <script src="./lessons.js"></script>
-  <script src="./tutorial.js?v=2"></script>
+  <script src="./tutorial.js?v=3"></script>
   <script src="./public/club.js"></script>
   <script src="./public/career-data.js"></script>
   <script src="./public/career.js?v=2"></script>
   <script src="./public/feedback.js?v=2"></script>
+  <script src="./public/settings.js?v=7"></script>
 </body>
 </html>

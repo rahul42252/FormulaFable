@@ -71,9 +71,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const initial=await state(A);
   assert.equal(initial.room,null);assert.equal(initial.round,0);assert.equal(initial.mode,'first_wins');assert(initial.standings.includes('Formula Fable Bot'));
   assert((await A.locator('#mp-live-room-pill').innerText()).toLowerCase().includes('bot duel'));
+  assert(await A.locator('#mp-intro-view').isVisible());await A.clock.runFor(5100);
+  await A.locator('#mp-intro-view').waitFor({state:'hidden'});
   // No fake presence or duel traffic from bot practice; online count unaffected.
   for(let i=0;i<3;i++){
-   const before=await state(A);assert.equal(before.round,i);await solve(A);await A.clock.runFor(2350);
+   const before=await state(A);assert.equal(before.round,i);await solve(A);
+   assert(await A.locator('#mp-round-review').isVisible());assert.match(await A.locator('#mp-review-title').innerText(),/You won/);
+   assert.equal(await A.locator('#mp-review-scores .mp-review-score').count(),2);
+   assert.equal(await A.locator('#mp-review-formula').innerText(),before.formula);
+   assert.match(await A.locator('#mp-review-scores').innerText(),/Formula Fable Bot/);
+   assert.match(await A.locator('#mp-review-scores').innerText(),new RegExp(String((await state(A)).score)+" pts"));
+   await A.clock.runFor(4500);assert.equal((await state(A)).round,i);assert(await A.locator('#mp-round-review').isVisible());
+   await A.clock.runFor(650);
    if(i<2) await A.waitForFunction(n=>mpRun.round===n,i+1);
   }
   await A.locator('#mp-results-view').waitFor({state:'visible'});
@@ -88,10 +97,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   console.log('BOT FALLBACK AND SAME DUEL REWARDS PASS',JSON.stringify({elapsedCheck:10.1,rounds:3,end:{score:end.score,wins:end.wins,botWins:end.botWins},rewardWrites:rewards.recordCalls.length}));
   // Play again must start a bot rematch, not create a real room.
   await A.click('#mp-play-again-btn');assert((await state(A)).bot);assert.equal((await state(A)).round,0);assert.equal((await state(A)).room,null);
+  await A.clock.runFor(5100);
   await A.clock.runFor(28500);
   assert.equal((await state(A)).botWins,0,'bot must give mobile learners at least 30 seconds');
-  await A.clock.runFor(27000);
+  for(let i=0;i<108;i++){if((await state(A)).botWins>0)break;await A.clock.runFor(250)}
   assert((await state(A)).botWins>0,'bot should solve within the 55 second maximum');
+  assert(await A.locator('#mp-round-review').isVisible());assert.match(await A.locator('#mp-review-title').innerText(),/Formula Fable Bot won/);
+  assert.equal(await A.locator('#mp-review-formula').innerText(),(await state(A)).formula);
+  assert.match(await A.locator('#mp-review-scores').innerText(),new RegExp(String((await state(A)).botScore)+" pts"));
+  await A.clock.runFor(350);await A.screenshot({path:'/tmp/ff-bot-round-result.png'});
+  await A.clock.runFor(4150);assert.equal((await state(A)).round,0);
+  await A.clock.runFor(750);assert.equal((await state(A)).round,1);
   console.log('BOT REMATCH AND AUTO-SOLVE PASS',JSON.stringify(await state(A)));
   await A.close();
 
@@ -114,11 +130,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   // Two actual browser clients complete quick matching through mock realtime.
   const D=await page('human1',390),E=await page('human2',1366);
   await startSearch(D);await startSearch(E);
-  await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun&&!mpRun.isBotPractice&&currentMode==='multiplayer')));
+  await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun&&!mpRun.isBotPractice&&currentMode==='multiplayer'&&!mpRun.introPending)));
   const [d,e]=await Promise.all([D,E].map(state));
   assert.equal(d.room,e.room);assert(d.room.startsWith('QM'));assert.equal(d.formula,e.formula);
   assert(!d.bot&&!e.bot);
-  await solve(D);await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun.round===1)));
+  await solve(D);await Promise.all([D,E].map(p=>p.locator('#mp-round-review').waitFor({state:'visible'})));
+  assert.match(await D.locator('#mp-review-title').innerText(),/You won/);
+  assert.match(await E.locator('#mp-review-title').innerText(),/won!/);
+  assert.equal(await E.locator('#mp-review-formula').innerText(),d.formula);
+  await E.waitForFunction(()=>[...document.querySelectorAll('#mp-review-scores .mp-review-points')].some(x=>parseInt(x.textContent)>0));
+  await D.waitForTimeout(4000);assert.equal((await state(D)).round,0);assert.equal((await state(E)).round,0);
+  await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun.round===1)));
   console.log('HUMAN MATCH PRIORITY AND ROUND SYNCHRONIZATION PASS',JSON.stringify({roomMatches:true,bothRound2:true}));
   await D.close();await E.close();
   // A peer's final commit is intentionally lost: neither side may be
@@ -143,6 +165,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   assert(await within(H,'#mp-qm-timer'));
   await H.clock.runFor(10100);await H.waitForFunction(()=>mpRun?.isBotPractice);
   assert.equal((await state(H)).mode,'bonus_race');
+  assert(await H.locator('#mp-intro-view').isVisible());
+  await H.clock.runFor(5100);
   assert(await within(H,'#mp-live-room-pill'));
   await H.clock.runFor(28000);
   assert.equal((await state(H)).claimed,false,'bonus-race bot must also allow at least 30 seconds');
@@ -151,15 +175,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     await H.clock.runFor(1000);
   }
   const claimed=await state(H);assert(claimed.claimed);assert.equal(claimed.botWins,1);assert(claimed.botScore>50);
+  assert.equal(await H.locator('#mp-round-review').isVisible(),false,'answer must stay hidden during bonus catch-up');
   await solve(H);const caught=await state(H);assert.equal(caught.wins,0);assert(caught.score>0);assert.equal(caught.round,0);
-  await H.clock.runFor(1300);assert.equal((await state(H)).round,1);
+  assert(await H.locator('#mp-round-review').isVisible());assert.match(await H.locator('#mp-review-title').innerText(),/Formula Fable Bot won/);
+  assert.match(await H.locator('#mp-review-scores').innerText(),new RegExp(String(caught.score)+" pts"));
+  assert(await within(H,'#mp-round-review .mp-review-card'));
+  await H.clock.runFor(4500);assert.equal((await state(H)).round,0);
+  await H.clock.runFor(650);assert.equal((await state(H)).round,1);
   console.log('BONUS RACE CATCHUP AND 320PX LAYOUT PASS');
+  // Round 2: let the catch-up window expire naturally, then the review must
+  // still remain visible for five seconds without revealing the answer early.
+  for(let i=0;i<224;i++){if((await state(H)).claimed)break;await H.clock.runFor(250)}
+  assert((await state(H)).claimed);assert.equal(await H.locator('#mp-round-review').isVisible(),false);
+  await H.clock.runFor(4500);assert.equal(await H.locator('#mp-round-review').isVisible(),false);
+  await H.clock.runFor(650);assert(await H.locator('#mp-round-review').isVisible());
+  assert.equal((await state(H)).round,1);await H.clock.runFor(4300);assert.equal((await state(H)).round,1);
+  await H.clock.runFor(800);assert.equal((await state(H)).round,2);
+  console.log('BONUS RACE EXPIRATION AND FULL ROUND REVIEW PASS');
   // The logo must honor the same quit confirmation as the existing Duel button.
   const home=H.locator('#game-screen .ff-brand-home');
   await home.click();
   assert(await H.locator('#mp-quit-confirm-overlay').isVisible());
   assert.match(await H.locator('#mp-quit-confirm-text').innerText(),/return to Home/);
-  await H.click('#mp-quit-cancel-btn');assert.equal((await state(H)).round,1);
+  await H.click('#mp-quit-cancel-btn');assert.equal((await state(H)).round,2);
   assert(await H.locator('#game-screen').isVisible());
   await home.click();await H.click('#mp-quit-confirm-btn');
   assert(await H.locator('#start-screen').isVisible());assert.equal((await state(H)).bot,false);

@@ -40,7 +40,7 @@ async function check(p,selector,theme,placeholder=false){
     }
     return r.abort();
    });
-   await p.goto('http://game.test/');await p.selectOption('#ux-theme',theme);
+   await p.goto('http://game.test/');await p.evaluate(theme=>{const el=document.getElementById('ux-theme');el.value=theme;el.dispatchEvent(new Event('change'))},theme);
    const checkAll=async sels=>{for(const s of sels)await check(p,s,theme)};
    const show=async selector=>p.evaluate(sel=>{
     for(const e of document.querySelectorAll('.celebration-overlay'))e.hidden=true;

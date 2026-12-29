@@ -448,3 +448,24 @@
   #start-screen .home-header:has(.home-android-download-link) .home-brand small {font-size:.64rem}
   #start-screen .home-header .home-android-download-link {gap:4px;padding-inline:7px;font-size:.69rem}
 }
+
+/* First-time campaign entry: direct real challenge, with equally reachable map. */
+#start-screen .home-launch-actions #first-play-btn:not([hidden]){
+  order:0;display:inline-flex;justify-content:space-between;background:linear-gradient(150deg,#f0fff6,#cef9df);
+  color:#12462e;border:1px solid #e8fff0;border-radius:13px;
+  box-shadow:0 4px 0 #8fbda1,0 9px 22px #082b2080
+}
+#start-screen .home-launch-actions #first-play-btn::after{content:"→";font-size:1.25rem;line-height:1;padding-left:5px}
+#start-screen .home-launch-actions:has(#first-play-btn:not([hidden])) #play-btn{
+  order:1;background:#ffffff08;border:1px solid #6f9785;color:#e5f5ec;font-size:.89rem;
+  box-shadow:none;min-height:44px
+}
+#start-screen .home-launch-actions:has(#first-play-btn:not([hidden])) #play-btn::after{content:none}
+#start-screen .home-launch-actions #first-play-btn:hover{border-color:#a5f4c8}
+#start-screen .home-launch-actions #first-play-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8fbda1}
+@media(max-width:665px){
+  #start-screen .home-launch-actions:has(#first-play-btn:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  #start-screen .home-launch-actions #first-play-btn:not([hidden]){width:100%;min-height:49px}
+  #start-screen .home-launch-actions:has(#first-play-btn:not([hidden])) #play-btn{width:100%;min-height:44px;justify-content:center;margin:0}
+}
+@media(prefers-reduced-motion:reduce){#start-screen .home-launch-actions #first-play-btn:active{transform:none}}

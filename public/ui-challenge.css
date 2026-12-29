@@ -352,3 +352,17 @@
 }
 /* Campaign already displays earned badges in the inline reward and task banner; preserve only the live-region announcement. */
 #game-screen:has(.challenge-reward[data-has-badges=true]:not([hidden])) #badge-award{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;margin:0!important;border:0!important;}
+
+/* Optional first-challenge guide remains in the actual spreadsheet workspace. */
+#first-challenge-coach:not([hidden]){
+  margin:8px 0;padding:11px 12px;border:1px solid var(--cg-outline);border-radius:12px;
+  background:var(--cg-soft);color:var(--cg-ink);font-size:.8rem;line-height:1.42
+}
+.first-coach-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.first-coach-heading strong{font-size:.9rem;color:var(--cg-ink)}
+.first-coach-dismiss{font:600 .75rem system-ui;min-height:32px;padding:5px 8px;border:1px solid var(--cg-outline);border-radius:7px;
+  background:var(--cg-panel);color:var(--cg-ink);cursor:pointer}
+#first-challenge-coach ol{margin:0;padding-inline-start:1.4em}
+#first-challenge-coach li+li{margin-top:2px}
+#first-challenge-coach li::marker{font-weight:800;color:var(--cg-accent)}
+@media(max-width:665px){#first-challenge-coach:not([hidden]){padding:8px 10px;font-size:.75rem}.first-coach-dismiss{min-height:36px}}
