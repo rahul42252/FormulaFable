@@ -6575,3 +6575,31 @@ input.practice-input::placeholder,.auth-form input::placeholder {color:var(--tex
 @media(min-width:560px) {
  #mp-overlay .mp-room-controls {grid-template-columns:1fr 1fr}
 }
+
+/* Match results: arena styling, compact outcome headings and readable scoring. */
+#mp-overlay[data-mp-view="results"] .mp-modal-head{border-bottom:1px solid var(--border-subtle);padding-bottom:12px}
+#mp-overlay[data-mp-view="results"] #mp-modal-title{font-size:clamp(1.3rem,6vw,1.75rem)}
+#mp-overlay #mp-winner-banner{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:48px minmax(0,1fr);gap:11px;padding:15px 12px;margin:0;border-radius:15px}
+#mp-overlay #mp-winner-banner[hidden]{display:none}
+#mp-overlay .mp-winner-banner--win{background:linear-gradient(125deg,#103a31,#185b47);border:1px solid #347b61;color:#e5ffef}
+#mp-overlay .mp-winner-banner--win .mp-winner-banner__title{color:#f4fff8}
+#mp-overlay .mp-winner-banner--win .mp-winner-banner__detail{color:#c2ead7}
+#mp-overlay .mp-winner-banner--loss{background:var(--bg-header);border:1px solid var(--border-strong)}
+#mp-overlay .mp-winner-banner--tie{background:var(--bg-header);border:1px solid var(--border-strong)}
+#mp-overlay .mp-winner-banner__emoji{display:grid;place-items:center;width:48px;height:48px;font-size:1.5rem;border-radius:13px;background:#f6d286;color:#76501b;box-shadow:0 3px 0 #b8863a}
+#mp-overlay .mp-winner-banner__title{font-size:clamp(.95rem,4.3vw,1.3rem);font-weight:850;letter-spacing:-.025em;line-height:1.2}
+#mp-overlay .mp-winner-banner__detail{font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}
+#mp-overlay #mp-podium-list{gap:8px}
+#mp-overlay #mp-podium-list .mp-roster-row{min-height:53px;border-radius:11px;padding:10px 12px;border:1px solid var(--border-strong);background:var(--bg-header);color:var(--text-main);gap:9px}
+#mp-overlay #mp-podium-list .mp-roster-row:first-child{border-color:var(--excel-green)}
+#mp-overlay #mp-podium-list .mp-roster-row>:first-child{min-width:0;overflow-wrap:anywhere;text-align:left}
+#mp-overlay #mp-podium-list .mp-roster-row>strong{white-space:nowrap;font-size:.84rem}
+#mp-overlay #mp-results-view .celebration-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:4px!important;gap:9px}
+#mp-overlay #mp-results-view .celebration-actions button{min-height:46px;width:100%}
+#mp-overlay #mp-play-again-btn{grid-column:1/-1;background:#0c764b;color:#fff;border:1px solid #249a66;box-shadow:0 3px 0 #075235;font-weight:800}
+.mp-review-card{border-top:0;border-radius:22px;border:1px solid var(--border-strong);padding:20px}
+.mp-review-card .mp-review-kicker{border-radius:9px;background:linear-gradient(125deg,#103a31,#185b47);color:#d7f7e7;padding:10px;font-size:.74rem}
+.mp-review-card #mp-review-title{font-size:clamp(1.05rem,5.1vw,1.6rem);letter-spacing:-.035em;line-height:1.25}
+.mp-review-card .mp-review-detail{overflow-wrap:anywhere}
+.mp-review-card .mp-review-score{border-radius:12px}
+@media(max-width:420px){.mp-review-card{padding:14px}.mp-review-card #mp-review-title{font-size:clamp(.94rem,4.8vw,1.2rem)}#mp-overlay #mp-winner-banner{grid-template-columns:40px minmax(0,1fr);padding:11px 10px;gap:9px}#mp-overlay .mp-winner-banner__emoji{width:40px;height:40px;font-size:1.3rem}}

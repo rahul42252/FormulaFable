@@ -88,7 +88,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await A.locator('#mp-results-view').waitFor({state:'visible'});
   let end=await state(A);assert(end.finished);assert.equal(end.wins,3);assert.equal(end.botWins,0);
   assert(end.subtitle.includes('duel stats and badges'));
-  await A.clock.runFor(2300);
+  await A.clock.runFor(30200);
+  assert(await A.locator('#mp-overlay').isVisible(),'Final results stay visible after 30 seconds');
+  assert(await A.locator('#mp-results-view').isVisible());
+  for(const sel of ['#mp-modal-title','#mp-winner-title']){const m=await A.locator(sel).evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return [r.getClientRects().length,e.scrollWidth<=e.clientWidth+1]});assert.deepEqual(m,[1,true],sel)}
   const rewards=await A.evaluate(()=>({score:getTotalScore(),badges:[...gameState.unlockedBadges],before:window.qaBefore,recordCalls:window.qaRecordCalls,humanRecordCalls:window.qaHumanRecordCalls,winCalls:window.qaWinCalls}));
   assert.equal(rewards.score,rewards.before.score);assert(rewards.badges.includes('duel-victory'));assert(rewards.badges.includes('duel-arena'));assert(rewards.badges.includes('duel-triple'));assert.equal(rewards.recordCalls.length,2);assert.deepEqual(rewards.recordCalls[0],rewards.recordCalls[1]);assert.equal(rewards.recordCalls[0].myScore,end.score);assert.equal(rewards.recordCalls[0].myWins,3);assert.equal(rewards.recordCalls[0].botWins,0);assert.deepEqual(rewards.humanRecordCalls,[]);assert.equal(rewards.winCalls,1);
   const soloTraffic=outgoing.filter(p=>p.label==='solo');
@@ -142,6 +145,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await D.waitForTimeout(4000);assert.equal((await state(D)).round,0);assert.equal((await state(E)).round,0);
   await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun.round===1)));
   console.log('HUMAN MATCH PRIORITY AND ROUND SYNCHRONIZATION PASS',JSON.stringify({roomMatches:true,bothRound2:true}));
+  // Win two more rounds to clinch, then require both players to opt in.
+  await solve(D);await Promise.all([D,E].map(p=>p.waitForFunction(()=>mpRun.round===2)));
+  await solve(D);await Promise.all([D,E].map(p=>p.locator('#mp-results-view').waitFor({state:'visible'})));
+  const previous=await D.evaluate(()=>mpRun.matchId);
+  await D.click('#mp-play-again-btn');await D.waitForTimeout(700);
+  assert(await E.locator('#mp-results-view').isVisible());assert.equal(await E.evaluate(()=>mpRun.matchId),previous);
+  assert(await D.locator('#mp-results-view').isVisible());
+  await E.click('#mp-play-again-btn');await Promise.all([D,E].map(p=>p.waitForFunction(id=>mpRun.matchId!==id,previous)));
+  assert.equal(await D.evaluate(()=>mpRun.matchId),await E.evaluate(()=>mpRun.matchId));
+  console.log('PERSISTENT HUMAN RESULTS AND TWO-SIDED REMATCH PASS');
   await D.close();await E.close();
   // A peer's final commit is intentionally lost: neither side may be
   // stuck in a fake human duel, or start the bot before ten seconds.

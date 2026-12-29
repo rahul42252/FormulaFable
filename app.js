@@ -8431,8 +8431,8 @@ function initSocialAndMultiplayerUI() {
     const set = (id, text) => {const e = document.getElementById(id); if(e && e.textContent!==String(text))e.textContent=String(text);};
     set("mp-review-round", "ROUND " + (run.round + 1) + " / " + run.totalRounds + " · COMPLETE");
     set("mp-review-emblem", winner ? (ownWin ? "★" : "⚡") : "—");
-    set("mp-review-title", winner ? (ownWin ? "You won this round!" : name + " won!") : "Round complete");
-    set("mp-review-detail", winner ? (Number(winner.elapsedSec)||0).toFixed(1) + " seconds · " + (ownWin ? "Well played!" : "Keep going, you've got the next one.") : "No winner this round.");
+    set("mp-review-title", winner ? (ownWin ? "You won!" : run.isBotPractice ? "Formula Fable Bot won!" : "Opponent won!") : "Round complete");
+    set("mp-review-detail", winner ? (Number(winner.elapsedSec)||0).toFixed(1) + " seconds · " + (ownWin ? "Well played!" : name + " won this round. You've got the next one.") : "No winner this round.");
     const level = getCurrentLevel();
     set("mp-review-formula", level?.solution || winner?.formula || "Review the solution");
     mpRoundReview.dataset.outcome = ownWin ? "win" : "neutral";
@@ -9059,8 +9059,8 @@ function initSocialAndMultiplayerUI() {
 
     let bannerVariant = "win";
     let emoji = "🏆";
-    let titleText = "You Won the Match!";
-    let modalTitleText = "🏆 You Won the Match!";
+    let titleText = "You won the match!";
+    let modalTitleText = "🏆 Victory!";
     let modalSubText = "Victory! Challenge your opponent again or return to the lobby.";
     let detailText = "";
 
@@ -9075,8 +9075,8 @@ function initSocialAndMultiplayerUI() {
       if (runnerUp && !mpRun?.resultsCelebrated) window.dispatchEvent(new Event("ff:win"));
       bannerVariant = "win";
       emoji = "🏆";
-      titleText = "You Won the Match!";
-      modalTitleText = "🏆 You Won the Match!";
+      titleText = "You won the match!";
+      modalTitleText = "🏆 Victory!";
       modalSubText = runnerUp
         ? "Victory! Challenge your opponent again or return to the lobby."
         : "Solo duel run complete! Invite a friend to race head-to-head.";
@@ -9087,8 +9087,8 @@ function initSocialAndMultiplayerUI() {
       const winnerName = winner.name || "Opponent";
       bannerVariant = "loss";
       emoji = "🥇";
-      titleText = `${winnerName} Won the Match!`;
-      modalTitleText = `🏆 ${winnerName} Won the Match!`;
+      titleText = "Opponent won!";
+      modalTitleText = "🏁 Match complete";
       modalSubText = `${winnerName} took this duel — hit Play Again for a rematch!`;
       detailText = `${winnerName}: ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts vs. You: ${Number(myEntry && myEntry.roundWins) || 0}W · ${Number(myEntry && myEntry.score) || 0} pts.`;
     }
@@ -9096,7 +9096,8 @@ function initSocialAndMultiplayerUI() {
     if (mpRun?.isBotPractice) {
       modalSubText = botDuelRecordSubtitle(mpRun);
     }
-    if (mpPlayAgainBtn) mpPlayAgainBtn.textContent = mpRun?.isBotPractice ? "Play Bot Again" : "Play Again";
+    if (mpRun?.rematchRequested && !mpRun.isBotPractice) modalSubText += " Waiting for the other players to choose Play Again.";
+    if (mpPlayAgainBtn) mpPlayAgainBtn.textContent = mpRun?.isBotPractice ? "Play Bot Again" : mpRun?.rematchRequested ? "Waiting · tap to retry" : "Play Again";
     if (mpModalTitle) mpModalTitle.textContent = modalTitleText;
     if (mpModalSubtitle) mpModalSubtitle.textContent = modalSubText;
     if (mpWinnerBanner) {
@@ -9672,12 +9673,14 @@ function initSocialAndMultiplayerUI() {
   if (mpResultsCloseBtn) {
     mpResultsCloseBtn.addEventListener("click", () => {
       playSound("playClick");
+      cancelDuelRematch(mpRun);
       if (mpOverlay) mpOverlay.hidden = true;
     });
   }
   if (mpBackLobbyBtn) {
     mpBackLobbyBtn.addEventListener("click", () => {
       playSound("playClick");
+      cancelDuelRematch(mpRun);
       if (mpRun && mpRun.isQuickMatch) {
         if(!mpRun.matchFinished)window.FFAnalytics?.feature(mpRun.isBotPractice?'duel_bot_abandon':'duel_human_abandon');
         stopTimedQuestionClock();
@@ -9750,6 +9753,32 @@ function initSocialAndMultiplayerUI() {
   if (mpFnSelect) mpFnSelect.addEventListener("change", broadcastRoomSettings);
   if (mpRoundsSelect) mpRoundsSelect.addEventListener("change", broadcastRoomSettings);
 
+  // Rematches are opt-in on each client. A peer may not dismiss another player's results.
+  function cancelDuelRematch(run) {
+    if(!run?.rematchRequested)return;
+    run.rematchRequested=false;
+    const tabId=localDuelTabId();
+    run.rematchReadyTabs?.delete(tabId);
+    if(!run.isBotPractice && Realtime?.getRoomCode())Realtime.sendRoomBroadcast("duel_rematch_cancel",{matchId:run.matchId,tabId});
+  }
+  function requestDuelRematch(run, incomingTab = null) {
+    if(!run || mpRun!==run || run.isBotPractice || !Realtime?.getRoomCode())return;
+    const mine=localDuelTabId();
+    const tabs=[...new Set([mine,...latestRoomPlayers.map(p=>p.tabId).filter(Boolean)])].sort();
+    if(!run.rematchReadyTabs)run.rematchReadyTabs=new Set();
+    const fresh=incomingTab && tabs.includes(incomingTab) && !run.rematchReadyTabs.has(incomingTab);
+    if(fresh)run.rematchReadyTabs.add(incomingTab);
+    if(!run.matchFinished || !run.rematchRequested || mpOverlay.hidden || mpResultsView.hidden)return;
+    run.rematchReadyTabs.add(mine);
+    if(!incomingTab || fresh)Realtime.sendRoomBroadcast("duel_rematch_ready",{matchId:run.matchId,tabId:mine});
+    if(tabs.length<2 || tabs[0]!==mine || run.rematchStarting || !tabs.every(tab=>run.rematchReadyTabs.has(tab)))return;
+    const payload={...buildMatchStartPayload(),isQuickMatch:Boolean(run.isQuickMatch),rematchOf:run.matchId};
+    if(Realtime.sendRoomBroadcast("match_start",payload)){
+      run.rematchStarting=true;
+      beginMultiplayerMatch(payload);
+    }
+  }
+
   if (mpPlayAgainBtn) {
     mpPlayAgainBtn.addEventListener("click", () => {
       playSound("playClick");
@@ -9761,10 +9790,10 @@ function initSocialAndMultiplayerUI() {
         showMpOverlayView("setup");
         return;
       }
-      Realtime.sendRoomBroadcast("match_start", {
-        ...buildMatchStartPayload(),
-        isQuickMatch: Boolean(mpRun && mpRun.isQuickMatch),
-      });
+      if (!mpRun?.matchFinished) return;
+      mpRun.rematchRequested=true;
+      showMultiplayerResults();
+      requestDuelRematch(mpRun);
     });
   }
 
@@ -9892,8 +9921,9 @@ function initSocialAndMultiplayerUI() {
         }
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
-        if (mpResultsView && !mpResultsView.hidden) {
+        if (mpRun.matchFinished && mpOverlay && !mpOverlay.hidden && mpResultsView && !mpResultsView.hidden) {
           showMultiplayerResults();
+          if(mpRun.rematchRequested)requestDuelRematch(mpRun,localDuelTabId());
         }
       }
     });
@@ -9909,7 +9939,7 @@ function initSocialAndMultiplayerUI() {
         }
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
-        if (mpRun.matchFinished && mpResultsView && !mpResultsView.hidden) showMultiplayerResults();
+        if (mpRun.matchFinished && mpOverlay && !mpOverlay.hidden && mpResultsView && !mpResultsView.hidden) showMultiplayerResults();
       } else if (evName === "quick_match_found") {
         if (!offerMatchesCurrentSearch(payload)) return;
         // Updated clients confirm both search attempts before leaving the
@@ -9937,7 +9967,13 @@ function initSocialAndMultiplayerUI() {
         if (!offerMatchesCurrentSearch(payload) || !payload.searchIds ||
             !sameQuickOffer(payload, quickMatchState.pendingOffer)) return;
         launchHumanQuickMatch(payload);
+      } else if (evName === "duel_rematch_cancel" && payload?.matchId===mpRun?.matchId && typeof payload.tabId==="string") {
+        mpRun?.rematchReadyTabs?.delete(payload.tabId);
+      } else if (evName === "duel_rematch_ready" && payload?.matchId===mpRun?.matchId && typeof payload.tabId==="string") {
+        requestDuelRematch(mpRun,payload.tabId);
       } else if (evName === "match_start") {
+        if (mpRun?.matchFinished && mpOverlay.dataset.mpView==="results" &&
+            (!mpRun.rematchRequested || mpOverlay.hidden || payload?.rematchOf!==mpRun.matchId)) return;
         beginMultiplayerMatch(payload);
       } else if (evName === "duel_intro_cancel" && payload && mpRun?.introPending &&
           mpRun.isQuickMatch && payload.matchId === mpRun.matchId &&
