@@ -239,7 +239,14 @@
       const body={p_mode:opts.body.mode,p_query:opts.body.query};
       try {
         const data=await sbRest("/rest/v1/rpc/ff_admin_login_assistance_v2",{method:"POST",body});
-        if(data?.ok)return data;
+        if(data?.ok){
+          if(data.action_target?.account_id) {
+            try {data.username_history=await sbRest("/rest/v1/rpc/ff_admin_username_history_v1",{method:"POST",body:{p_mode:body.p_mode,p_query:body.p_query}});}catch{/* old database */}
+
+            try {data.assisted_recovery=await sbRest("/rest/v1/rpc/ff_admin_email_recovery_status_v1",{method:"POST",body:{p_user_id:data.action_target.account_id}});}catch{/* older migration: recovery not ready */}
+          }
+          return data;
+        }
       } catch(err) {
         if(!/function.*(not find|does not exist|schema cache)|could not find.*ff_admin_login_assistance_v2/i.test(err.message||""))throw err;
       }
@@ -249,7 +256,12 @@
     if (path === "/api/admin/login-assistance/action") {
       if(!adminSession?.accessToken || opts.body?.confirm!==true)throw new Error("Explicit administrator confirmation required.");
       const email=String(opts.body.email||"").trim(),action=String(opts.body.action||""),sessionToken=adminSession.accessToken;
-      const reservation=await sbRest("/rest/v1/rpc/ff_admin_begin_login_support_v1",{method:"POST",body:{p_email:email,p_action:action,p_reason:opts.body.reason,p_confirm:true}});
+      if(action==="email_recovery"){
+        const r=await fetch(SUPABASE_URL+"/functions/v1/assisted-email-recovery",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+sessionToken,"Content-Type":"application/json"},body:JSON.stringify({...opts.body,operation:"propose"}),credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer"});
+        const result=await r.json().catch(()=>null);
+        return result||{ok:false,status:"unavailable"};
+      }
+      const reservation=await sbRest("/rest/v1/rpc/ff_admin_begin_login_support_v2",{method:"POST",body:{p_mode:opts.body.mode,p_query:opts.body.query,p_user_id:opts.body.accountId,p_email:email,p_action:action,p_reason:opts.body.reason,p_confirm:true}});
       if(!reservation?.ok || reservation.status==="pending")return reservation;
       if(reservation.status!=="prepared" || !/^[0-9a-f-]{36}$/i.test(reservation.request_id||"") || !["password_reset","email_verification"].includes(action))throw new Error("Invalid assistance authorization.");
       if(adminSession?.accessToken!==sessionToken)return {ok:true,status:"cancelled",auditRecorded:false};

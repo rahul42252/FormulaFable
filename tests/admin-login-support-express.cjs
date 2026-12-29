@@ -19,9 +19,9 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
   if(u.pathname.endsWith('/rpc/ff_admin_login_assistance_v2')){
     assert.equal(headers.Authorization,'Bearer mock-auth-jwt');return json({ok:true,status:'found',email_history:[],support_actions:[]});
   }
-  if(u.pathname.endsWith('/rpc/ff_admin_begin_login_support_v1')){
+  if(u.pathname.endsWith('/rpc/ff_admin_begin_login_support_v2')){
     assert.equal(headers.Authorization,'Bearer mock-auth-jwt');assert.equal(headers.apikey,'mock-public-key');
-    assert.equal(body.p_email,'player@example.invalid');assert.equal(body.p_reason,'Player asked for help');assert.equal(body.p_confirm,true);
+    assert.equal(body.p_email,'player@example.invalid');assert.equal(body.p_mode,'username');assert.equal(body.p_query,'PlayerTest');assert.equal(body.p_user_id,'00000000-0000-0000-0000-000000000902');assert.equal(body.p_reason,'Player asked for help');assert.equal(body.p_confirm,true);
     events.push(['begin',body.p_action]);
     if(deny)return json({ok:false,status:'rate_limited'});
     if(body.p_action==='email_change')return json({ok:true,status:'pending'});
@@ -52,7 +52,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
    await next(0);return result;
  }
  const url='/api/admin/login-assistance/action';
- const base={email:'player@example.invalid',action:'password_reset',reason:'Player asked for help',confirm:true};
+ const base={mode:'username',query:'PlayerTest',accountId:'00000000-0000-0000-0000-000000000902',email:'player@example.invalid',action:'password_reset',reason:'Player asked for help',confirm:true};
  assert.equal((await call(url,base)).status,401);assert.deepEqual(events,[]);
  const env=await call('/api/admin/login',{email:'env-qa@example.invalid',password:'fixture-password'});
  assert.equal((await call(url,base,env.data.token)).status,401);assert.deepEqual(events,[]);

@@ -4685,6 +4685,12 @@ function openWorldLevel(worldIndex, levelIndex) {
   };
   if (playerNameInput) {
     playerNameInput.addEventListener("input", () => {
+      if (isPlayerLoggedIn()) {
+        const user = CloudLB?.getCurrentUser?.();
+        const account = window.__getAccountState?.();
+        playerNameInput.value = account?.id === user?.id && account?.username ? account.username : playerProfile.playerName;
+        return;
+      }
       syncPlayerName(playerNameInput.value);
       renderLeaderboardTable();
     });
@@ -5895,6 +5901,7 @@ function initPlayerAuthUI() {
     const active = Boolean(user && (!currentAccountState || isAccountActiveState(currentAccountState)));
     const isAdmin = Boolean(user && currentAccountState && currentAccountState.role === "admin" && isAccountActiveState(currentAccountState));
     const displayName =
+      (user && currentAccountState?.id === user.id && currentAccountState.username) ||
       (user && user.user_metadata && user.user_metadata.full_name) ||
       (user && user.email) ||
       playerProfile.playerName;
@@ -5932,6 +5939,11 @@ function initPlayerAuthUI() {
     }
     if (playerNameWrap) {
       playerNameWrap.hidden = !user;
+    }
+    if (playerNameInput) {
+      playerNameInput.readOnly = Boolean(user);
+      playerNameInput.title = user ? "Change your username in Settings → Profile (once every 90 days)." : "";
+      if (user && currentAccountState?.id === user.id && currentAccountState.username) playerNameInput.value = currentAccountState.username;
     }
     if (user && active) {
       hideGuestSavePrompts();
@@ -6170,13 +6182,19 @@ function initPlayerAuthUI() {
     if (!user) return { changedFromCloud: false, localHasMore: false };
 
     const metaName = user && user.user_metadata && user.user_metadata.full_name;
+    const canonicalName = currentAccountState?.id === user.id && currentAccountState.username;
     let changedFromCloud = false;
     let localHasMore = false;
 
-    if (row && row.player_name && row.player_name !== playerProfile.playerName) {
+    // Account profile is authoritative; old progress snapshots and Auth
+    // metadata must not revert a confirmed username.
+    if (canonicalName && canonicalName !== playerProfile.playerName) {
+      playerProfile.playerName = canonicalName;
+      changedFromCloud = true;
+    } else if (!canonicalName && row && row.player_name && row.player_name !== playerProfile.playerName) {
       playerProfile.playerName = row.player_name;
       changedFromCloud = true;
-    } else if (!row && metaName && metaName !== playerProfile.playerName) {
+    } else if (!canonicalName && !row && metaName && metaName !== playerProfile.playerName) {
       playerProfile.playerName = metaName;
     }
     if (Extras) Extras.saveProfile(playerProfile);
@@ -6488,6 +6506,11 @@ function initPlayerAuthUI() {
       return { allowed: true, status: "active" };
     }
     currentAccountState = st;
+    if (st.id === user.id && st.username) {
+      playerProfile.playerName = st.username;
+      if (Extras) Extras.saveProfile(playerProfile);
+      if (playerNameInput) playerNameInput.value = st.username;
+    }
 
     if (st.account_status === "banned") {
       if (CloudLB.signOut) await CloudLB.signOut();
@@ -7232,7 +7255,9 @@ function initSocialAndMultiplayerUI() {
   function getSocialPlayerName() {
     if (isPlayerLoggedIn()) {
       const user = CloudLB.getCurrentUser();
+      const account = window.__getAccountState?.();
       return (
+        (user && account?.id === user.id && account.username) ||
         String(playerProfile.playerName || "").trim() ||
         (user && user.user_metadata && user.user_metadata.full_name) ||
         (user && user.email ? user.email.split("@")[0] : "Excel Explorer")
@@ -7255,6 +7280,65 @@ function initSocialAndMultiplayerUI() {
   }
 
   let profileEditorSequence = 0;
+  let usernameEligibilitySequence = 0;
+  let usernameEligibility = null;
+  let usernameEligibilityUser = null;
+  let usernameEligibilityNote = null;
+  function applyCanonicalUsername(name, expectedUserId) {
+    if (!name || CloudLB?.getCurrentUser?.()?.id !== expectedUserId) return false;
+    const account = window.__getAccountState?.();
+    if (account?.id === expectedUserId) account.username = name;
+    playerProfile.playerName = name;
+    if (Extras) Extras.saveProfile(playerProfile);
+    if (playerNameInput) playerNameInput.value = name;
+    document.querySelectorAll(".js-auth-user-name").forEach(el => { el.textContent = `👤 ${name}`; });
+    return true;
+  }
+  function usernameNote(message) {
+    if (!profileNameInput) return;
+    if (!usernameEligibilityNote) {
+      usernameEligibilityNote = document.createElement("small");
+      usernameEligibilityNote.id = "profile-username-eligibility";
+      usernameEligibilityNote.className = "ffs-description";
+      usernameEligibilityNote.setAttribute("role", "status");
+      usernameEligibilityNote.style.display = "block";
+      usernameEligibilityNote.style.fontSize = "0.8rem";
+      usernameEligibilityNote.style.marginTop = "6px";
+      profileNameInput.parentElement?.append(usernameEligibilityNote);
+      profileNameInput.setAttribute("aria-describedby", usernameEligibilityNote.id);
+    }
+    usernameEligibilityNote.textContent = message;
+  }
+  async function refreshUsernameEligibility({preserveInput = false} = {}) {
+    if (!profileNameInput) return;
+    const uid = CloudLB?.getCurrentUser?.()?.id;
+    const sequence = ++usernameEligibilitySequence;
+    usernameEligibility = null;
+    usernameEligibilityUser = uid || null;
+    if (!uid) { profileNameInput.readOnly = false; usernameNote(""); return; }
+    profileNameInput.readOnly = true;
+    usernameNote("Checking username eligibility…");
+    let result;
+    try { result = await CloudLB?.fetchOwnUsernameStatus?.(); } catch { result = null; }
+    if (sequence !== usernameEligibilitySequence || CloudLB?.getCurrentUser?.()?.id !== uid) return;
+    if (!result?.ok || !result.username || typeof result.can_change !== "boolean") {
+      usernameNote("Username availability could not be checked. Reopen Profile to retry. Other profile settings can still be saved.");
+      return;
+    }
+    usernameEligibility = result;
+    applyCanonicalUsername(result.username, uid);
+    if (!preserveInput || !result.can_change) profileNameInput.value = result.username;
+    profileNameInput.readOnly = !result.can_change;
+    const next = result.next_eligible_at ? Date.parse(result.next_eligible_at) : NaN;
+    if (!result.can_change && Number.isFinite(next)) {
+      const dateText = new Intl.DateTimeFormat(undefined, {dateStyle:"medium",timeStyle:"short",timeZone:"UTC"}).format(next);
+      usernameNote(`Username changes are allowed every 90 days. Next available: ${dateText} UTC.`);
+    } else if (!result.can_change) {
+      usernameNote("Username changes are allowed every 90 days. Your next change is not available yet.");
+    } else {
+      usernameNote("You can change your username now. A new username starts a 90-day cooldown.");
+    }
+  }
   function openProfileModal() {
     if (!profileOverlay) return;
     const user = CloudLB && CloudLB.getCurrentUser ? CloudLB.getCurrentUser() : null;
@@ -7298,6 +7382,7 @@ function initSocialAndMultiplayerUI() {
       profileCertificateBtn.hidden = !isAllCampaignCompleted();
     }
     profileOverlay.hidden = false;
+    refreshUsernameEligibility().catch(()=>{});
     const editorRequest = ++profileEditorSequence;
     if (window.FFProfile) {
       const selfSnapshot = {user_id:user.id,username:getSocialPlayerName(),can_view_stats:true,
@@ -7384,70 +7469,106 @@ function initSocialAndMultiplayerUI() {
 
   if (profileSaveNameBtn) {
     profileSaveNameBtn.addEventListener("click", async () => {
+      if (profileSaveNameBtn.disabled) return;
       playSound("playClick");
       const rawName = profileNameInput ? profileNameInput.value.trim() : "";
       const cleanName = rawName.slice(0, 28) || "Excel Explorer";
-      playerProfile.playerName = cleanName;
-      if (Extras) Extras.saveProfile(playerProfile);
-
-      if (profileSaveNameBtn) profileSaveNameBtn.disabled = true;
-      let statusText = "Profile saved locally.";
+      const userId = CloudLB?.getCurrentUser?.()?.id || null;
+      let effectiveName = userId ? getSocialPlayerName() : cleanName;
+      let nameFailure = false;
+      let statusText = userId ? "Profile settings saved!" : "Profile saved locally.";
       let statusColor = "var(--excel-green-dark)";
-
-      if (CloudLB && CloudLB.updateDisplayName && isPlayerLoggedIn()) {
-        const res = await CloudLB.updateDisplayName(cleanName);
-        statusText = res && res.message ? res.message : "Profile saved!";
-        if (res && !res.ok) statusColor = "var(--error-red)";
-        if (CloudLB.updateProfilePreferences) {
-          const prefRes = await CloudLB.updateProfilePreferences({
-            bio: profileBioInput ? profileBioInput.value : "",
-            favoriteFormula: profileFormulaInput ? profileFormulaInput.value : "",
+      profileSaveNameBtn.disabled = true;
+      try {
+        if (userId && CloudLB?.updateDisplayName) {
+          // Never update the name in local state, metadata, leaderboard, or
+          // presence before the authoritative database accepts it.
+          const known = usernameEligibilityUser === userId ? usernameEligibility : null;
+          if (known?.username) effectiveName = known.username;
+          if (cleanName !== effectiveName) {
+            if (!known?.can_change) {
+              nameFailure = true;
+              statusText = "Username was not changed. Check the 90-day eligibility notice above.";
+              statusColor = "var(--error-red)";
+            } else {
+              const res = await CloudLB.updateDisplayName(cleanName);
+              if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+              if (res?.ok) {
+                effectiveName = res.name || cleanName;
+                applyCanonicalUsername(effectiveName,userId);
+                statusText = res.message || "Profile settings saved!";
+              } else {
+                nameFailure = true;
+                statusText = res?.message || "Could not update username.";
+                statusColor = "var(--error-red)";
+              }
+              // The database can reject a concurrent second rename. Refresh the
+              // account's canonical name and exact next eligible date.
+              await refreshUsernameEligibility();
+              if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+              effectiveName = getSocialPlayerName();
+            }
+          }
+          if (CloudLB.updateProfilePreferences) {
+            const prefRes = await CloudLB.updateProfilePreferences({
+              bio: profileBioInput ? profileBioInput.value : "",
+              favoriteFormula: profileFormulaInput ? profileFormulaInput.value : "",
+            });
+            if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+            if (prefRes && !prefRes.ok) {
+              statusText = nameFailure ? statusText + " Other profile preferences could not be saved." : prefRes.message || statusText;
+              statusColor = "var(--error-red)";
+            }
+          } else if (profileEmailNotify && CloudLB.updateFriendEmailPreference) {
+            const prefRes = await CloudLB.updateFriendEmailPreference(profileEmailNotify.checked);
+            if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+            if (prefRes && !prefRes.ok) {
+              statusText = nameFailure ? statusText + " Other profile preferences could not be saved." : prefRes.message || statusText;
+              statusColor = "var(--error-red)";
+            }
+          }
+        } else if (!userId) {
+          playerProfile.playerName = cleanName;
+          if (Extras) Extras.saveProfile(playerProfile);
+        }
+        const cosmeticPrefs = window.FFProfile?.read();
+        if (cosmeticPrefs && CloudLB?.saveProfileCustomization && userId) {
+          const result = await CloudLB.saveProfileCustomization(cosmeticPrefs);
+          if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+          if (!result?.ok) {
+            statusText = (nameFailure ? statusText + " " : "Account settings saved where possible. ") + (result?.message || "Personalization could not be saved.");
+            statusColor = "var(--error-red)";
+          }
+        }
+        if (userId) {
+          if (CloudLB?.getCurrentUser?.()?.id !== userId) return;
+          effectiveName = getSocialPlayerName();
+          if (profileNameInput) profileNameInput.value = effectiveName;
+        }
+        saveState();
+        if (userId && CloudLB?.submitScore && getTotalScore() > 0) {
+          CloudLB.submitScore({
+            name: effectiveName,
+            mode: "Campaign",
+            score: getTotalScore(),
+            timeSec: null,
+            streak: gameState.bestStreak,
           });
-          if (prefRes && !prefRes.ok) {
-            statusText = prefRes.message || statusText;
-            statusColor = "var(--error-red)";
-          } else if (res && res.ok) {
-            statusText = "Profile settings saved!";
-          }
-        } else if (profileEmailNotify && CloudLB.updateFriendEmailPreference) {
-          const prefRes = await CloudLB.updateFriendEmailPreference(profileEmailNotify.checked);
-          if (prefRes && !prefRes.ok) {
-            statusText = prefRes.message || statusText;
-            statusColor = "var(--error-red)";
-          }
+        }
+        if (userId) applyCanonicalUsername(effectiveName,userId);
+        if (playerNameInput) playerNameInput.value = effectiveName;
+        syncRealtimePresence();
+        if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
+      } catch {
+        statusText = "Could not save all profile settings. Reopen Profile to check the current username.";
+        statusColor = "var(--error-red)";
+      } finally {
+        profileSaveNameBtn.disabled = false;
+        if ((!userId || CloudLB?.getCurrentUser?.()?.id === userId) && profileStatus) {
+          profileStatus.textContent = statusText;
+          profileStatus.style.color = statusColor;
         }
       }
-
-      const cosmeticPrefs = window.FFProfile?.read();
-      if (cosmeticPrefs && CloudLB?.saveProfileCustomization && isPlayerLoggedIn()) {
-        const result = await CloudLB.saveProfileCustomization(cosmeticPrefs);
-        if (!result?.ok) {
-          statusText = "Account settings saved where possible. " + (result?.message || "Personalization could not be saved.");
-          statusColor = "var(--error-red)";
-        }
-      }
-      if (profileSaveNameBtn) profileSaveNameBtn.disabled = false;
-      if (profileStatus) {
-        profileStatus.textContent = statusText;
-        profileStatus.style.color = statusColor;
-      }
-
-      saveState();
-      if (isPlayerLoggedIn() && CloudLB && CloudLB.submitScore && getTotalScore() > 0) {
-        CloudLB.submitScore({
-          name: cleanName,
-          mode: "Campaign",
-          score: getTotalScore(),
-          timeSec: null,
-          streak: gameState.bestStreak,
-        });
-      }
-      document.querySelectorAll(".js-auth-user-name").forEach((el) => {
-        if (isPlayerLoggedIn()) el.textContent = `👤 ${cleanName}`;
-      });
-      if (playerNameInput) playerNameInput.value = cleanName;
-      syncRealtimePresence();
-      if (currentScreenEl === leaderboardScreen) renderLeaderboardTable();
     });
   }
 

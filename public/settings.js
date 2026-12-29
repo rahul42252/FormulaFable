@@ -169,12 +169,42 @@
     finally{if(seq===emailRequest&&newEmailInput.value)sendEmail.disabled=false;}
   });
   newEmailInput.addEventListener("input",()=>{if(!pwInput.value)sendEmail.disabled=false;});
+  const recoveryForm=node("form","ffs-email-form");recoveryForm.hidden=true;recoveryForm.id="ffs-assisted-email-recovery";
+  const recoveryTarget=node("p","ffs-description"),recoveryHelp=node("p","ffs-description","Use the verification code sent to the address entered by support and your existing account password. Your old inbox is not needed. Never share the code or password with support.");
+  const [recoveryPwWrap,recoveryPw]=emailField("ffs-recovery-password","Existing password","password","current-password");
+  const [recoveryCodeWrap,recoveryCode]=emailField("ffs-recovery-code","8-digit verification code","text","one-time-code");
+  recoveryCode.maxLength=8;recoveryCode.inputMode="numeric";recoveryCode.pattern="[0-9]{8}";
+  const recoveryStatus=node("p","ffs-status");recoveryStatus.setAttribute("role","status");recoveryStatus.id="ffs-assisted-email-status";
+  const verifyRecovery=node("button","btn btn--primary","Verify and update email");verifyRecovery.type="submit";
+  const resendRecovery=btn("Send a new code",()=>runRecovery("resend"),"btn btn--ghost");resendRecovery.type="button";
+  const recoveryActions=node("div","ffs-actions");recoveryActions.append(verifyRecovery,resendRecovery);
+  recoveryForm.append(node("h4","","Assisted email recovery"),recoveryTarget,recoveryHelp,recoveryPwWrap,recoveryCodeWrap,recoveryActions,recoveryStatus);accountAuth.append(recoveryForm);
+  let recoveryData=null,recoverySeq=0,recoveryBusy=false;
+  function clearRecovery(){recoverySeq++;recoveryData=null;recoveryPw.value="";recoveryCode.value="";recoveryStatus.textContent="";recoveryForm.hidden=true;recoveryBusy=false;verifyRecovery.disabled=resendRecovery.disabled=false;}
+  async function runRecovery(operation){
+    const uid=getUser()?.id,pw=recoveryPw.value,code=recoveryCode.value.trim(),id=recoveryData?.requestId;
+    if(!uid||!id||!pw||recoveryBusy||recoveryForm.hidden){if(uid&&id)recoveryStatus.textContent="Enter your existing password first.";return;}
+    if(operation==="verify"&&!/^\d{8}$/.test(code)){recoveryStatus.textContent="Enter the full 8-digit verification code.";return;}
+    const seq=++recoverySeq;recoveryBusy=true;verifyRecovery.disabled=resendRecovery.disabled=true;
+    recoveryPw.value="";recoveryCode.value="";recoveryStatus.textContent=operation==="verify"?"Verifying and updating…":"Requesting a new code…";
+    const r=await cloud()?.actOwnAssistedEmailRecovery?.(operation,id,pw,operation==="verify"?code:undefined);
+    if(seq!==recoverySeq||getUser()?.id!==uid||root.hidden||active!=="account")return;
+    recoveryBusy=false;verifyRecovery.disabled=resendRecovery.disabled=false;
+    const messages={code_sent:"A new verification code was requested. Check the replacement inbox.",completed:"Email verified and updated. Your saved progress is unchanged. Sign in with your new email next time.",password_invalid:"Your existing password could not be verified.",invalid_code:"The code was incorrect. Check the latest email.",rate_limited:"Too many requests. Please wait before trying again.",delivery_unknown:"The email request could not be confirmed. Check the new inbox before trying again.",update_uncertain:"The update could not be confirmed. Contact support before requesting another change.",account_changed:"Your account details have changed. Contact support.",unavailable:"This recovery is expired or unavailable. Contact support."};
+    recoveryStatus.textContent=messages[r?.status]||"Could not complete recovery. Contact support if the issue continues.";recoveryStatus.dataset.error=String(!r?.ok);
+    if(r?.ok&&r.status==="completed"){verifyRecovery.disabled=resendRecovery.disabled=true;recoveryTarget.textContent="Replacement email verified.";recoveryPwWrap.hidden=recoveryCodeWrap.hidden=true;accountText.textContent="Email updated. Use the replacement address when signing in again.";}
+  }
+  recoveryForm.addEventListener("submit",ev=>{ev.preventDefault();runRecovery("verify")});
   async function refreshEmailAssistance(){
     const uid=getUser()?.id;if(!uid)return;
-    emailHelp.hidden=true;
-    const r=await cloud()?.fetchOwnEmailAssistance?.();
-    if(getUser()?.id!==uid||root.hidden||active!=="account")return;
-    if(r?.pending){emailHelp.textContent="Support has opened an email-change assistance request. Use Change email below to complete it yourself; verify both inboxes.";emailHelp.hidden=false;}
+    emailHelp.hidden=true;clearRecovery();const seq=recoverySeq;
+    const [r,recovery]=await Promise.all([cloud()?.fetchOwnEmailAssistance?.(),cloud()?.fetchOwnAssistedEmailRecovery?.()]);
+    if(getUser()?.id!==uid||root.hidden||active!=="account"||seq!==recoverySeq)return;
+    if(recovery?.pending&&recovery.requestId&&recovery.proposedEmail){
+      recoveryData=recovery;recoveryTarget.textContent="Replacement email entered by support: "+recovery.proposedEmail;
+      recoveryPwWrap.hidden=recoveryCodeWrap.hidden=false;recoveryForm.hidden=false;
+      emailHelp.textContent="You have an assisted email recovery request. Verify the new inbox using the separate recovery form below.";emailHelp.hidden=false;
+    }else if(r?.pending){emailHelp.textContent="Support has opened an email-change assistance request. Use Change email below to complete it yourself; verify both inboxes.";emailHelp.hidden=false;}
   }
 
   const accountButton=by("profile-account-btn");accountButton.textContent="Manage account";
@@ -217,7 +247,7 @@
     profileGate.hidden=socialGate.hidden=accountGate.hidden=signed;
     accountText.textContent=signed?("Signed in as "+(user.email||"Player")):"";
     emailOpen.disabled=!signed||!user.email||!cloud()?.requestOwnEmailChange;
-    if(accountId!==user?.id){clearEmailForm();emailHelp.hidden=true;}
+    if(accountId!==user?.id){clearEmailForm();clearRecovery();emailHelp.hidden=true;}
     if(signed&&accountId!==user.id){
       vis.value=user.user_metadata?.profile_visibility==="friends"?"friends":"everyone";
       email.checked=user.user_metadata?.email_friend_requests!==false;
@@ -227,7 +257,7 @@
   }
   function select(id){
     if(!panels[id])id="appearance";
-    if(active==="account"&&id!=="account")clearEmailForm();
+    if(active==="account"&&id!=="account"){clearEmailForm();clearRecovery();}
     active=id;authUI();
     if(id==="profile"&&getUser()?.id&&editorLoadedFor!==getUser().id){editorLoadedFor=getUser().id;window.__openProfileEditor?.()}
     Object.entries(panels).forEach(([k,p])=>p.hidden=k!==id);
@@ -252,7 +282,7 @@
     }
     select(id);originalClose.focus();
   }
-  function close(){clearEmailForm();emailHelp.hidden=true;root.hidden=true;if(prevFocus?.isConnected)prevFocus.focus()}
+  function close(){clearEmailForm();clearRecovery();emailHelp.hidden=true;root.hidden=true;if(prevFocus?.isConnected)prevFocus.focus()}
   root.addEventListener("click",e=>{if(e.target===root)close()});
   root.addEventListener("keydown",e=>{
     if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();close()}
@@ -263,6 +293,6 @@
   window.FFSettings={open,close,select,refreshAudio};
   // Some legacy in-game paths open the editor directly. Normalize them to the
   // profile tab while leaving explicit Settings openings unchanged.
-  new MutationObserver(()=>{if(!root.hidden){authUI();select(active)}else{clearEmailForm();emailHelp.hidden=true;}}).observe(root,{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver(()=>{if(!root.hidden){authUI();select(active)}else{clearEmailForm();clearRecovery();emailHelp.hidden=true;}}).observe(root,{attributes:true,attributeFilter:["hidden"]});
   authUI();select(active);
 })();

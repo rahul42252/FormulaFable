@@ -66,3 +66,5 @@
 .la-empty{padding:11px;border:1px dashed var(--border-subtle);color:var(--text-secondary);border-radius:8px;font-size:.84rem;margin:0}
 .la-audit-head{margin-top:14px!important}
 @media(max-width:700px){.la-action-grid{grid-template-columns:1fr}.la-action-confirm{padding:10px}}
+
+.la-support-form input[type=email]{width:100%;padding:12px;border:1px solid var(--border, #b7c7bf);border-radius:10px;background:var(--surface,transparent);color:inherit;font:inherit;box-sizing:border-box}

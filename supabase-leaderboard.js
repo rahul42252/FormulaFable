@@ -354,6 +354,29 @@
     }catch{return null;}
   }
 
+  // Admin-assisted recovery uses a proposed address, not a credential change
+  // until the trusted endpoint verifies the player's password and new inbox.
+  async function fetchOwnAssistedEmailRecovery() {
+    if(!getCurrentUser()?.id||!getAccessToken())return null;
+    try{
+      const r=await authedFetch(baseUrl()+"/rest/v1/rpc/ff_my_email_recovery_v1",{method:"POST",body:"{}"});
+      const d=await r.json().catch(()=>null);
+      return r.ok&&d?.ok?{pending:d.pending===true,requestId:d.request_id||null,proposedEmail:d.proposed_email||null,expiresAt:d.expires_at||null,codeSent:d.code_sent===true}:null;
+    }catch{return null;}
+  }
+  async function actOwnAssistedEmailRecovery(operation,requestId,password,code) {
+    const uid=getCurrentUser()?.id;
+    if(!uid||!getAccessToken()||!["resend","verify"].includes(operation)||!password||!requestId)return {ok:false,status:"invalid_request"};
+    try{
+      if(!await ensureFreshSession()||getCurrentUser()?.id!==uid)return {ok:false,status:"unauthorized"};
+      const r=await fetch(baseUrl()+"/functions/v1/assisted-email-recovery",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+getAccessToken(),"Content-Type":"application/json"},body:JSON.stringify({operation,requestId,password,code}),credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer"});
+      const d=await r.json().catch(()=>null);
+      if(getCurrentUser()?.id!==uid)return {ok:false,status:"account_changed"};
+      if(d?.ok&&d.status==="completed")await refreshSession();
+      return {ok:d?.ok===true,status:d?.status||"unavailable"};
+    }catch{return {ok:false,status:"delivery_unknown"};}
+  }
+
   async function fetchUser(accessToken) {
     if (!isConfigured() || !accessToken) return null;
     try {
@@ -603,39 +626,27 @@
     }
   }
 
+  async function fetchOwnUsernameStatus(){
+    if(!getCurrentUser()||!session?.access_token)return {ok:false};
+    try{const r=await authedFetch(baseUrl()+"/rest/v1/rpc/ff_my_username_status_v1",{method:"POST",body:"{}"});const d=await r.json().catch(()=>null);return r.ok&&d?.ok?{ok:true,username:d.username,last_changed_at:d.last_changed_at,next_eligible_at:d.next_eligible_at,can_change:d.can_change===true}:{ok:false};}catch{return {ok:false};}
+  }
+
   async function updateDisplayName(displayName) {
-    if (!isConfigured()) return { ok: false, message: "Supabase is not configured." };
-    if (!session || !session.access_token) {
-      return { ok: false, message: "Log in first to save your display name." };
-    }
-    const cleanName = String(displayName || "").trim().slice(0, 28) || "Excel Explorer";
-    const profileRes = await upsertOwnProfileRow(cleanName, false);
-    if (!profileRes.ok && !profileRes.missingTable && !profileRes.notReady) {
-      return { ok: false, message: profileRes.message || "Could not update username." };
-    }
-    try {
-      const res = await authedFetch(`${baseUrl()}/auth/v1/user`, {
-        method: "PUT",
-        body: JSON.stringify({ data: { full_name: cleanName } }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        return {
-          ok: false,
-          message: friendlyApiError(res, data, "Could not update profile name."),
-        };
-      }
-      if (data && data.id) {
-        saveSession({
-          access_token: session.access_token,
-          refresh_token: session.refresh_token || null,
-          user: data,
-        });
-      }
-      return { ok: true, user: data, name: cleanName, message: "Display name saved!" };
-    } catch {
-      return { ok: false, message: "Network error saving profile." };
-    }
+    if (!isConfigured()) return {ok:false,message:"Supabase is not configured."};
+    if (!session?.access_token) return {ok:false,message:"Log in first to save your username."};
+    const uid=getCurrentUser()?.id;
+    const cleanName=String(displayName||"").trim().slice(0,28)||"Excel Explorer";
+    const profileRes=await upsertOwnProfileRow(cleanName,false);
+    if(!profileRes.ok)return {ok:false,message:profileRes.message||"Could not update username."};
+    const savedName=profileRes.profile?.username||cleanName;
+    if(getCurrentUser()?.id!==uid)return {ok:false,message:"Account session changed; reopen Settings."};
+    try{
+      const r=await authedFetch(baseUrl()+"/auth/v1/user",{method:"PUT",body:JSON.stringify({data:{full_name:savedName}})});
+      const data=await r.json().catch(()=>null);
+      if(!r.ok||data?.id!==uid||getCurrentUser()?.id!==uid)return {ok:true,name:savedName,message:"Username saved. Profile display metadata could not synchronize; reopen Settings to refresh."};
+      saveSession({access_token:session.access_token,refresh_token:session.refresh_token||null,user:data});
+      return {ok:true,user:data,name:savedName,message:"Username saved!"};
+    }catch{return {ok:true,name:savedName,message:"Username saved. Profile display metadata could not synchronize; reopen Settings to refresh."};}
   }
 
   async function consumeAuthCallbackFromUrl() {
@@ -2270,7 +2281,10 @@
     updatePassword,
     requestOwnEmailChange,
     fetchOwnEmailAssistance,
+    fetchOwnAssistedEmailRecovery,
+    actOwnAssistedEmailRecovery,
     updateDisplayName,
+    fetchOwnUsernameStatus,
     updateFriendEmailPreference,
     updateProfilePreferences,
     consumeAuthCallbackFromUrl,

@@ -291,6 +291,13 @@ export function registerAdminBackend(app: Express) {
     let rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v2',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
     if(!rpc.ok && (rpc.status===404 || rpc.data?.code==='PGRST202'))rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
     if(!rpc.ok){res.status(rpc.status||500).json({error:'Login assistance lookup unavailable.'});return;}
+    if(rpc.data?.action_target?.account_id){
+      const names=await sbFetch('/rest/v1/rpc/ff_admin_username_history_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
+      if(names.ok)rpc.data.username_history=names.data;
+
+      const status=await sbFetch('/rest/v1/rpc/ff_admin_email_recovery_status_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_user_id:rpc.data.action_target.account_id}});
+      if(status.ok)rpc.data.assisted_recovery=status.data;
+    }
     res.json(rpc.data);
   });
 
@@ -300,7 +307,11 @@ export function registerAdminBackend(app: Express) {
     if(req.body?.confirm!==true){res.status(400).json({error:'Explicit confirmation is required.'});return;}
     const email=String(req.body?.email||'').trim(),action=String(req.body?.action||'');
     try{
-      const begin=await sbFetch('/rest/v1/rpc/ff_admin_begin_login_support_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_email:email,p_action:action,p_reason:req.body?.reason,p_confirm:true}});
+      if(action==='email_recovery'){
+        const r=await sbFetch('/functions/v1/assisted-email-recovery',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{...req.body,operation:'propose'}});
+        res.status(r.status||200).json(r.data||{ok:false,status:'unavailable'});return;
+      }
+      const begin=await sbFetch('/rest/v1/rpc/ff_admin_begin_login_support_v2',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_mode:req.body.mode,p_query:req.body.query,p_user_id:req.body.accountId,p_email:email,p_action:action,p_reason:req.body?.reason,p_confirm:true}});
       if(!begin.ok){res.status(begin.status||500).json({error:'Unable to authorize this action.'});return;}
       const reservation=begin.data;
       if(!reservation?.ok || reservation.status==='pending'){res.json(reservation);return;}
