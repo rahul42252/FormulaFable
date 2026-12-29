@@ -221,7 +221,7 @@
   const androidLink=link("Android app","https://rahul42252.github.io/FormulaFable/android.html");
   row(panels.about,"Android app","Install the Android version or view update information.",androidLink);
   panels.about.append(updates);
-  row(panels.about,"Privacy policy","Read how your data is handled.",link("Read policy","./privacy.html"));
+  row(panels.about,"Privacy policy","Read how your data is handled.",link("Read policy","https://rahul42252.github.io/FormulaFable/privacy.html"));
   row(panels.about,"Report a bug","Send feedback to the developer.",btn("Report a bug",()=>{close();by("feedback-fab")?.click()}));
   // Remove former duplicate surfaces, preserving event handlers and essential game sound.
   document.querySelectorAll(".js-auth-logout-btn").forEach(b=>b.classList.add("ffs-relocated"));
