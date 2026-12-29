@@ -53,7 +53,7 @@ export const DEFAULT_APP_CONFIG = {
     leaderboard: true,
     autocomplete: true,
     sound: true,
-    requireLoginForWorld3: true,
+    requireLoginForWorld3: true, // Legacy persisted toggle; now requires login from World 4.
   },
   rules: {
     baseLevelPoints: 100,

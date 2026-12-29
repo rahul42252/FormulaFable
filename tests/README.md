@@ -53,3 +53,8 @@ node tests/feedback-regression.cjs
 ```
 
 All tests use isolated synthetic records and mock external requests. Ticket SQL tests include the actual notification table/validator definitions, legacy claim denial, shared submit budgets, capability isolation, idempotent retries, account opt-in and admin guards, optional alert failure, no public raw access, and expiry cascade. Browser tests exercise player, tracker and admin routes at 320, 390 and 1366 pixels; no real message or report is created.
+
+### Guest campaign access and analytics threshold
+`guest-world3-regression.cjs` uses a mocked browser and synthetic account to validate three guest worlds (18 challenges, including repairs), World 4 signup gate, preservation of local progress and the existing admin gate toggle. Run with `PLAYWRIGHT_CORE_PATH` as above. No live network or user records are created.
+
+Existing creator analytics already accepts gate event world numbers. The optional `supabase-creator-analytics-world4.sql` migration changes only the existing admin report RPC to return exact World 4 counts alongside its existing World 3 fields, preserving history and access. Until installed, the UI reports World 4 starts from the existing worlds aggregate and candidly marks its gate count unavailable. Run `PGLITE_PATH=/path/to/@electric-sql/pglite node tests/creator-analytics-world4-sql.cjs` to verify the migration in an ephemeral DB.

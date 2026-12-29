@@ -2,6 +2,7 @@ const COLUMNS = ["A", "B", "C", "D", "E", "F"];
 const ROW_COUNT = 10;
 const BASE_LEVEL_POINTS = 100;
 const HINT_PENALTY = 20;
+const GUEST_WORLD_LIMIT = 3; // Worlds 1–3, including their repair levels, are playable before sign-in.
 
 const remoteConfig = {
   maintenanceMode: false,
@@ -19,7 +20,7 @@ const remoteConfig = {
     leaderboard: true,
     autocomplete: true,
     sound: true,
-    requireLoginForWorld3: true,
+    requireLoginForWorld3: true, // Legacy persisted flag name; now gates World 4 onward.
   },
   rules: {
     baseLevelPoints: 100,
@@ -871,9 +872,17 @@ function getCompletedBonusCount() {
   return WORLDS.filter((w) => isWorldBonusCompleted(w)).length;
 }
 
+function isCampaignLoginGateEnabled() {
+  // Keep the existing backend flag so saved admin settings and history still work.
+  return remoteConfig.features?.requireLoginForWorld3 !== false;
+}
+
 function requiresWorldLogin(worldIndex) {
-  const reqLoginW3 = remoteConfig.features ? remoteConfig.features.requireLoginForWorld3 !== false : true;
-  return reqLoginW3 && worldIndex >= 2 && !isPlayerLoggedIn();
+  return isCampaignLoginGateEnabled() && worldIndex >= GUEST_WORLD_LIMIT && !isPlayerLoggedIn();
+}
+
+function campaignLoginPrompt(worldNumber = GUEST_WORLD_LIMIT + 1) {
+  return `Worlds 1–${GUEST_WORLD_LIMIT} are free to play as a guest. Create a free account or sign in to play World ${worldNumber} when unlocked and keep your progress.`;
 }
 
 function isWorldUnlocked(worldIndex) {
@@ -1564,7 +1573,7 @@ function renderWorldMap() {
           window.FFAnalytics?.gate(world.worldNumber);
           openAuthPromptModal(
             "register",
-            `🔓 Register free in 10 seconds to unlock World ${world.worldNumber}–100 and keep all your progress!`
+            campaignLoginPrompt(world.worldNumber)
           );
         });
       } else {
@@ -2560,21 +2569,25 @@ function openCelebration(world, newlyUnlockedBadges) {
     celebrationNextWorldBtn.hidden = true;
   }
 
-  if (!isPlayerLoggedIn() && worldScore > 0) {
-    const totalPts = getTotalScore();
-    const earnedTitle =
-      totalPts > worldScore
-        ? `🎉 ${worldScore} World pts (${totalPts} total) earned!`
-        : `🎉 You just earned ${worldScore} pts!`;
-    const earnedMsg =
-      "Save your score to the Global Leaderboard, sync across laptop & mobile, and unlock Worlds 3–100.";
-    pendingAuthContextPrompt = `${earnedTitle} Register free in 10 seconds to save your score and unlock Worlds 3–100.`;
+  // Do not interrupt the three playable guest worlds with campaign signup prompts.
+  // When the next world actually requires sign-in, offer it even to a zero-point learner.
+  const atGuestGate = hasNextWorld &&
+    currentWorldIndex === GUEST_WORLD_LIMIT - 1 &&
+    requiresWorldLogin(currentWorldIndex + 1) &&
+    !(remoteConfig.disabledWorlds || []).includes(world.worldNumber + 1);
+  if (atGuestGate) {
+    const earnedTitle = worldScore > 0
+      ? `🎉 ${getTotalScore()} total points earned!`
+      : "Ready for your next world?";
+    const earnedMsg = `Create a free account or sign in to continue to World ${GUEST_WORLD_LIMIT + 1}. Keep your progress and sync across devices.`;
+    pendingAuthContextPrompt = campaignLoginPrompt(GUEST_WORLD_LIMIT + 1);
+    window.FFAnalytics?.gate(GUEST_WORLD_LIMIT + 1);
     if (celebrationGuestPromptTitle) celebrationGuestPromptTitle.textContent = earnedTitle;
     if (celebrationGuestPromptText) celebrationGuestPromptText.textContent = earnedMsg;
     if (celebrationGuestPrompt) celebrationGuestPrompt.hidden = false;
     showTaskGuestPrompt(earnedTitle, earnedMsg, pendingAuthContextPrompt);
-  } else if (celebrationGuestPrompt) {
-    celebrationGuestPrompt.hidden = true;
+  } else {
+    hideGuestSavePrompts();
   }
 
   celebrationOverlay.classList.toggle("is-milestone",world.worldNumber % 10 === 0);
@@ -3327,7 +3340,7 @@ function loadLevel(worldIndex, levelIndex, focusInput = false, persistLocation =
     window.FFAnalytics?.gate(worldIndex+1);
     openAuthPromptModal(
       "register",
-      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
+      campaignLoginPrompt(worldIndex + 1)
     );
     return;
   }
@@ -4304,7 +4317,7 @@ function openWorldLevel(worldIndex, levelIndex) {
     window.FFAnalytics?.gate(worldIndex+1);
     openAuthPromptModal(
       "register",
-      `🔓 Register free in 10 seconds to unlock World ${worldIndex + 1}–100 and keep all your progress!`
+      campaignLoginPrompt(worldIndex + 1)
     );
     return;
   }
@@ -5648,6 +5661,10 @@ function initPlayerAuthUI() {
 
   function openAuthModal(mode = "login", options = {}) {
     setAuthMode(mode === "register" ? "register" : "login");
+    const campaignPerk = document.getElementById("auth-campaign-perk");
+    if (campaignPerk) campaignPerk.textContent = isCampaignLoginGateEnabled()
+      ? `Play Worlds 1–${GUEST_WORLD_LIMIT} as a guest. Sign in free to continue through Worlds ${GUEST_WORLD_LIMIT + 1}–${WORLDS.length} as you unlock them.`
+      : `Keep your campaign progress across all ${WORLDS.length} worlds.`;
     const promptText = String((options && options.promptText) || "").trim();
     if (authContextBanner) {
       if (promptText) {
@@ -6028,7 +6045,7 @@ function initPlayerAuthUI() {
           if (pBadges) pBadges.textContent = `${gameState.unlockedBadges.size} / ${BADGES.length}`;
         }
       }
-    } else if (getTotalScore() > 0 || pendingCloudSave) {
+    } else if (gameState.levelScores.size > 0 || getTotalScore() > 0 || pendingCloudSave) {
       saveState({ syncCloud: true });
     }
 
@@ -6316,6 +6333,13 @@ function initPlayerAuthUI() {
       const gate = await syncAccountStatusGate();
       if (gate.allowed) {
         await applyCloudProgress();
+        // Signing in itself changes access, even if no cloud data differed.
+        updateStartResumeButton();
+        if (currentScreenEl === worldMapScreen) renderWorldMap();
+        if (currentMode === "campaign" && currentScreenEl === gameScreen) {
+          syncWorldSelect();
+          if (levelFinished) showAdvanceButtons();
+        }
       }
     });
   }
@@ -14492,7 +14516,7 @@ startWithFacebookInstantFallback();
   window.FFAnalytics = {
     feature,
     campaignStart(w,l) { feature('campaign'); campaign('start',w,l); },
-    gate(w) { if (Number.isInteger(w) && w>=3 && w<=100) enqueue({kind:'gate',world:w}); }
+    gate(w) { if (Number.isInteger(w) && w>GUEST_WORLD_LIMIT && w<=100) enqueue({kind:'gate',world:w}); }
   };
   function choose(on) {
     if (preference === (on ? 'on' : 'off')) { syncUI(); if (dialog?.open) dialog.close(); return; }

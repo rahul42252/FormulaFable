@@ -159,6 +159,7 @@ begin
     'sessions',(select count(*) from sf),'started',(select count(*) from sf where starts>0),
     'solving',(select count(*) from sf where solves>0),'repeatSolving',(select count(*) from sf where solves>=2),
     'w3Started',(select count(*) from sf where w3),'gated',(select count(distinct session_id) from ev where kind='gate' and world=3),
+    'w4Started',coalesce((select starts from worlds where world=4),0),'w4Gated',(select count(distinct session_id) from ev where kind='gate' and world=4),
     'savedProfiles',(select count(*) from public.player_progress),
     'savedSolvers',(select count(distinct user_id) from history_keys),
     'history',coalesce((select jsonb_agg(to_jsonb(h) order by h.world) from history h),'[]'::jsonb),

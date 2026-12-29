@@ -58,7 +58,7 @@
     ["leaderboard", "Leaderboard Screen"],
     ["autocomplete", "Formula Autocomplete"],
     ["sound", "Audio & Sound Effects"],
-    ["requireLoginForWorld3", "Require Login for World 3+"],
+    ["requireLoginForWorld3", "Require Login for World 4+"],
   ];
 
   const WORLDS = Array.isArray(window.FORMULA_QUEST_WORLDS) ? window.FORMULA_QUEST_WORLDS : [];
@@ -658,7 +658,10 @@
       const c=caNode('article','ca-kpi');c.append(caNode('small','',label),caNode('strong','',caFmt(value)),caNode('span','',caption));ca('kpis').append(c);
     });
     caBars(ca('funnel'),[{label:'Opened game',sessions:n},{label:'Opened campaign',sessions:started},{label:'Solved ≥1 challenge',sessions:solved},{label:'Solved ≥2 challenges',sessions:repeat}],n);
-    ca('gate').textContent='World 3 login prompt: '+caFmt(d.gated)+' session(s) · World 3 opened: '+caFmt(d.w3Started)+' session(s). These groups can overlap; not a signup conversion rate.';
+    // Legacy counts describe the former World 3 gate. Never relabel them as World 4.
+    const w4Opened=d.w4Started??(Array.isArray(d.worlds)?(d.worlds.find(x=>x.world===4)?.starts||0):null);
+    const w4Prompt=d.w4Gated==null?'not yet reported by the analytics backend':caFmt(d.w4Gated)+' session(s)';
+    ca('gate').textContent='World 4 gate interactions: '+w4Prompt+' · World 4 opened: '+(w4Opened==null?'not reported':caFmt(w4Opened)+' session(s)')+' · World 3 gate interactions (former threshold): '+caFmt(d.gated)+' session(s). Includes all selected dates and earlier app versions; groups can overlap, so this is not a signup conversion rate.';
     caBars(ca('features'),(d.features||[]).map(x=>({label:x.feature,sessions:x.sessions})),n);
     caBars(ca('platforms'),d.platforms||[],n);caBars(ca('devices'),d.devices||[],n);
     const daily=Array.isArray(d.daily)?d.daily:[], max=Math.max(1,...daily.map(x=>Number(x.sessions)||0));
@@ -668,8 +671,8 @@
       track.append(all,ok);r.append(caNode('span','',String(x.day).slice(5)),track,caNode('b','',caFmt(x.sessions)+' / '+caFmt(x.solving)));ca('daily').append(r);
     });
     ca('daily').append(caNode('p','ca-muted','Daily count / sessions with solve · pale bar = sessions; solid = solvers.'));
-    const h=d.history||[], w1=h.find(x=>x.world===1)||{}, w2=h.find(x=>x.world===2)||{},w3=h.find(x=>x.world===3)||{};
-    ca('history-summary').textContent=caFmt(d.savedProfiles)+' saved profiles · '+caFmt(d.savedSolvers)+' with campaign solves · W1 completed '+caFmt(w1.completed)+' · W2 completed '+caFmt(w2.completed)+' · W3 reached '+caFmt(w3.reached);
+    const h=d.history||[], w1=h.find(x=>x.world===1)||{}, w2=h.find(x=>x.world===2)||{},w3=h.find(x=>x.world===3)||{},w4=h.find(x=>x.world===4)||{};
+    ca('history-summary').textContent=caFmt(d.savedProfiles)+' saved profiles · '+caFmt(d.savedSolvers)+' with campaign solves · W1 completed '+caFmt(w1.completed)+' · W2 completed '+caFmt(w2.completed)+' · W3 completed '+caFmt(w3.completed)+' · W4 reached '+caFmt(w4.reached);
     caRows(ca('history'),h.map(x=>['World '+x.world+' · '+(WORLDS[x.world-1]?.title||''),caFmt(x.reached),caFmt(x.completed),caPct(x.completed,x.reached)]),'No existing registered campaign progress.',4);
     caRenderLevels();
   }
