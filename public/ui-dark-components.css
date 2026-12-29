@@ -1,0 +1,153 @@
+/* Theme-aware component surfaces for multiplayer, social, account and admin UI.
+   Loaded after the shared visual system. Light mode keeps its existing styling. */
+.support-required { color: #b91c1c; }
+:root[data-theme="dark"] {
+  --ff-state-success: #183f37;
+  --ff-state-success-edge: #398b71;
+  --ff-state-success-ink: #a8f7cf;
+  --ff-state-warning: #3a2d23;
+  --ff-state-warning-edge: #9b723e;
+  --ff-state-warning-ink: #ffd99d;
+  --ff-state-danger: #3b2633;
+  --ff-state-danger-edge: #a45c68;
+  --ff-state-danger-ink: #ffc1c1;
+  --ff-state-info: #20394e;
+  --ff-state-info-edge: #527f9e;
+  --ff-state-info-ink: #c0e4ff;
+}
+
+/* Shared secondary panels, with the same foreground palette as the parent.
+   Do not leave a light surface under text inherited from the dark theme. */
+:root[data-theme="dark"] :is(
+  .chat-drawer__header, .chat-msg,
+  .pp-meta-chip, .pp-private-box, .pp-mode-pill,
+  .friends-search-section,
+  .restriction-details-box, .account-section-card, .account-confirm-box,
+  .mod-pane, .mod-msg-row, .mod-audit-row,
+  .ff-toast, .friends-badge--subtle
+) {
+  background: var(--bg-header);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+/* The highlighted/current player, earned items and positive status labels. */
+:root[data-theme="dark"] :is(
+  .mp-roster-row--you, .duel-invite-timer,
+  .chat-msg--you, .friends-row__tag, .friends-row--selected,
+  .pp-world-mini--done, .pp-badge-chip, .pp-h2h-banner,
+  .friends-status, .mod-status-pill, .notif-chip
+) {
+  background: var(--ff-state-success);
+  color: var(--ff-state-success-ink);
+  border-color: var(--ff-state-success-edge);
+}
+
+:root[data-theme="dark"] .mp-winner-banner,
+:root[data-theme="dark"] .mp-winner-banner--win {
+  background: var(--ff-state-success);
+  color: var(--text-main);
+  border-color: var(--ff-state-success-edge);
+}
+:root[data-theme="dark"] .mp-winner-banner--loss {
+  background: var(--ff-state-warning);
+  border-color: var(--ff-state-warning-edge);
+}
+:root[data-theme="dark"] .mp-winner-banner--tie {
+  background: var(--ff-state-info);
+  border-color: var(--ff-state-info-edge);
+}
+:root[data-theme="dark"] .mp-winner-banner__title { color: var(--text-main); }
+:root[data-theme="dark"] .mp-winner-banner__detail { color: var(--text-muted); }
+:root[data-theme="dark"] .mp-roster-row--you { color: var(--text-main); }
+
+/* Directory / profile: keep hovered, selected, private, earned and locked
+   states readable across both the inline view and the profile dialog. */
+:root[data-theme="dark"] :is(
+  .friends-row--clickable:hover, .friends-row--clickable:focus-within,
+  .player-link-btn--chip:hover, .pp-worlds-nav-btn:hover
+) {
+  background: var(--ff-state-info);
+  color: var(--ff-state-info-ink);
+  border-color: var(--ff-state-info-edge);
+}
+:root[data-theme="dark"] :is(.friends-row--selected:hover,.friends-row--selected:focus-within) {
+  background: var(--ff-state-success);
+  color: var(--text-main);
+  border-color: var(--ff-state-success-edge);
+}
+:root[data-theme="dark"] :is(.pp-meta-chip,.pp-private-box) { color: var(--text-muted); }
+:root[data-theme="dark"] .pp-private-box strong { color: var(--text-main); }
+:root[data-theme="dark"] .pp-badge-chip--locked {
+  background: var(--bg-header);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+  opacity: 1;
+}
+:root[data-theme="dark"] .pp-world-mini__bar { background: var(--border-strong); }
+
+/* Message bubbles and status chips: white text only on dark surfaces. */
+:root[data-theme="dark"] .chat-msg { color: var(--text-main); }
+:root[data-theme="dark"] .chat-msg__author { color: var(--excel-green-dark); }
+:root[data-theme="dark"] .chat-unread-badge {
+  color: var(--ff-state-success-ink);
+  background: var(--ff-state-success);
+  border: 1px solid var(--ff-state-success-edge);
+}
+:root[data-theme="dark"] .friends-badge:not(.friends-badge--subtle) {
+  background: #a83240;
+  color: #fff;
+}
+:root[data-theme="dark"] .btn--primary .friends-badge--subtle {
+  background: var(--ff-state-success);
+  color: var(--ff-state-success-ink);
+}
+
+/* Notification toast and moderation alert variants retain semantic colors. */
+:root[data-theme="dark"] .ff-toast { border-left-color: var(--excel-green); }
+:root[data-theme="dark"] :is(
+  .ff-toast--high, .ff-toast--maintenance, .chat-restricted-banner,
+  .support-field-hint, .pp-pill--title, .mod-status-pill--warn, .notif-chip--warn
+) {
+  background: var(--ff-state-warning);
+  color: var(--ff-state-warning-ink);
+  border-color: var(--ff-state-warning-edge);
+}
+:root[data-theme="dark"] :is(
+  .ff-toast--moderation, .chat-send-error, .friends-status--error,
+  .account-section-card--danger, .mod-msg-row--deleted,
+  .mod-status-pill--danger, .mod-deleted-tag, .notif-chip--danger
+) {
+  background: var(--ff-state-danger);
+  color: var(--ff-state-danger-ink);
+  border-color: var(--ff-state-danger-edge);
+}
+:root[data-theme="dark"] .ff-toast--high { border-left-color: var(--ff-state-warning-ink); }
+:root[data-theme="dark"] .ff-toast--maintenance { border-left-color: #ffad7b; }
+:root[data-theme="dark"] .ff-toast--moderation { border-left-color: var(--ff-state-danger-ink); }
+:root[data-theme="dark"] .ff-toast__close:hover {
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .account-section-title--danger,
+:root[data-theme="dark"] .support-required { color: var(--ff-state-danger-ink); }
+:root[data-theme="dark"] .account-section-card--danger .practice-label { color: var(--ff-state-danger-ink); }
+:root[data-theme="dark"] .account-section-card--danger .practice-label strong { color: var(--ff-state-danger-ink); }
+:root[data-theme="dark"] .btn--danger {
+  background: var(--ff-state-danger);
+  color: var(--ff-state-danger-ink);
+  border-color: var(--ff-state-danger-edge);
+}
+:root[data-theme="dark"] .btn--danger:hover:not(:disabled),
+:root[data-theme="dark"] .btn--danger:focus-visible {
+  background: #543442;
+  color: #ffe3e3;
+  border-color: var(--ff-state-danger-ink);
+}
+
+/* Dark form fields: the browser default placeholder is often much too dim. */
+:root[data-theme="dark"] :is(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+:root[data-theme="dark"] #career .career-hero small { color: #d6ffed; }
