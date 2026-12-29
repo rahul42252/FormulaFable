@@ -1324,6 +1324,36 @@
     }
   }
 
+  async function recordBotDuelMatch(payload = {}) {
+    const user = getCurrentUser();
+    if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
+      return { ok: false, permanent: true, message: "Log in to record duel stats." };
+    }
+    try {
+      const res = await authedFetch(`${baseUrl()}/rest/v1/rpc/record_bot_duel_match`, {
+        method: "POST",
+        body: JSON.stringify({
+          p_match_id: String(payload.matchId || "").slice(0, 64),
+          p_my_score: Math.round(Number(payload.myScore) || 0),
+          p_bot_score: Math.round(Number(payload.botScore) || 0),
+          p_my_wins: Math.round(Number(payload.myWins) || 0),
+          p_bot_wins: Math.round(Number(payload.botWins) || 0),
+          p_rounds_count: Math.round(Number(payload.roundsCount) || 5),
+          p_duel_mode: payload.duelMode === "bonus_race" ? "bonus_race" : "first_wins",
+          p_function_key: String(payload.functionKey || "__RANDOM__").slice(0, 32),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, permanent: res.status >= 400 && res.status < 500 && res.status !== 429,
+          message: friendlyApiError(res, data, "Could not save bot duel result.") };
+      }
+      return data && typeof data === "object" ? data : { ok: true };
+    } catch {
+      return { ok: false, message: "Network error saving bot duel result." };
+    }
+  }
+
   async function recordDuelMatch(payload = {}) {
     const user = getCurrentUser();
     if (!isConfigured() || !user || !user.id || !session || !session.access_token) {
@@ -2223,6 +2253,7 @@
     fetchPlayerPublicProfile,
     listPlayersDirectory,
     recordDuelMatch,
+    recordBotDuelMatch,
     submitSupportRequest,
   };
 })(window);

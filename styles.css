@@ -6416,3 +6416,21 @@ input.practice-input::placeholder,.auth-form input::placeholder {color:var(--tex
 .analytics-consent-dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--border-color,#829c92);border-radius:14px;padding:20px;background:var(--bg-surface,#fff);color:var(--text-primary,#17382c)}
 .analytics-consent-dialog::backdrop{background:#0008}
 @media(max-width:480px){.analytics-consent{padding:10px;gap:8px}.analytics-choice-row{width:100%}}
+
+/* Quick Match fallback: readable countdown and explicit local-mode label. */
+.mp-quick-note {
+  max-width: none;
+  margin: 0 0 10px;
+}
+@media (max-width: 560px) {
+  .mp-qm-meta {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    border-radius: 14px;
+  }
+  .mp-qm-timer { white-space: nowrap; }
+  .mp-live-bar__head { flex-wrap: wrap; }
+  .mp-standing-row > span { min-width: 0; overflow-wrap: anywhere; }
+}

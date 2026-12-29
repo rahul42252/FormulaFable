@@ -58,3 +58,18 @@ All tests use isolated synthetic records and mock external requests. Ticket SQL 
 `guest-world3-regression.cjs` uses a mocked browser and synthetic account to validate three guest worlds (18 challenges, including repairs), World 4 signup gate, preservation of local progress and the existing admin gate toggle. Run with `PLAYWRIGHT_CORE_PATH` as above. No live network or user records are created.
 
 Existing creator analytics already accepts gate event world numbers. The optional `supabase-creator-analytics-world4.sql` migration changes only the existing admin report RPC to return exact World 4 counts alongside its existing World 3 fields, preserving history and access. Until installed, the UI reports World 4 starts from the existing worlds aggregate and candidly marks its gate count unavailable. Run `PGLITE_PATH=/path/to/@electric-sql/pglite node tests/creator-analytics-world4-sql.cjs` to verify the migration in an ephemeral DB.
+
+## Quick Match bot fallback
+
+Quick Match looks for a human for ten seconds and then starts a clearly labelled local Formula Fable Bot if none is confirmed. Updated clients use per-search IDs and an offer/accept/commit flow; an accepted peer that never enters the matched room also falls back after a bounded grace period, never before the initial deadline. The bot is local and never appears in online presence or human head-to-head records. Both duel modes use normal scoring and multiplayer badges; completed signed-in bot duels count in the same overall profile win/loss/tie totals.
+
+Run the client and isolated database checks from the repository:
+
+```sh
+node tests/quickmatch-bot-regression.cjs
+node tests/bot-duel-sql-regression.cjs
+```
+
+The first needs Chrome and `playwright-core` (or `PLAYWRIGHT_CORE_PATH`); it uses only isolated browsers with simulated Realtime and blocked external HTTP. It tests the ten-second deadline, normal point and badge rewards, authenticated result retry with the same match ID, human matching, cancellation/restart, old-search and lost-commit handling, bot rematches, bonus catch-up and a narrow mobile layout. The second needs `@electric-sql/pglite` (or `PGLITE_PATH`) and tests the actual SQL migration and existing privacy-aware profile function in a fresh database with fictional accounts.
+
+**Deployment order:** apply `supabase-bot-duels.sql` after the player-profile and chat/moderation account SQL and before deploying the new static client. The migration modifies only the existing overall duel tally, preserves profile privacy and human H2H, and adds an authenticated owner-only bot-result record endpoint. Each player's match ID is immutable and repeat submission is idempotent. Scores/round counts are bounded, and the server accepts at most 100 bot results per account in a rolling 24-hour period. Like existing live duels, scoring originates in the game client; the server validates bounds and ownership, not each individual formula action. If either older profile SQL file is reapplied, reapply this bot migration afterward to restore the aggregate. Guests retain local badges as before but cannot submit account duel stats.

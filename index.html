@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Formula Fable</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./styles.css?v=57" />
+  <link rel="stylesheet" href="./styles.css?v=58" />
   <script src="https://connect.facebook.net/en_US/fbinstant.7.1.js"></script>
   <link rel="stylesheet" href="./study.css?v=2">
   <link rel="stylesheet" href="./tutorial.css">
@@ -1546,6 +1546,7 @@
           </select>
         </label>
 
+        <p class="mp-qm-subtitle mp-quick-note">Quick Match searches live players for 10 seconds, then starts a bot if no match is found.</p>
         <div class="mp-room-controls">
           <button id="mp-quick-btn" type="button" class="btn btn--primary">
             ⚡ Quick Match (Public Arena)
@@ -1577,11 +1578,11 @@
           </div>
           <h3 id="mp-qm-title" class="mp-qm-title">Looking for an opponent...</h3>
           <p id="mp-qm-subtitle" class="mp-qm-subtitle">
-            Waiting for another player to enter Quick Match. Your duel will start automatically as soon as you match!
+            Looking for a live player for up to 10 seconds. A bot starts automatically if no live match is found.
           </p>
           <div class="mp-qm-meta">
             <span id="mp-qm-status" class="mp-qm-status">Connecting to Quick Match...</span>
-            <span id="mp-qm-timer" class="mp-qm-timer">0:00</span>
+            <span id="mp-qm-timer" class="mp-qm-timer">10s until bot</span>
           </div>
         </div>
         <div class="celebration-actions celebration-actions--row">
@@ -2573,10 +2574,10 @@
   <script src="./gemini.js?v=6"></script>
   <script src="./sound.js?v=11"></script>
   <script src="./extras.js?v=6"></script>
-  <script src="./supabase-leaderboard.js?v=27"></script>
+  <script src="./supabase-leaderboard.js?v=28"></script>
   <script src="./realtime.js?v=9"></script>
   <script src="./goal-streak.js"></script>
-  <script src="./app.js?v=79"></script>
+  <script src="./app.js?v=80"></script>
   <dialog id="lesson" aria-labelledby="lesson-title">
     <header><strong id="lesson-location"></strong><button id="lesson-skip">Skip tutorial ✕</button></header>
     <h2 id="lesson-title"></h2>

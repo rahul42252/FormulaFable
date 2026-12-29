@@ -1729,7 +1729,7 @@ function updateHud() {
   if (currentMode === "multiplayer" && mpRun) {
     worldSelect.hidden = true;
     worldLabel.hidden = false;
-    worldLabel.textContent = `⚔️ Room: ${mpRun.roomCode}`;
+    worldLabel.textContent = mpRun.isBotPractice ? "🤖 Bot Duel" : `⚔️ Room: ${mpRun.roomCode}`;
     hudLevelGroup.hidden = false;
     hudStreak.hidden = false;
     hudScoreBox.hidden = false;
@@ -7147,7 +7147,7 @@ function initSocialAndMultiplayerUI() {
     }
     const status =
       currentMode === "multiplayer" && mpRun
-        ? `Duel (${mpRun.roomCode})`
+        ? (mpRun.isBotPractice ? "Bot Duel" : `Duel (${mpRun.roomCode})`)
         : currentScreenEl === gameScreen
           ? "Playing"
           : currentScreenEl === worldMapScreen
@@ -7474,11 +7474,42 @@ function initSocialAndMultiplayerUI() {
     return picked;
   }
 
+  const BOT_DUEL_TAB_ID = "local-formula-fable-bot";
+  const BOT_DUEL_NAME = "🤖 Formula Fable Bot";
+
+  function localDuelTabId() {
+    return Realtime ? Realtime.getTabId() : "local-guest";
+  }
+
+  function getDuelPlayers() {
+    if (!mpRun?.isBotPractice) return latestRoomPlayers;
+    // The bot exists exclusively in this practice match. Never insert it
+    // into room/lobby presence or the real online player count.
+    return [{
+      tabId: localDuelTabId(),
+      name: getSocialPlayerName(),
+      score: mpRun.totalScore,
+      roundWins: mpRun.roundWins,
+      roundIndex: mpRun.round,
+      lastSolveText: mpRun.localSolveText || "Playing",
+      finished: mpRun.matchFinished,
+    }, {
+      tabId: BOT_DUEL_TAB_ID,
+      name: BOT_DUEL_NAME,
+      score: mpRun.botScore,
+      roundWins: mpRun.botWins,
+      roundIndex: mpRun.round,
+      lastSolveText: mpRun.botSolveText || "Thinking…",
+      finished: mpRun.matchFinished,
+    }];
+  }
+
   function renderMultiplayerLiveStandings() {
     if (!mpLiveStandings || !mpRun) return;
-    const myTabId = Realtime ? Realtime.getTabId() : "";
-    const roster = latestRoomPlayers.length
-      ? [...latestRoomPlayers]
+    const myTabId = localDuelTabId();
+    const players = getDuelPlayers();
+    const roster = players.length
+      ? [...players]
       : [
           {
             tabId: myTabId,
@@ -7521,7 +7552,9 @@ function initSocialAndMultiplayerUI() {
 
     const modeBadge = mpRun.duelMode === "bonus_race" ? "🏁 Bonus Race" : "⚡ First-Answer";
     if (mpLiveRoomPill) {
-      mpLiveRoomPill.textContent = mpRun.isQuickMatch ? `${modeBadge} · Quick Match` : `${modeBadge} · ${mpRun.roomCode}`;
+      mpLiveRoomPill.textContent = mpRun.isBotPractice
+        ? "🤖 Bot Duel"
+        : mpRun.isQuickMatch ? `${modeBadge} · Quick Match` : `${modeBadge} · ${mpRun.roomCode}`;
     }
     if (mpLiveRoundPill) {
       mpLiveRoundPill.textContent = `Round ${Math.min(mpRun.round + 1, mpRun.totalRounds)} / ${mpRun.totalRounds}`;
@@ -7554,17 +7587,27 @@ function initSocialAndMultiplayerUI() {
   }
 
   const QUICK_MATCH_QUEUE_CODE = "QUICKMATCH";
+  const QUICK_MATCH_WAIT_MS = 10000;
   const quickMatchState = {
     active: false,
     paired: false,
     joinedAt: 0,
+    deadlineAt: 0,
+    searchId: null,
+    selectedMode: "first_wins",
     offerSentForTab: null,
+    pendingOffer: null,
+    fallbackId: null,
     timerId: null,
     retryId: null,
     launchId: null,
   };
 
   function stopQuickMatchTimers() {
+    if (quickMatchState.fallbackId) {
+      window.clearTimeout(quickMatchState.fallbackId);
+      quickMatchState.fallbackId = null;
+    }
     if (quickMatchState.timerId) {
       window.clearInterval(quickMatchState.timerId);
       quickMatchState.timerId = null;
@@ -7581,10 +7624,8 @@ function initSocialAndMultiplayerUI() {
 
   function updateQuickMatchTimerUI() {
     if (!mpQmTimer || !quickMatchState.active) return;
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - quickMatchState.joinedAt) / 1000));
-    const mins = Math.floor(elapsedSec / 60);
-    const secs = elapsedSec % 60;
-    mpQmTimer.textContent = `${mins}:${String(secs).padStart(2, "0")}`;
+    const remainingSec = Math.max(0, Math.ceil((quickMatchState.deadlineAt - Date.now()) / 1000));
+    mpQmTimer.textContent = `${remainingSec}s until bot`;
   }
 
   function showMpOverlayView(viewName) {
@@ -7611,10 +7652,10 @@ function initSocialAndMultiplayerUI() {
         viewName === "results"
           ? "Final standings for this Formula Fable duel."
           : viewName === "quickmatch"
-            ? "Auto-matching you with an online player — no room code needed."
+            ? "Searching live players first. A bot joins after 10 seconds if no match is found."
             : viewName === "room"
               ? "Share the room code with friends, then click Start Match Now."
-              : "Race other live players on identical Excel spreadsheet challenges in real time.";
+              : "Race live players on identical Excel challenges. Quick Match starts a bot after 10 seconds if nobody joins.";
     }
     mpOverlay.hidden = false;
   }
@@ -7624,6 +7665,8 @@ function initSocialAndMultiplayerUI() {
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
+    quickMatchState.pendingOffer = null;
+    quickMatchState.searchId = null;
     if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
       Realtime.leaveRoom();
       latestRoomPlayers = [];
@@ -7638,33 +7681,49 @@ function initSocialAndMultiplayerUI() {
   }
 
   function startQuickMatchmaking() {
-    if (!Realtime) return;
     stopQuickMatchTimers();
+    stopTimedQuestionClock();
+    clearMpRoundTimers();
+    clearBotRoundTimer();
+    clearQuickJoinGrace();
     mpRun = null;
+    duelStateSnapshots.clear();
     roomChatLog.length = 0;
     latestRoomPlayers = [];
     quickMatchState.active = true;
     quickMatchState.paired = false;
     quickMatchState.joinedAt = Date.now();
+    quickMatchState.deadlineAt = quickMatchState.joinedAt + QUICK_MATCH_WAIT_MS;
+    quickMatchState.searchId = `${localDuelTabId()}-${quickMatchState.joinedAt}-${Math.random().toString(36).slice(2, 10)}`;
+    quickMatchState.selectedMode = (mpQuickModeSelect?.value || mpModeSelect?.value) === "bonus_race" ? "bonus_race" : "first_wins";
     quickMatchState.offerSentForTab = null;
+    quickMatchState.pendingOffer = null;
 
     if (mpQmTitle) mpQmTitle.textContent = "Looking for an opponent...";
     if (mpQmSubtitle) {
       mpQmSubtitle.textContent =
-        "Waiting for another player to enter Quick Match. Your duel will start automatically as soon as you match!";
+        "Looking for a live player for up to 10 seconds. If nobody joins, a bot will start automatically.";
     }
     if (mpQmStatus) mpQmStatus.textContent = "Searching Quick Match queue...";
-    if (mpQmTimer) mpQmTimer.textContent = "0:00";
+    if (mpQmTimer) mpQmTimer.textContent = "10s until bot";
 
     showMpOverlayView("quickmatch");
-    quickMatchState.timerId = window.setInterval(updateQuickMatchTimerUI, 1000);
+    quickMatchState.timerId = window.setInterval(updateQuickMatchTimerUI, 250);
+    const searchId = quickMatchState.searchId;
+    quickMatchState.fallbackId = window.setTimeout(() => {
+      if (!quickMatchState.active || quickMatchState.paired || quickMatchState.searchId !== searchId) return;
+      const mode = quickMatchState.selectedMode;
+      cancelQuickMatchmaking(false);
+      beginLocalBotMatch(mode);
+    }, QUICK_MATCH_WAIT_MS);
 
-    Realtime.joinRoom(QUICK_MATCH_QUEUE_CODE, {
+    if (Realtime) Realtime.joinRoom(QUICK_MATCH_QUEUE_CODE, {
       name: getSocialPlayerName(),
       isLoggedIn: isPlayerLoggedIn(),
       userId: getSocialUserId(),
       qmSearching: true,
       qmJoinedAt: quickMatchState.joinedAt,
+      qmSearchId: quickMatchState.searchId,
       score: 0,
       roundIndex: 0,
       lastSolveText: "Searching",
@@ -7673,12 +7732,19 @@ function initSocialAndMultiplayerUI() {
     syncRealtimeUser();
   }
 
+  function isQuickSearchCurrent() {
+    return Boolean(quickMatchState.active && !quickMatchState.paired &&
+      quickMatchState.searchId && Date.now() < quickMatchState.deadlineAt &&
+      Realtime?.getRoomCode() === QUICK_MATCH_QUEUE_CODE);
+  }
+
   function attemptQuickMatchPairing(players) {
-    if (!quickMatchState.active || quickMatchState.paired || !Realtime) return;
+    if (!isQuickSearchCurrent() || !Realtime) return;
     if (Realtime.getRoomCode && Realtime.getRoomCode() !== QUICK_MATCH_QUEUE_CODE) return;
     const myTabId = Realtime.getTabId();
     const waiting = (players || [])
-      .filter((p) => p && p.qmSearching && p.tabId)
+      .filter((p) => p && p.qmSearching && p.tabId &&
+        (!p.qmSearchId || Math.abs(Date.now() - Number(p.qmJoinedAt)) <= QUICK_MATCH_WAIT_MS + 5000))
       .sort((a, b) => ((Number(a.qmJoinedAt) || 0) - (Number(b.qmJoinedAt) || 0)) || String(a.tabId).localeCompare(String(b.tabId)));
 
     if (mpQmStatus) {
@@ -7697,17 +7763,15 @@ function initSocialAndMultiplayerUI() {
     const p1 = waiting[pairStart + 1];
     if (!p0 || !p1) return;
 
-    if (myTabId === p0.tabId && quickMatchState.offerSentForTab !== p1.tabId) {
-      quickMatchState.offerSentForTab = p1.tabId;
+    const opponentSearch = p1.qmSearchId || p1.tabId;
+    if (myTabId === p0.tabId && quickMatchState.offerSentForTab !== opponentSearch) {
+      quickMatchState.offerSentForTab = opponentSearch;
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let qmCode = "QM";
       for (let i = 0; i < 6; i += 1) {
         qmCode += chars[Math.floor(Math.random() * chars.length)];
       }
-      const chosenMode =
-        (mpQuickModeSelect && mpQuickModeSelect.value) ||
-        (mpModeSelect && mpModeSelect.value) ||
-        "first_wins";
+      const chosenMode = quickMatchState.selectedMode;
       const matchPayload = {
         ...buildMatchStartPayload({ duelMode: chosenMode, isQuickMatch: true }),
         functionKey: "__RANDOM__",
@@ -7715,6 +7779,9 @@ function initSocialAndMultiplayerUI() {
       };
       const offer = {
         targetTabs: [p0.tabId, p1.tabId],
+        searchIds: p0.qmSearchId && p1.qmSearchId
+          ? { [p0.tabId]: p0.qmSearchId, [p1.tabId]: p1.qmSearchId }
+          : null,
         roomCode: qmCode,
         matchPayload,
         players: {
@@ -7722,13 +7789,95 @@ function initSocialAndMultiplayerUI() {
           [p1.tabId]: p1.name || "Player 2",
         },
       };
+      quickMatchState.pendingOffer = offer;
       Realtime.sendRoomBroadcast("quick_match_found", offer);
+      const searchId = quickMatchState.searchId;
       quickMatchState.retryId = window.setTimeout(() => {
-        if (quickMatchState.active && !quickMatchState.paired && Realtime.getRoomCode() === QUICK_MATCH_QUEUE_CODE) {
+        if (isQuickSearchCurrent() && quickMatchState.searchId === searchId && quickMatchState.pendingOffer === offer) {
           Realtime.sendRoomBroadcast("quick_match_found", offer);
         }
       }, 450);
     }
+  }
+
+  function offerMatchesCurrentSearch(offer) {
+    if (!isQuickSearchCurrent() || !offer || !Array.isArray(offer.targetTabs) ||
+        offer.targetTabs.length !== 2 || !offer.targetTabs.includes(localDuelTabId()) ||
+        !offer.roomCode || !offer.matchPayload || !Number.isFinite(offer.matchPayload.seed)) return false;
+    if (offer.searchIds && offer.searchIds[localDuelTabId()] !== quickMatchState.searchId) return false;
+    return true;
+  }
+
+  function sameQuickOffer(a, b) {
+    return Boolean(a && b && a.roomCode === b.roomCode &&
+      a.matchPayload?.matchId === b.matchPayload?.matchId);
+  }
+
+  function launchHumanQuickMatch(offer) {
+    if (!offerMatchesCurrentSearch(offer)) return;
+    const searchId = quickMatchState.searchId;
+    const fallbackMode = quickMatchState.selectedMode;
+    const searchDeadline = quickMatchState.deadlineAt;
+    quickMatchState.paired = true;
+    quickMatchState.active = false;
+    stopQuickMatchTimers();
+    const otherTabId = offer.targetTabs.find(id => id !== localDuelTabId());
+    const oppName = (offer.players && offer.players[otherTabId]) || "Opponent";
+    if (mpQmTitle) mpQmTitle.textContent = "🎯 Opponent Found!";
+    if (mpQmSubtitle) mpQmSubtitle.textContent = `Matched with ${oppName}. Starting your duel now...`;
+    if (mpQmStatus) mpQmStatus.textContent = "Live match confirmed!";
+    if (mpQmTimer) mpQmTimer.textContent = "Ready";
+    quickMatchState.launchId = window.setTimeout(() => {
+      quickMatchState.launchId = null;
+      // Cancel/restart must invalidate this pending launch too.
+      if (quickMatchState.searchId !== searchId || !quickMatchState.paired) return;
+      quickMatchState.searchId = null;
+      quickMatchState.pendingOffer = null;
+      quickMatchState.paired = false;
+      roomChatLog.length = 0;
+      latestRoomPlayers = [];
+      Realtime.joinRoom(offer.roomCode, {
+        name: getSocialPlayerName(),
+        isLoggedIn: isPlayerLoggedIn(),
+        userId: getSocialUserId(),
+        score: 0,
+        roundIndex: 0,
+        lastSolveText: "Playing",
+        finished: false,
+      });
+      setChatScope("room");
+      beginMultiplayerMatch(offer.matchPayload);
+      // A peer can accept just before the deadline and lose the final
+      // commit packet. Verify that the genuine peer also enters the duel;
+      // only a previously confirmed human match receives this short grace.
+      const run = mpRun;
+      if (run && !run.isBotPractice) {
+        run.expectedQuickOpponent = otherTabId;
+        run.quickOpponentConfirmed = false;
+        run.quickJoinGraceTimerId = window.setTimeout(() => {
+          if (mpRun !== run || run.matchFinished || run.quickOpponentConfirmed) return;
+          run.quickJoinGraceTimerId = null;
+          stopTimedQuestionClock();
+          clearMpRoundTimers();
+          beginLocalBotMatch(fallbackMode);
+        }, Math.max(4000, searchDeadline - Date.now()));
+      }
+    }, 350);
+  }
+
+  function beginLocalBotMatch(mode) {
+    // No room is created. This is a local opponent, not another online player; its results
+    // use the explicit bot result RPC rather than a fake human identity.
+    if (Realtime?.getRoomCode()) Realtime.leaveRoom();
+    latestRoomPlayers = [];
+    roomChatLog.length = 0;
+    setChatScope("global");
+    beginMultiplayerMatch({
+      ...buildMatchStartPayload({ duelMode: mode }),
+      functionKey: "__RANDOM__",
+      isQuickMatch: true,
+      matchId: `bot-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    }, true);
   }
 
   function joinMultiplayerRoom(code) {
@@ -7737,6 +7886,8 @@ function initSocialAndMultiplayerUI() {
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
+    quickMatchState.pendingOffer = null;
+    quickMatchState.searchId = null;
     roomChatLog.length = 0;
     const joined = Realtime.joinRoom(code, {
       name: getSocialPlayerName(),
@@ -7763,7 +7914,7 @@ function initSocialAndMultiplayerUI() {
     if (timedBonusPreviewEl) {
       timedBonusPreviewEl.textContent = `+${computeTimedSpeedBonus(elapsedSec)}`;
     }
-    if (Realtime && Date.now() - mpRun.lastStatePublishMs >= 4000 &&
+    if (!mpRun.isBotPractice && Realtime && Date.now() - mpRun.lastStatePublishMs >= 4000 &&
         (latestRoomPlayers.length < 2 || latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId() &&
           (p.duelMatchId !== mpRun.matchId || p.duelRound < mpRun.round)))) {
       publishDuelState();
@@ -7795,6 +7946,11 @@ function initSocialAndMultiplayerUI() {
   // Each snapshot has a match ID and increasing sequence number, so lost
   // one-off events recover and stale deliveries cannot regress a round.
   function publishDuelState(extra = {}) {
+    if (mpRun?.isBotPractice) {
+      if (extra.lastSolveText) mpRun.localSolveText = extra.lastSolveText;
+      renderMultiplayerLiveStandings();
+      return;
+    }
     if (!mpRun || !Realtime || !Realtime.getRoomCode()) return;
     mpRun.lastStatePublishMs = Date.now();
     const state = {
@@ -7825,7 +7981,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function reconcileDuelPresence() {
-    if (!mpRun || mpRun.matchFinished || !Realtime) return;
+    if (!mpRun || mpRun.isBotPractice || mpRun.matchFinished || !Realtime) return;
     const mine = Realtime.getTabId();
     const peers = latestRoomPlayers.filter(p =>
       p && p.tabId !== mine && p.duelMatchId === mpRun.matchId &&
@@ -7862,9 +8018,81 @@ function initSocialAndMultiplayerUI() {
     }
   }
 
+  function clearQuickJoinGrace(run = mpRun) {
+    if (run?.quickJoinGraceTimerId) {
+      window.clearTimeout(run.quickJoinGraceTimerId);
+      run.quickJoinGraceTimerId = null;
+    }
+  }
+
+  function confirmQuickOpponent(playerTabId) {
+    if (mpRun && !mpRun.isBotPractice && mpRun.expectedQuickOpponent === playerTabId) {
+      mpRun.quickOpponentConfirmed = true;
+      clearQuickJoinGrace();
+    }
+  }
+
+  function clearBotRoundTimer() {
+    if (mpRun?.botTimerId) {
+      window.clearTimeout(mpRun.botTimerId);
+      mpRun.botTimerId = null;
+    }
+  }
+
+  function scheduleBotAnswer() {
+    const run = mpRun;
+    if (!run?.isBotPractice || run.matchFinished) return;
+    clearBotRoundTimer();
+    const round = run.round;
+    const scenario = getCurrentLevel();
+    // Allow a learner genuine time to read and enter a spreadsheet formula;
+    // longer formulas are given a longer bot solve time. Vary each round.
+    const formulaLength = String(scenario?.solution || "").length;
+    const complexityMs = Math.min(9000, Math.max(0, formulaLength - 18) * 220);
+    const thinkMs = 11000 + complexityMs + Math.floor(Math.random() * 9000);
+    run.botTimerId = window.setTimeout(() => {
+      if (mpRun !== run || run.matchFinished || run.round !== round || run.botRoundDone) return;
+      run.botTimerId = null;
+      if (run.duelMode === "first_wins" && run.roundClaimed) return;
+      const elapsedSec = Math.max(0.1, (Date.now() - run.questionStartMs) / 1000);
+      const catchup = run.duelMode === "bonus_race" && run.roundClaimed;
+      const speedMax = Number(remoteConfig.rules?.maxSpeedBonus);
+      const speedDecay = Number(remoteConfig.rules?.speedDecayPerSec);
+      const speedBonus = Math.max(0, Math.round(
+        (Number.isFinite(speedMax) && speedMax >= 0 ? speedMax : 50) -
+        elapsedSec * (Number.isFinite(speedDecay) && speedDecay >= 0 ? speedDecay : 1.5)));
+      const earned = catchup ? Math.round(getBaseLevelPoints() * 0.5)
+        : getBaseLevelPoints() + speedBonus + (run.duelMode === "bonus_race" ? 50 : 0);
+      run.botRoundDone = true;
+      run.botScore += earned;
+      run.botSolveText = catchup ? `+${earned} catch-up` : `Solved · +${earned}`;
+      run.finishedTabs.add(BOT_DUEL_TAB_ID);
+      if (!catchup) {
+        run.botWins += 1;
+        applyRoundWinnerClaim({
+          matchId: run.matchId,
+          roundIndex: round,
+          winnerTabId: BOT_DUEL_TAB_ID,
+          winnerName: BOT_DUEL_NAME,
+          elapsedSec,
+          formula: scenario?.solution || "",
+        });
+      } else if (everyoneFinishedOrSkippedCurrentRound()) {
+        scheduleRoundTransition(1200, round + 1 >= run.totalRounds);
+      }
+      renderMultiplayerLiveStandings();
+    }, thinkMs);
+  }
+
   function loadCurrentMultiplayerRound() {
     if (!mpRun || mpRun.round >= mpRun.items.length) return;
     clearMpRoundTimers();
+    clearBotRoundTimer();
+    if (mpRun.isBotPractice) {
+      mpRun.botRoundDone = false;
+      mpRun.botSolveText = "Thinking…";
+      mpRun.localSolveText = "Playing";
+    }
     mpRun.roundClaimed = false;
     mpRun.roundWinner = null;
     mpRun.mySolvedRound = false;
@@ -7877,7 +8105,7 @@ function initSocialAndMultiplayerUI() {
       sc.expectedAnswer = evaluateScenarioWithHyperFormula(sc);
     }
     const modeTag = mpRun.duelMode === "bonus_race" ? "🏁 Bonus Race" : "⚡ First-Answer";
-    const badge = `${modeTag} · ${mpRun.round + 1}/${mpRun.totalRounds} · ${sc.fnName || "Formula"}`;
+    const badge = `${modeTag} · ${mpRun.round + 1}/${mpRun.totalRounds} · ${sc.fnName || "Formula"}${mpRun.isBotPractice ? " · Bot Duel" : ""}`;
     const promptNote =
       mpRun.duelMode === "bonus_race"
         ? `Bonus Race! First to solve ${sc.targetCell} wins the round (+50 bonus) & starts a 5s catch-up timer.`
@@ -7886,9 +8114,10 @@ function initSocialAndMultiplayerUI() {
     renderMultiplayerLiveStandings();
     startMpQuestionClock();
     publishDuelState({ lastSolveText: "Playing" });
+    scheduleBotAnswer();
   }
 
-  function beginMultiplayerMatch(payload) {
+  function beginMultiplayerMatch(payload, isBotPractice = false) {
     if (!payload || !Number.isFinite(payload.seed)) return;
     const matchId = payload.matchId || String(payload.seed);
     if (mpRun && mpRun.matchId === matchId) return;
@@ -7898,10 +8127,24 @@ function initSocialAndMultiplayerUI() {
     const items = buildSeededMultiplayerItems(payload.seed, totalRounds, functionKey);
     if (!items.length) return;
 
-    if (mpRun) clearMpRoundTimers();
+    if (mpRun) {
+      clearMpRoundTimers();
+      clearBotRoundTimer();
+      clearQuickJoinGrace();
+    }
     duelStateSnapshots.clear();
     mpRun = {
-      roomCode: (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
+      roomCode: isBotPractice ? "BOT DUEL" : (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) || "ARENA",
+      isBotPractice,
+      expectedQuickOpponent: null,
+      quickOpponentConfirmed: false,
+      quickJoinGraceTimerId: null,
+      botTimerId: null,
+      botRoundDone: false,
+      botScore: 0,
+      botWins: 0,
+      botSolveText: "Thinking…",
+      localSolveText: "Playing",
       matchId,
       functionKey,
       duelMode,
@@ -7927,6 +8170,9 @@ function initSocialAndMultiplayerUI() {
       matchFinished: false,
       roundWinners: new Map(),
       lastDuelRecordSignature: null,
+      botRecordState: null,
+      botRecordAttempts: 0,
+      botAccountId: isBotPractice ? getSocialUserId() : null,
       lastRoundClaim: null,
       lastStatePublishMs: 0,
       duelSeq: 0,
@@ -7940,9 +8186,55 @@ function initSocialAndMultiplayerUI() {
     syncRealtimeUser();
   }
 
+  function botDuelRecordSubtitle(run) {
+    const base = "Duel against Formula Fable Bot. Results count toward your duel stats and badges.";
+    if (!getSocialUserId()) return "Duel against Formula Fable Bot. Sign in before playing to save account duel stats.";
+    if (run?.botRecordState === "saved") return base + " Result saved.";
+    if (run?.botRecordState === "failed") return base + " Result could not sync.";
+    if (run?.botRecordState === "pending") return base + " Saving result…";
+    return base;
+  }
+
+  function maybeRecordBotDuelResult(run) {
+    if (!CloudLB?.recordBotDuelMatch || run.botRecordState === "saved" ||
+        run.botRecordState === "pending" || run.botRecordAttempts >= 3) return;
+    run.botRecordState = "pending";
+    run.botRecordAttempts += 1;
+    if (mpRun === run && mpModalSubtitle) mpModalSubtitle.textContent = botDuelRecordSubtitle(run);
+    const updateResult = result => {
+      run.botRecordState = result?.ok ? "saved" : "failed";
+      if (result?.permanent) run.botRecordAttempts = 3;
+      if (mpRun === run && mpModalSubtitle) mpModalSubtitle.textContent = botDuelRecordSubtitle(run);
+      // Same authenticated player and match ID: retries cannot count a
+      // second result. Avoid retrying indefinitely or after logout.
+      if (!result?.ok && !result?.permanent && run.botRecordAttempts < 3 && getSocialUserId() === run.botAccountId) {
+        window.setTimeout(() => {
+          if (getSocialUserId() === run.botAccountId) maybeRecordBotDuelResult(run);
+        }, run.botRecordAttempts === 1 ? 2000 : 5000);
+      }
+    };
+    Promise.resolve(CloudLB.recordBotDuelMatch({
+      matchId: run.matchId,
+      myScore: run.totalScore,
+      botScore: run.botScore,
+      myWins: run.roundWins,
+      botWins: run.botWins,
+      roundsCount: run.totalRounds,
+      duelMode: run.duelMode,
+      functionKey: run.functionKey,
+    })).then(updateResult).catch(() => updateResult({ok:false}));
+  }
+
   function maybeRecordCompletedDuelResult() {
     const myUserId = getSocialUserId();
-    if (!mpRun || !mpRun.matchFinished || !myUserId || !CloudLB || !CloudLB.recordDuelMatch) return;
+    if (!mpRun || !mpRun.matchFinished || !myUserId || !CloudLB) return;
+    if (mpRun.isBotPractice) {
+      // Like live matches, account history requires a signed-in account.
+      // Never retroactively save a guest match to another account.
+      if (mpRun.botAccountId === myUserId) maybeRecordBotDuelResult(mpRun);
+      return;
+    }
+    if (!CloudLB.recordDuelMatch) return;
     if (latestRoomPlayers.length > 2) return;
     const otherSignedIn = [];
     const seenIds = new Set();
@@ -7983,9 +8275,10 @@ function initSocialAndMultiplayerUI() {
 
   function showMultiplayerResults() {
     clearMpRoundTimers();
-    const myTabId = Realtime ? Realtime.getTabId() : "";
-    const baseRoster = latestRoomPlayers.length
-      ? latestRoomPlayers
+    const myTabId = localDuelTabId();
+    const players = getDuelPlayers();
+    const baseRoster = players.length
+      ? players
       : [
           {
             tabId: myTabId,
@@ -8063,7 +8356,7 @@ function initSocialAndMultiplayerUI() {
       modalSubText = "Dead heat! Play Again to break the tie.";
       detailText = `${winner.name || "Player"} & ${runnerUp.name || "Opponent"} both finished with ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts.`;
     } else if (winnerIsMe && winner) {
-      if (runnerUp) window.dispatchEvent(new Event("ff:win"));
+      if (runnerUp && !mpRun?.resultsCelebrated) window.dispatchEvent(new Event("ff:win"));
       bannerVariant = "win";
       emoji = "🏆";
       titleText = "You Won the Match!";
@@ -8084,6 +8377,10 @@ function initSocialAndMultiplayerUI() {
       detailText = `${winnerName}: ${Number(winner.roundWins) || 0}W · ${Number(winner.score) || 0} pts vs. You: ${Number(myEntry && myEntry.roundWins) || 0}W · ${Number(myEntry && myEntry.score) || 0} pts.`;
     }
 
+    if (mpRun?.isBotPractice) {
+      modalSubText = botDuelRecordSubtitle(mpRun);
+    }
+    if (mpPlayAgainBtn) mpPlayAgainBtn.textContent = mpRun?.isBotPractice ? "Play Bot Again" : "Play Again";
     if (mpModalTitle) mpModalTitle.textContent = modalTitleText;
     if (mpModalSubtitle) mpModalSubtitle.textContent = modalSubText;
     if (mpWinnerBanner) {
@@ -8122,7 +8419,7 @@ function initSocialAndMultiplayerUI() {
 
   function hasAnyoneClinched1v1() {
     if (!mpRun || mpRun.duelMode !== "first_wins") return false;
-    if (latestRoomPlayers.length !== 2) return false;
+    if (getDuelPlayers().length !== 2) return false;
     const neededWins = Math.floor(mpRun.totalRounds / 2) + 1;
     // Count accepted winners for this match, never stale roster totals.
     const wins = new Map();
@@ -8136,6 +8433,7 @@ function initSocialAndMultiplayerUI() {
     if (!mpRun || mpRun.matchFinished || !Number.isInteger(nextRound) ||
         nextRound <= mpRun.round || nextRound > mpRun.totalRounds) return;
     clearMpRoundTimers();
+    clearBotRoundTimer();
     if (mpRun.roundWinner) mpRun.lastRoundClaim = mpRun.roundWinner;
     mpRun.completedRounds = Math.max(mpRun.completedRounds, nextRound);
     if (endMatch || nextRound >= mpRun.totalRounds) {
@@ -8146,7 +8444,7 @@ function initSocialAndMultiplayerUI() {
       publishDuelState(finalState);
       // Final results stop the round clock, so allow a few bounded retries
       // if an opponent has not received the terminal snapshot yet.
-      [2000, 5000, 10000].forEach(delay => window.setTimeout(() => {
+      if (!run.isBotPractice) [2000, 5000, 10000].forEach(delay => window.setTimeout(() => {
         if (mpRun === run && run.matchFinished &&
             (!latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId()) ||
              latestRoomPlayers.some(p => p.tabId !== Realtime.getTabId() &&
@@ -8163,7 +8461,7 @@ function initSocialAndMultiplayerUI() {
 
   function broadcastRoundAdvance(nextRound, endMatch) {
     if (!mpRun || mpRun.matchFinished || nextRound !== mpRun.round + 1) return;
-    if (Realtime && Realtime.getRoomCode()) {
+    if (!mpRun.isBotPractice && Realtime && Realtime.getRoomCode()) {
       Realtime.sendRoomBroadcast("duel_advance_round", {
         matchId: mpRun.matchId,
         nextRound,
@@ -8201,8 +8499,9 @@ function initSocialAndMultiplayerUI() {
   }
 
   function everyoneFinishedOrSkippedCurrentRound() {
-    if (!mpRun || !latestRoomPlayers.length) return true;
-    return latestRoomPlayers.every(
+    const players = getDuelPlayers();
+    if (!mpRun || !players.length) return true;
+    return players.every(
       (p) => !p || !p.tabId || mpRun.finishedTabs.has(p.tabId) || mpRun.skippedTabs.has(p.tabId)
     );
   }
@@ -8210,7 +8509,7 @@ function initSocialAndMultiplayerUI() {
   function applyRoundWinnerClaim(claim) {
     if (!mpRun || mpRun.matchFinished || !claim || !claim.winnerTabId ||
         claim.matchId !== mpRun.matchId || claim.roundIndex !== mpRun.round) return;
-    const myTabId = Realtime ? Realtime.getTabId() : "";
+    const myTabId = localDuelTabId();
     const level = getCurrentLevel();
 
     if (mpRun.roundWinner) {
@@ -8234,6 +8533,12 @@ function initSocialAndMultiplayerUI() {
     const iAmWinner = claim.winnerTabId === myTabId;
 
     if (mpRun.duelMode === "first_wins") {
+      if (mpRun.isBotPractice && iAmWinner) {
+        clearBotRoundTimer();
+        mpRun.botRoundDone = true;
+        mpRun.botSolveText = "Lost round";
+        mpRun.finishedTabs.add(BOT_DUEL_TAB_ID);
+      }
       stopTimedQuestionClock();
       levelFinished = true;
       solutionShown = true;
@@ -8261,7 +8566,7 @@ function initSocialAndMultiplayerUI() {
 
       if (level && level.explanation) showExplanation(level.explanation);
       const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
-      if (Realtime) {
+      if (mpRun.isBotPractice || Realtime) {
         publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
@@ -8316,7 +8621,7 @@ function initSocialAndMultiplayerUI() {
     if (mpRun.mySolvedRound || (mpRun.duelMode === "first_wins" && mpRun.roundClaimed && !isSolution)) {
       return;
     }
-    const myTabId = Realtime ? Realtime.getTabId() : "";
+    const myTabId = localDuelTabId();
     const level = getCurrentLevel();
     const elapsedSec = Math.max(0.1, Number(((Date.now() - mpRun.questionStartMs) / 1000).toFixed(1)));
     if (timedClockEl) timedClockEl.textContent = `${elapsedSec.toFixed(1)}s`;
@@ -8329,7 +8634,7 @@ function initSocialAndMultiplayerUI() {
       mpRun.completedRounds += 1;
       mpRun.skippedTabs.add(myTabId);
       if (timedBonusPreviewEl) timedBonusPreviewEl.textContent = "+0";
-      if (Realtime) {
+      if (mpRun.isBotPractice || Realtime) {
         publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
@@ -8342,7 +8647,7 @@ function initSocialAndMultiplayerUI() {
           finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
-        if (Realtime.getRoomCode()) {
+        if (!mpRun.isBotPractice && Realtime?.getRoomCode()) {
           Realtime.sendRoomBroadcast("duel_round_skip", {
             matchId: mpRun.matchId,
             roundIndex: mpRun.round,
@@ -8395,7 +8700,7 @@ function initSocialAndMultiplayerUI() {
         elapsedSec,
         formula: (level && level.solution) || "",
       };
-      if (Realtime && Realtime.getRoomCode()) {
+      if (!mpRun.isBotPractice && Realtime && Realtime.getRoomCode()) {
         Realtime.sendRoomBroadcast("duel_round_claim", claim);
       }
       const matchEnded = mpRun.round + 1 >= mpRun.totalRounds || hasAnyoneClinched1v1();
@@ -8406,7 +8711,7 @@ function initSocialAndMultiplayerUI() {
         `${level.targetCell} = ${displayResult} in ${elapsedSec.toFixed(1)}s (+${basePts}${speedBonus ? ` + ${speedBonus} speed` : ""}${firstSolveBonus ? ` + ${firstSolveBonus} first bonus` : ""} = +${earned} pts).`
       );
       if (level && level.explanation) showExplanation(level.explanation);
-      if (Realtime && mpRun.duelMode === "bonus_race") {
+      if ((mpRun.isBotPractice || Realtime) && mpRun.duelMode === "bonus_race") {
         publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
@@ -8426,7 +8731,7 @@ function initSocialAndMultiplayerUI() {
       applyRoundWinnerClaim(claim);
     } else {
       // Bonus race catch-up finisher
-      if (Realtime) {
+      if (mpRun.isBotPractice || Realtime) {
         publishDuelState({
           name: getSocialPlayerName(),
           isLoggedIn: isPlayerLoggedIn(),
@@ -8439,7 +8744,7 @@ function initSocialAndMultiplayerUI() {
           finished: false,
           totalTimeSec: mpRun.totalTimeSec,
         });
-        if (Realtime.getRoomCode()) {
+        if (!mpRun.isBotPractice && Realtime?.getRoomCode()) {
           Realtime.sendRoomBroadcast("duel_round_catchup", {
             matchId: mpRun.matchId,
             roundIndex: mpRun.round,
@@ -8470,9 +8775,13 @@ function initSocialAndMultiplayerUI() {
     stopTimedQuestionClock();
     stopQuickMatchTimers();
     clearMpRoundTimers();
+    clearBotRoundTimer();
+    clearQuickJoinGrace();
     quickMatchState.active = false;
     quickMatchState.paired = false;
     quickMatchState.offerSentForTab = null;
+    quickMatchState.pendingOffer = null;
+    quickMatchState.searchId = null;
     if (mpQuitConfirmOverlay) mpQuitConfirmOverlay.hidden = true;
     if (mpOverlay) mpOverlay.hidden = true;
     const wasInRoom = Boolean(mpRun || (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()));
@@ -8540,8 +8849,10 @@ function initSocialAndMultiplayerUI() {
   function openMultiplayerModal() {
     window.FFAnalytics?.feature("lobby");
     playSound("playClick");
-    if (quickMatchState.active) {
+    if (quickMatchState.active || quickMatchState.paired) {
       showMpOverlayView("quickmatch");
+    } else if (mpRun?.isBotPractice && mpRun.matchFinished) {
+      showMultiplayerResults();
     } else if (Realtime && Realtime.getRoomCode && Realtime.getRoomCode()) {
       showMpOverlayView("room");
     } else {
@@ -8556,7 +8867,7 @@ function initSocialAndMultiplayerUI() {
   if (mpCloseBtn) {
     mpCloseBtn.addEventListener("click", () => {
       playSound("playClick");
-      if (quickMatchState.active) {
+      if (quickMatchState.active || quickMatchState.paired) {
         cancelQuickMatchmaking(false);
         return;
       }
@@ -8579,7 +8890,11 @@ function initSocialAndMultiplayerUI() {
     mpBackLobbyBtn.addEventListener("click", () => {
       playSound("playClick");
       if (mpRun && mpRun.isQuickMatch) {
-        if (Realtime) Realtime.leaveRoom();
+        stopTimedQuestionClock();
+        clearMpRoundTimers();
+        clearBotRoundTimer();
+        clearQuickJoinGrace();
+        if (Realtime?.getRoomCode()) Realtime.leaveRoom();
         mpRun = null;
         latestRoomPlayers = [];
         setChatScope("global");
@@ -8638,6 +8953,10 @@ function initSocialAndMultiplayerUI() {
   if (mpPlayAgainBtn) {
     mpPlayAgainBtn.addEventListener("click", () => {
       playSound("playClick");
+      if (mpRun?.isBotPractice) {
+        beginLocalBotMatch(mpRun.duelMode);
+        return;
+      }
       if (!Realtime || !Realtime.getRoomCode()) {
         showMpOverlayView("setup");
         return;
@@ -8738,7 +9057,10 @@ function initSocialAndMultiplayerUI() {
         return;
       }
       renderRoomRoster();
-      if (currentMode === "multiplayer" && mpRun) {
+      if (currentMode === "multiplayer" && mpRun && !mpRun.isBotPractice) {
+        if (snapshot.roomCode === mpRun.roomCode) {
+          latestRoomPlayers.forEach(p => confirmQuickOpponent(p?.tabId));
+        }
         if (justJoined && snapshot.roomCode === mpRun.roomCode) publishDuelState();
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
@@ -8748,42 +9070,34 @@ function initSocialAndMultiplayerUI() {
       }
     });
     Realtime.onRoomEvent((evName, payload) => {
+      if (mpRun?.isBotPractice) return;
       if (evName === "duel_state" && payload && mpRun && payload.duelMatchId === mpRun.matchId) {
         if (payload.tabId === Realtime.getTabId()) return;
+        confirmQuickOpponent(payload.tabId);
         receiveDuelState(payload);
         reconcileDuelPresence();
         renderMultiplayerLiveStandings();
         if (mpRun.matchFinished && mpResultsView && !mpResultsView.hidden) showMultiplayerResults();
-      } else if (evName === "quick_match_found" && payload && Array.isArray(payload.targetTabs)) {
-        const myTabId = Realtime.getTabId();
-        if (!quickMatchState.active || quickMatchState.paired || !payload.targetTabs.includes(myTabId)) {
-          return;
+      } else if (evName === "quick_match_found") {
+        if (!offerMatchesCurrentSearch(payload)) return;
+        // Updated clients confirm both search attempts before leaving the
+        // queue. Legacy peers use their original one-message protocol.
+        if (!payload.searchIds) {
+          launchHumanQuickMatch(payload);
+        } else if (payload.targetTabs[0] !== localDuelTabId()) {
+          quickMatchState.pendingOffer = payload;
+          Realtime.sendRoomBroadcast("quick_match_accept", payload);
         }
-        quickMatchState.paired = true;
-        quickMatchState.active = false;
-        stopQuickMatchTimers();
-        const otherTabId = payload.targetTabs.find((id) => id !== myTabId);
-        const oppName =
-          (payload.players && otherTabId && payload.players[otherTabId]) || "Opponent";
-        if (mpQmTitle) mpQmTitle.textContent = "🎯 Opponent Found!";
-        if (mpQmSubtitle) mpQmSubtitle.textContent = `Matched with ${oppName}. Starting your duel now...`;
-        if (mpQmStatus) mpQmStatus.textContent = "Match confirmed!";
-
-        quickMatchState.launchId = window.setTimeout(() => {
-          quickMatchState.launchId = null;
-          roomChatLog.length = 0;
-          latestRoomPlayers = [];
-          Realtime.joinRoom(payload.roomCode, {
-            name: getSocialPlayerName(),
-            isLoggedIn: isPlayerLoggedIn(),
-            score: 0,
-            roundIndex: 0,
-            lastSolveText: "Playing",
-            finished: false,
-          });
-          setChatScope("room");
-          beginMultiplayerMatch(payload.matchPayload);
-        }, 350);
+      } else if (evName === "quick_match_accept") {
+        if (!offerMatchesCurrentSearch(payload) || !payload.searchIds ||
+            payload.targetTabs[0] !== localDuelTabId() ||
+            !sameQuickOffer(payload, quickMatchState.pendingOffer)) return;
+        Realtime.sendRoomBroadcast("quick_match_commit", payload);
+        launchHumanQuickMatch(payload);
+      } else if (evName === "quick_match_commit") {
+        if (!offerMatchesCurrentSearch(payload) || !payload.searchIds ||
+            !sameQuickOffer(payload, quickMatchState.pendingOffer)) return;
+        launchHumanQuickMatch(payload);
       } else if (evName === "match_start") {
         beginMultiplayerMatch(payload);
       } else if (evName === "duel_round_claim" && payload) {
