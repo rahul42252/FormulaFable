@@ -427,3 +427,32 @@
   #start-screen .home-hero:has(#resume-btn:not([hidden])) .start-subtitle{margin-bottom:11px}
   #start-screen .home-launch-actions:has(#resume-btn:not([hidden])){gap:4px;margin-bottom:8px;}
 }
+
+/* An optional native download, secondary to the primary play action. */
+#start-screen .home-android-download {
+  margin:12px 0 0; width:100%; display:flex; gap:12px;
+  align-items:center; justify-content:space-between; flex-wrap:wrap;
+  padding:10px 14px; border:1px solid var(--home-line);
+  border-radius:14px; background:var(--home-surface); color:var(--home-ink);
+}
+#start-screen .home-android-copy {display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#start-screen .home-android-icon {display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:11px;background:var(--home-soft);color:var(--home-accent)}
+#start-screen .home-android-copy strong {display:block;font-size:.84rem;font-weight:800;line-height:1.25}
+#start-screen .home-android-copy small {display:block;font-size:.71rem;color:var(--home-muted);margin-top:3px}
+#start-screen .home-android-download-link {
+  display:inline-flex; align-items:center; gap:6px; justify-content:center;
+  min-height:44px; padding:8px 12px; border-radius:10px;
+  border:1px solid var(--home-accent); color:var(--home-accent);
+  text-decoration:none; font-size:.76rem; font-weight:800; white-space:nowrap;
+}
+#start-screen .home-android-download-link:hover {background:var(--home-soft)}
+#start-screen .home-android-download-link:focus-visible {outline:2px solid var(--home-accent);outline-offset:2px}
+@media(max-width:400px) {
+  #start-screen .home-android-download {padding:9px;gap:7px}
+  #start-screen .home-android-copy {gap:7px}
+  #start-screen .home-android-icon {width:32px;height:32px}
+  #start-screen .home-android-icon svg {width:20px;height:20px}
+  #start-screen .home-android-copy strong {font-size:.74rem}
+  #start-screen .home-android-copy small {font-size:.64rem}
+  #start-screen .home-android-download-link {font-size:.69rem;padding:7px 8px}
+}
