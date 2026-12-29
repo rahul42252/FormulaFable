@@ -309,6 +309,51 @@
     }
   }
 
+  // The currently signed-in player must reauthenticate with their own password.
+  // Normal Supabase Auth email-change verification is used; never write auth.users
+  // or use an administrator credential. The new address is not considered active
+  // until Auth confirms the change. Temporary reauth tokens are not persisted.
+  async function requestOwnEmailChange(newEmail, currentPassword) {
+    const owner = getCurrentUser();
+    const next = String(newEmail || "").trim();
+    const password = String(currentPassword || "");
+    if (!isConfigured() || !owner?.id || !owner.email || !getAccessToken()) return {ok:false,message:"Sign in to change your email."};
+    if (next.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(next)) return {ok:false,message:"Enter a valid new email address."};
+    if (next.toLowerCase() === owner.email.toLowerCase()) return {ok:false,message:"This is already your account email."};
+    if (!password) return {ok:false,message:"Enter your current password to verify ownership."};
+    try {
+      const auth = await fetch(baseUrl()+"/auth/v1/token?grant_type=password", {
+        method:"POST", headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({email:owner.email,password})
+      });
+      const fresh = await auth.json().catch(()=>null);
+      if (!auth.ok || !fresh?.access_token || fresh?.user?.id !== owner.id || getCurrentUser()?.id!==owner.id) {
+        return {ok:false,message:auth.status===429?"Too many requests. Please wait and try again.":"Could not verify your current password. Sign in again or use Forgot password."};
+      }
+      // Canonical allowed web destination works for itch.io and the native app.
+      const res = await fetch(baseUrl()+"/auth/v1/user?redirect_to="+encodeURIComponent(PUBLIC_APP_URL), {
+        method:"PUT", headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+fresh.access_token,"Content-Type":"application/json"},
+        body:JSON.stringify({email:next})
+      });
+      const data = await res.json().catch(()=>null);
+      if (getCurrentUser()?.id!==owner.id) return {ok:false,message:"Your account changed. Check your inbox before trying again."};
+      if (!res.ok || data?.id!==owner.id) return {ok:false,message:res.status===429?"Email requests are temporarily limited. Please wait and try again.":data?.code==="email_exists"?"This address is unavailable. Try another email.":"Email change could not be requested. Check your connection and try again."};
+      // Do not replace the current email in local storage or copy new tokens.
+      return {ok:true,message:"Confirmation requested. Check both your current and new inboxes. Your email remains unchanged until the verification steps are completed."};
+    } catch { return {ok:false,message:"Network error requesting an email change. Please try again."}; }
+  }
+
+  // Owner-only support indicator; never returns email history or administrator notes.
+  async function fetchOwnEmailAssistance() {
+    if (!getCurrentUser()?.id || !getAccessToken()) return null;
+    try {
+      const res=await authedFetch(baseUrl()+"/rest/v1/rpc/ff_my_email_assistance_v1",{method:"POST",body:"{}"});
+      if(!res.ok)return null;
+      const d=await res.json().catch(()=>null);
+      return d?.ok===true?{pending:d.pending===true,requested_at:d.requested_at||null,expires_at:d.expires_at||null}:null;
+    }catch{return null;}
+  }
+
   async function fetchUser(accessToken) {
     if (!isConfigured() || !accessToken) return null;
     try {
@@ -649,6 +694,9 @@
         });
         const data = await res.json().catch(() => ({}));
         cleanUrl();
+        if (res.ok && type === "email_change" && !data.access_token) {
+          return {kind:"email_change_pending",message:"If you completed one confirmation, check your other inbox. Both addresses must be verified before the account email changes."};
+        }
         if (!res.ok || !data.access_token) {
           return {
             kind: type === "recovery" ? "recovery_error" : "auth_error",
@@ -669,7 +717,10 @@
       }
     }
 
-    if (!accessToken) return null;
+    if (!accessToken) {
+    if(type==="email_change"){cleanUrl();return {kind:"email_change_pending",message:"If you completed one confirmation, check your other inbox. Both addresses must be verified before the account email changes."};}
+    return null;
+  }
 
     cleanUrl();
     const user = verifiedUser || (await fetchUser(accessToken));
@@ -2217,6 +2268,8 @@
     signIn,
     resetPassword,
     updatePassword,
+    requestOwnEmailChange,
+    fetchOwnEmailAssistance,
     updateDisplayName,
     updateFriendEmailPreference,
     updateProfilePreferences,

@@ -80,3 +80,8 @@
 .ffs-cue-preview{min-height:44px;white-space:nowrap;font-size:.75rem;padding:6px 8px}
 .ffs-sound-reset{margin-top:12px;width:100%;min-height:44px}
 @media(max-width:480px){.ffs-custom-sound-content .ffs-row{align-items:stretch;flex-direction:column;gap:8px}.ffs-cue-controls{justify-content:stretch;flex-wrap:nowrap}.ffs-cue-select{max-width:none;flex:1}.ffs-cue-preview{flex:0 0 auto}}
+
+/* Verified account email-change flow. */
+.ffs-email-form{margin:14px 0;padding:14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-surface);display:grid;gap:12px}
+.ffs-email-form[hidden],.ffs-email-help[hidden]{display:none!important}.ffs-email-field{display:grid;gap:6px;font-weight:700;font-size:.84rem;min-width:0}.ffs-email-field input{width:100%;box-sizing:border-box;min-width:0}.ffs-email-form h4{margin:0}.ffs-email-form .ffs-description{margin:0}.ffs-email-help{padding:12px;border-radius:10px;border:1px solid var(--border-subtle);color:var(--text-main);background:var(--bg-surface)}
+@media(max-width:480px){.ffs-email-form{padding:11px}.ffs-email-form .ffs-actions{flex-wrap:wrap}.ffs-email-form .ffs-actions button{flex:1;min-height:44px}}

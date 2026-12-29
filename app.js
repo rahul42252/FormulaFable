@@ -6657,6 +6657,12 @@ function initPlayerAuthUI() {
       return;
     }
 
+    if (callbackRes?.kind === "email_change_pending") {
+      const region=document.getElementById("ff-toast-region");
+      if(region){const toast=document.createElement("div");toast.className="ff-toast";toast.setAttribute("role","status");toast.textContent=callbackRes.message;region.append(toast);setTimeout(()=>toast.remove(),12000);}
+      return;
+    }
+
     if (callbackRes && callbackRes.kind === "auth_error") {
       setAuthMode("login");
       if (authStatus) {
@@ -6692,12 +6698,12 @@ function initPlayerAuthUI() {
             title.style.fontWeight = "800";
             title.style.fontSize = "0.9rem";
             title.style.color = "var(--excel-green-dark)";
-            title.textContent = "Email Confirmed!";
+            title.textContent = callbackRes.kind === "email_change" ? "Email confirmation processed" : "Email Confirmed!";
             const msg = document.createElement("div");
             msg.style.fontSize = "0.82rem";
             msg.style.color = "#334155";
             msg.style.marginTop = "2px";
-            msg.textContent = "Your Formula Fable account is verified and signed in.";
+            msg.textContent = callbackRes.kind === "email_change" ? "If both inbox confirmations are complete, sign in with your updated email." : "Your Formula Fable account is verified and signed in.";
             const closeBtn = document.createElement("button");
             closeBtn.type = "button";
             closeBtn.className = "btn btn--ghost btn--xs";

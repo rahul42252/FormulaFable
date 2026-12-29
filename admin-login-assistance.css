@@ -47,3 +47,22 @@
 #tab-login-assistance [hidden] { display:none!important; }
 @media(max-width:840px) { .la-form { grid-template-columns:1fr 1fr; }.la-form label:nth-child(2){grid-column:2}.la-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media(max-width:520px) { .la-card{padding:12px}.la-form{grid-template-columns:1fr 1fr}.la-form label,.la-form label:nth-child(2){grid-column:1/-1}.la-account-grid,.la-help-grid{grid-template-columns:1fr}.la-actions button{width:100%}.la-readonly{white-space:normal} }
+
+.la-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.la-support-action{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:10px;padding:12px}
+.la-support-action button{width:100%;white-space:normal;min-height:44px}
+.la-support-action button:disabled{opacity:.65;cursor:not-allowed}
+.la-action-confirm{border:1px solid var(--la-accent);background:var(--bg-app);border-radius:12px;padding:13px;margin-top:13px;overflow-wrap:anywhere}
+.la-action-confirm h4{margin:0 0 6px;font-size:1rem;color:var(--text-primary)}
+.la-support-form{display:grid;gap:8px;margin-top:13px}
+.la-support-form label{font-size:.85rem;font-weight:700;color:var(--text-primary)}
+.la-support-form textarea{resize:vertical;min-height:84px;width:100%;max-width:100%;box-sizing:border-box;border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;background:var(--bg-surface);color:var(--text-primary);font:inherit}
+.la-confirm-check{display:flex;gap:10px;align-items:flex-start;line-height:1.4;border:1px solid var(--border-subtle);border-radius:8px;padding:10px;background:var(--bg-surface)}
+.la-confirm-check input{width:19px;height:19px;flex:0 0 19px;margin:1px 0 0;accent-color:var(--la-accent)}
+.la-history-list{display:grid;gap:10px;margin:10px 0 16px}
+.la-history-record{background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;color:var(--text-primary);overflow-wrap:anywhere}
+.la-history-record .la-field{background:var(--bg-surface)}
+.la-history-record .la-account-head time{font-size:.8rem;color:var(--text-secondary)}
+.la-empty{padding:11px;border:1px dashed var(--border-subtle);color:var(--text-secondary);border-radius:8px;font-size:.84rem;margin:0}
+.la-audit-head{margin-top:14px!important}
+@media(max-width:700px){.la-action-grid{grid-template-columns:1fr}.la-action-confirm{padding:10px}}

@@ -235,7 +235,46 @@
     if (path === "/api/admin/feedback/status") {
       return await sbRest("/rest/v1/rpc/ff_admin_feedback_status_v1", {method:"POST", body:{p_id:opts.body.id,p_status:opts.body.status}});
     }
-    if (path === "/api/admin/login-assistance") return sbRest("/rest/v1/rpc/ff_admin_login_assistance_v1",{method:"POST",body:{p_mode:opts.body.mode,p_query:opts.body.query}});
+    if (path === "/api/admin/login-assistance") {
+      const body={p_mode:opts.body.mode,p_query:opts.body.query};
+      try {
+        const data=await sbRest("/rest/v1/rpc/ff_admin_login_assistance_v2",{method:"POST",body});
+        if(data?.ok)return data;
+      } catch(err) {
+        if(!/function.*(not find|does not exist|schema cache)|could not find.*ff_admin_login_assistance_v2/i.test(err.message||""))throw err;
+      }
+      // Old diagnostics remain read-only until the new migration is available.
+      return sbRest("/rest/v1/rpc/ff_admin_login_assistance_v1",{method:"POST",body});
+    }
+    if (path === "/api/admin/login-assistance/action") {
+      if(!adminSession?.accessToken || opts.body?.confirm!==true)throw new Error("Explicit administrator confirmation required.");
+      const email=String(opts.body.email||"").trim(),action=String(opts.body.action||""),sessionToken=adminSession.accessToken;
+      const reservation=await sbRest("/rest/v1/rpc/ff_admin_begin_login_support_v1",{method:"POST",body:{p_email:email,p_action:action,p_reason:opts.body.reason,p_confirm:true}});
+      if(!reservation?.ok || reservation.status==="pending")return reservation;
+      if(reservation.status!=="prepared" || !/^[0-9a-f-]{36}$/i.test(reservation.request_id||"") || !["password_reset","email_verification"].includes(action))throw new Error("Invalid assistance authorization.");
+      if(adminSession?.accessToken!==sessionToken)return {ok:true,status:"cancelled",auditRecorded:false};
+      // This intentionally uses the same public Auth flow as a player.
+      // Never pass an administrator JWT, service role, note, or account ID.
+      const verify=action==="email_verification",redirect=verify?"https://rahul42252.github.io/FormulaFable/":"https://rahul42252.github.io/FormulaFable/reset-password.html";
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      let outcome="unknown";
+      try {
+        const r=await fetch(SUPABASE_URL+"/auth/v1/"+(verify?"resend":"recover")+"?redirect_to="+encodeURIComponent(redirect),{
+          method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+          body:JSON.stringify(verify?{type:"signup",email}:{email}),
+          credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal
+        });
+        outcome=r.ok?"accepted":"rejected";
+      } catch { /* an interrupted request may still have been accepted */ }
+      finally {clearTimeout(timer);}
+      let auditRecorded=false;
+      try {
+        if(adminSession?.accessToken!==sessionToken)return {ok:true,status:outcome,auditRecorded:false};
+        const audit=await sbRest("/rest/v1/rpc/ff_admin_finish_login_mail_v1",{method:"POST",body:{p_request:reservation.request_id,p_result:outcome}});
+        auditRecorded=audit?.ok===true;
+      } catch { /* do not retry email when audit completion is unavailable */ }
+      return {ok:true,status:outcome,auditRecorded};
+    }
     if (path === "/api/admin/creator-analytics") {
       const body={p_days:Number(opts.body?.days)===30?30:7};
       try {

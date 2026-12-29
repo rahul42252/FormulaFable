@@ -52,7 +52,7 @@ try{for(const width of [320,390,1366])for(const theme of ['light','dark']){
  });
  await p.locator('.ffs-open:visible').first().click();await tab('social');
  await p.selectOption('#profile-visibility-select','friends');await p.uncheck('#profile-email-notify');await p.locator('#ffs-social button').filter({hasText:'Save privacy preferences'}).click();
- assert.match(await p.locator('.ffs-status').innerText(),/saved/i);
+ assert.match(await p.locator('#ffs-social .ffs-status').innerText(),/saved/i);
  await p.uncheck('#notif-pref-sound');await p.waitForFunction(()=>window.__settingsWrites.length===2);
  assert.deepEqual(await p.evaluate(()=>window.__settingsWrites[0]),{visibility:'friends',emailFriendRequests:false});
  assert.equal(await p.evaluate(()=>window.__settingsWrites[1].soundEnabled),false);await fit();

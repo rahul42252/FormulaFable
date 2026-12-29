@@ -130,6 +130,53 @@
   const accountGate=btn("Log in / Register",()=>{close();by("open-auth-btn")?.click()},"btn btn--primary");
   const accountAuth=node("div","ffs-auth-controls"),accountText=node("p","ffs-description");accountAuth.append(accountText);
   row(accountAuth,"Password","Set a new account password.",by("profile-change-pw-btn"));
+  const emailHelp=node("p","ffs-email-help");emailHelp.hidden=true;
+  emailHelp.setAttribute("role","status");accountAuth.append(emailHelp);
+  const emailForm=node("form","ffs-email-form");emailForm.id="ffs-email-change-form";emailForm.hidden=true;
+  const emailHeading=node("h4","","Verify your new email address");
+  const emailDesc=node("p","ffs-description","For your security, enter your current password. Confirm the change in both your current and new inboxes. Your account and saved progress stay the same.");
+  function emailField(id,label,type,auto){
+    const wrap=node("label","ffs-email-field",label), input=node("input","practice-input");
+    input.id=id;input.type=type;input.autocomplete=auto;input.required=true;input.maxLength=type==="email"?254:256;
+    wrap.append(input);return [wrap,input];
+  }
+  const [newEmailWrap,newEmailInput]=emailField("ffs-new-email","New email address","email","email");
+  const [pwWrap,pwInput]=emailField("ffs-email-password","Current password","password","current-password");
+  const emailChangeStatus=node("p","ffs-status");emailChangeStatus.id="ffs-email-change-status";emailChangeStatus.setAttribute("role","status");
+  const sendEmail=node("button","btn btn--primary","Send confirmation emails");sendEmail.type="submit";
+  const cancelEmail=btn("Cancel",()=>clearEmailForm(true),"btn btn--ghost");
+  const emailActions=node("div","ffs-actions");emailActions.append(sendEmail,cancelEmail);
+  emailForm.append(emailHeading,emailDesc,newEmailWrap,pwWrap,emailActions,emailChangeStatus);
+  let emailRequest=0;
+  function clearEmailForm(hide=true){emailRequest++;newEmailInput.value="";pwInput.value="";emailChangeStatus.textContent="";sendEmail.disabled=false;if(hide)emailForm.hidden=true;}
+  const emailOpen=btn("Change email",()=>{
+    if(!getUser()?.email)return;
+    clearEmailForm(false);emailForm.hidden=false;newEmailInput.focus();
+  },"btn btn--ghost");
+  row(accountAuth,"Email address","Update your sign-in email with ownership and inbox verification.",emailOpen);
+  accountAuth.append(emailForm);
+  emailForm.addEventListener("submit",async ev=>{
+    ev.preventDefault();const uid=getUser()?.id;
+    if(!uid||sendEmail.disabled||emailForm.hidden||!cloud()?.requestOwnEmailChange)return;
+    const seq=++emailRequest, next=newEmailInput.value.trim(), pw=pwInput.value;
+    pwInput.value="";sendEmail.disabled=true;emailChangeStatus.textContent="Verifying and requesting confirmation…";emailChangeStatus.dataset.error="false";
+    try{
+      const r=await cloud().requestOwnEmailChange(next,pw);
+      if(seq!==emailRequest||getUser()?.id!==uid||root.hidden||active!=="account")return;
+      emailChangeStatus.textContent=r?.message||"Could not request the change.";emailChangeStatus.dataset.error=String(!r?.ok);
+      if(r?.ok){newEmailInput.value="";sendEmail.disabled=true;}
+    }catch{if(seq===emailRequest){emailChangeStatus.textContent="Could not request confirmation. Try again.";emailChangeStatus.dataset.error="true";}}
+    finally{if(seq===emailRequest&&newEmailInput.value)sendEmail.disabled=false;}
+  });
+  newEmailInput.addEventListener("input",()=>{if(!pwInput.value)sendEmail.disabled=false;});
+  async function refreshEmailAssistance(){
+    const uid=getUser()?.id;if(!uid)return;
+    emailHelp.hidden=true;
+    const r=await cloud()?.fetchOwnEmailAssistance?.();
+    if(getUser()?.id!==uid||root.hidden||active!=="account")return;
+    if(r?.pending){emailHelp.textContent="Support has opened an email-change assistance request. Use Change email below to complete it yourself; verify both inboxes.";emailHelp.hidden=false;}
+  }
+
   const accountButton=by("profile-account-btn");accountButton.textContent="Manage account";
   row(accountAuth,"Account management","Deactivate or permanently delete your account. Separate confirmation required.",accountButton);
   const logout=document.querySelector(".js-auth-logout-btn");
@@ -169,6 +216,8 @@
     [edit,socialAuth,accountAuth].forEach(x=>x.hidden=!signed);
     profileGate.hidden=socialGate.hidden=accountGate.hidden=signed;
     accountText.textContent=signed?("Signed in as "+(user.email||"Player")):"";
+    emailOpen.disabled=!signed||!user.email||!cloud()?.requestOwnEmailChange;
+    if(accountId!==user?.id){clearEmailForm();emailHelp.hidden=true;}
     if(signed&&accountId!==user.id){
       vis.value=user.user_metadata?.profile_visibility==="friends"?"friends":"everyone";
       email.checked=user.user_metadata?.email_friend_requests!==false;
@@ -178,6 +227,7 @@
   }
   function select(id){
     if(!panels[id])id="appearance";
+    if(active==="account"&&id!=="account")clearEmailForm();
     active=id;authUI();
     if(id==="profile"&&getUser()?.id&&editorLoadedFor!==getUser().id){editorLoadedFor=getUser().id;window.__openProfileEditor?.()}
     Object.entries(panels).forEach(([k,p])=>p.hidden=k!==id);
@@ -185,6 +235,7 @@
     if(id==="audio")refreshAudio();
     if(id==="gameplay")window.__syncTutorialPreference?.();
     if(id==="social"){refreshAnalytics();if(notifBox)notifBox.hidden=false;if(getUser())window.__loadNotificationPreferences?.()}
+    if(id==="account")refreshEmailAssistance();
     if(id==="about")syncNativeUpdate();
     body.scrollTop=0;
   }
@@ -201,7 +252,7 @@
     }
     select(id);originalClose.focus();
   }
-  function close(){root.hidden=true;if(prevFocus?.isConnected)prevFocus.focus()}
+  function close(){clearEmailForm();emailHelp.hidden=true;root.hidden=true;if(prevFocus?.isConnected)prevFocus.focus()}
   root.addEventListener("click",e=>{if(e.target===root)close()});
   root.addEventListener("keydown",e=>{
     if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();close()}
@@ -212,6 +263,6 @@
   window.FFSettings={open,close,select,refreshAudio};
   // Some legacy in-game paths open the editor directly. Normalize them to the
   // profile tab while leaving explicit Settings openings unchanged.
-  new MutationObserver(()=>{if(!root.hidden){authUI();select(active)}}).observe(root,{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver(()=>{if(!root.hidden){authUI();select(active)}else{clearEmailForm();emailHelp.hidden=true;}}).observe(root,{attributes:true,attributeFilter:["hidden"]});
   authUI();select(active);
 })();

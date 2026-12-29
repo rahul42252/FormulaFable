@@ -1,7 +1,8 @@
 (function (global) {
   'use strict';
   // Only renders whitelisted diagnostic fields. No client-side storage or
-  // direct sign-in, admin password reset, impersonation or email sending.
+  // direct sign-in, impersonation, credential overrides or private reset links.
+  // Approved reset/verification sends use the ordinary public Auth endpoints.
   let instance = null;
   const create = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -77,7 +78,7 @@
     panel.innerHTML = `
       <div class="la-head">
         <div><span class="la-eyebrow">ACCOUNT SUPPORT</span><h2>Login Assistance</h2><p class="la-description">Diagnose account access issues with a specific player’s login records.</p></div>
-        <span class="la-readonly">Read-only · Admin only</span>
+        <span class="la-readonly">Private · Admin only</span>
       </div>
       <div class="la-card">
         <h3>Find an account</h3><p class="la-subtitle">Use only the exact email or full username supplied by the player. No partial search or account list is available.</p>
@@ -87,7 +88,7 @@
           <button id="la-lookup" class="btn btn--primary" type="submit">Check account</button>
           <button id="la-clear" class="btn btn--ghost" type="button">Clear</button>
         </form>
-        <p class="la-note">This lookup never changes accounts, sends emails, or reveals passwords, recovery links, codes, tokens, IP addresses or the account email.</p>
+        <p class="la-note">Lookup is read-only. Any support action requires explicit confirmation and an audit note. Full historical email addresses appear only for authorized administrators; never share passwords, recovery links, codes or tokens.</p>
         <div id="la-status" class="la-status" role="status" aria-live="polite" hidden></div>
       </div>
       <div id="la-result" class="la-result" hidden></div>
@@ -119,7 +120,7 @@
       setStatus('');
     };
     instance = {reset};
-    function renderAccount(a) {
+    function renderAccount(a,diagnostics,searchMode,query) {
       const card = create('section','la-card'), head = create('div','la-account-head');
       head.append(create('h3','la-account-title',a.username || 'Account found'), badge('Exact match','ok'));
       card.append(head);
@@ -165,7 +166,140 @@
         }
       });
       actions.append(copy,copyStatus);guidance.append(actions);
-      result.replaceChildren(card,guidance);result.hidden = false;
+      result.replaceChildren(card,buildActions(a,diagnostics,searchMode,query),buildHistory(diagnostics),guidance);result.hidden = false;
+    }
+    // Every action is separately confirmed inside the diagnostic result.
+    // Only the exact currently supplied email can be used. Username lookups
+    // never reveal or infer the current recipient for outbound mail.
+    const actionInfo={
+      password_reset:{label:'Send password reset email',description:'Send the standard recovery flow only to this confirmed current email. The player must open their own email and set a new password.',requiresConfirmed:true},
+      email_verification:{label:'Resend verification email',description:'Request the standard sign-up verification email for this currently unconfirmed address. The player must verify ownership; administrators cannot mark it confirmed.',requiresConfirmed:false},
+      email_change:{label:'Request email change',description:'Create a 24-hour support request in the player’s Settings. The player signs in and completes the verified email-change flow themselves. This never sets a destination or changes an email from admin.',requiresConfirmed:true}
+    };
+    const resultLabels={prepared:'Prepared · outcome not recorded',accepted:'Auth accepted · delivery unconfirmed',rejected:'Auth rejected request',unknown:'Outcome unknown',pending:'Pending player verification',completed:'Primary email change recorded',expired:'Expired'};
+    const resultTone={prepared:'warn',accepted:'ok',rejected:'error',unknown:'warn',pending:'warn',completed:'ok',expired:'neutral'};
+    function buildActions(a,d,searchMode,query){
+      const block=create('section','la-card');
+      block.append(create('h3','','Secure account assistance'));
+      const actionsAvailable=Array.isArray(d.email_history)&&Array.isArray(d.support_actions);
+      const eligible=actionsAvailable&&searchMode==='email'&&a.email_present===true&&a.game_account_status==='active'&&a.auth_restricted!==true;
+      const pending=d.email_assistance?.pending===true;
+      block.append(create('p','la-subtitle',!actionsAvailable?'Install the support actions migration to enable these tools. Diagnostics remain available.':searchMode!=='email'?'For account assistance, perform an exact lookup using the current email supplied by the player.':!eligible?'Support actions require an active account without an authentication restriction. Review the diagnosis first.':'Use a verified support conversation. Never accept a different delivery address or make an account change on the player’s behalf.'));
+      if(pending){
+        const note=create('div','la-status');note.dataset.tone='ok';
+        note.append(document.createTextNode('Email-change request pending · requested '),date(d.email_assistance.requested_at),document.createTextNode(' · expires '),date(d.email_assistance.expires_at));
+        block.append(note);
+      }
+      const buttons=create('div','la-action-grid'),confirmBox=create('div','la-action-confirm');
+      confirmBox.hidden=true;
+      let busy=false,actionEpoch=0;
+      for(const [kind,info] of Object.entries(actionInfo)){
+        const row=create('div','la-support-action');
+        const button=create('button','btn btn--primary',info.label);
+        button.type='button';button.id='la-action-'+kind;
+        button.disabled=!eligible || Boolean(a.email_confirmed_at)!==info.requiresConfirmed || (kind==='email_change'&&pending);
+        const reason=!eligible?'Exact eligible account required.':Boolean(a.email_confirmed_at)!==info.requiresConfirmed?(info.requiresConfirmed?'Email must already be confirmed.':'The current email is already confirmed.'):(kind==='email_change'&&pending?'A request is already pending.':info.description);
+        row.append(button,create('p','la-note',reason));
+        buttons.append(row);
+        button.addEventListener('click',()=>{
+          if(busy||!isAuthenticated()||panel.hidden||button.disabled)return;
+          confirmBox.replaceChildren();confirmBox.hidden=false;
+          const actionId=++actionEpoch;
+          const heading=create('h4','',info.label),target=create('p','la-subtitle');
+          target.append(document.createTextNode('Exact current email: '),create('strong','',query));
+          const desc=create('p','la-note',info.description);
+          const form=create('form','la-support-form');form.noValidate=true;
+          const lbl=create('label','','Required support reason / note');
+          lbl.htmlFor='la-action-reason';
+          const note=create('textarea','');note.id='la-action-reason';note.required=true;note.minLength=4;note.maxLength=300;note.rows=3;note.placeholder='Why is this action needed?';
+          const caution=create('p','la-note','4–300 characters. Stored privately in the audit log; never sent to the player. Do not enter passwords, verification codes, reset links or unnecessary personal data.');
+          const chkLabel=create('label','la-confirm-check'),chk=create('input');chk.type='checkbox';chk.id='la-action-confirm-check';
+          chkLabel.append(chk,document.createTextNode('I confirm this is the exact current email supplied by the player, and they requested this specific assistance. I understand the action will be audited.'));
+          const controls=create('div','la-actions'),submit=create('button','btn btn--primary','Confirm and '+(kind==='email_change'?'create request':'request email'));submit.type='submit';submit.id='la-action-submit';submit.disabled=true;
+          const cancel=create('button','btn btn--ghost','Cancel');cancel.type='button';cancel.id='la-action-cancel';
+          const progress=create('p','la-note');progress.setAttribute('role','status');
+          const normalized=()=>note.value.trim().replace(/\s+/g,' ');
+          const valid=()=>normalized().length>=4&&normalized().length<=300&&chk.checked;
+          const sync=()=>{submit.disabled=busy||!valid()};
+          note.addEventListener('input',sync);chk.addEventListener('change',sync);
+          cancel.addEventListener('click',()=>{if(!busy){++actionEpoch;confirmBox.replaceChildren();confirmBox.hidden=true;}});
+          controls.append(submit,cancel);
+          form.append(lbl,note,caution,chkLabel,controls,progress);
+          confirmBox.append(heading,target,desc,form);note.focus();
+          form.addEventListener('submit',async event=>{
+            event.preventDefault();
+            if(busy||!valid()||!isAuthenticated()||panel.hidden||actionId!==actionEpoch)return;
+            busy=true;submit.disabled=true;cancel.disabled=true;note.disabled=true;chk.disabled=true;
+            for(const b of buttons.querySelectorAll('button'))b.disabled=true;
+            progress.textContent='Authorizing and recording this support action…';
+            const epoch=request;
+            let message='',tone='neutral';
+            try{
+              const r=await apiReq('/api/admin/login-assistance/action',{method:'POST',body:{email:query,action:kind,reason:normalized(),confirm:true}});
+              if(r?.status==='pending'&&r.ok){message='Email-change assistance request created. It expires in 24 hours. The player must use Settings to change and verify the email; no account address was changed.';tone='ok';}
+              else if(r?.status==='accepted'&&r.ok){message='Authentication accepted the '+(kind==='email_verification'?'verification':'password reset')+' email request. Delivery is not confirmed; the player must follow their own email.';tone='ok';}
+              else if(r?.status==='rejected'){message='The authentication email endpoint rejected the request. Check service health and account eligibility before retrying.';tone='error';}
+              else if(r?.status==='unknown'){message='The email request outcome is unknown. Do not retry automatically; check the support audit and player’s inbox first.';tone='warn';}
+              else if(r?.status==='already_pending'){message='An email-change assistance request is already pending for this account.';}
+              else if(r?.status==='rate_limited'){message='This support action is rate-limited. Wait before trying again; for a reset or verification, check the recipient’s inbox first.';tone='error';}
+              else if(r?.status==='ineligible'){message='The current account is no longer eligible. Recheck the exact current address and account status.';tone='error';}
+              else if(r?.status==='cancelled'){message='Administrator session changed. No email request was made; check the audit before retrying.';tone='error';}
+              else {message='The support action could not be confirmed. Check the audit before retrying.';tone='error';}
+              if(r?.auditRecorded===false){message+=' Final audit outcome could not be saved; the original prepared request remains recorded. Do not retry automatically.';}
+            }catch{message='The support action could not be confirmed. Check the audit and connection before trying again.';tone='error';}
+            if(epoch!==request||!isAuthenticated()||panel.hidden)return;
+            // Reload exact-current diagnostics, including private audit/history.
+            // If refresh fails, retain the status but no stale action controls.
+            try{
+              const refreshed=await apiReq('/api/admin/login-assistance',{method:'POST',body:{mode:'email',query}});
+              if(epoch!==request||!isAuthenticated()||panel.hidden)return;
+              if(refreshed?.ok&&refreshed.status==='found')renderAccount(refreshed.account,refreshed,'email',query);
+              else clearResult();
+            }catch{clearResult();message+=' Could not refresh the records.';}
+            if(epoch===request&&isAuthenticated()&&!panel.hidden)setStatus(message,tone==='warn'?'neutral':tone);
+          });
+        });
+      }
+      block.append(buttons,confirmBox);
+      return block;
+    }
+    function buildHistory(d){
+      const outer=create('section','la-card');
+      outer.append(create('h3','','Private account email history'),
+        create('p','la-subtitle','Full previous and new account emails are available only in this exact-account administrator view. This history starts when tracking is installed; older changes are not reconstructed. Up to 50 recent records from the past 180 days are shown.'));
+      function addField(grid,title,value){
+        const wrap=create('div','la-field'),dd=create('dd');dd.append(typeof value==='string'?document.createTextNode(value):value);
+        wrap.append(create('dt','',title),dd);grid.append(wrap);
+      }
+      const hist=create('div','la-history-list');
+      if(!Array.isArray(d.email_history))hist.append(create('p','la-note','The private email-history migration is not available yet.'));
+      else if(!d.email_history.length)hist.append(create('p','la-empty','No recorded email changes or confirmations in the retained period.'));
+      else for(const h of d.email_history){
+        const event=create('article','la-history-record'),top=create('div','la-account-head');
+        top.append(create('strong','',h.event_type==='email_verified'?'Email verification recorded':'Primary email changed'),date(h.changed_at));
+        const grid=create('dl','la-account-grid');
+        if(h.event_type!=='email_verified')addField(grid,'Previous email',h.previous_email||'Not recorded');
+        addField(grid,h.event_type==='email_verified'?'Verified email':'New email',h.new_email||'Not recorded');
+        addField(grid,'Email confirmation timestamp',date(h.email_confirmed_at));
+        if(h.assisted_by)addField(grid,'Related admin assistance',h.assisted_by);
+        if(h.assistance_reason)addField(grid,'Related support reason',h.assistance_reason);
+        event.append(top,grid);hist.append(event);
+      }
+      outer.append(hist,create('h3','la-audit-head','Administrator support action log'),
+        create('p','la-subtitle','Actor, action, private reason, time and result. Accepted email requests do not confirm delivery. A recorded email update or verification appears separately above.'));
+      const audit=create('div','la-history-list');
+      if(!Array.isArray(d.support_actions))audit.append(create('p','la-note','The support audit migration is not available yet.'));
+      else if(!d.support_actions.length)audit.append(create('p','la-empty','No recorded administrator support actions in the retained period.'));
+      else for(const a of d.support_actions){
+        const event=create('article','la-history-record'),top=create('div','la-account-head'),grid=create('dl','la-account-grid');
+        top.append(create('strong','',actionInfo[a.action]?.label||'Account support action'),badge(resultLabels[a.result]||'Unknown',resultTone[a.result]||'neutral'));
+        addField(grid,'Administrator',a.actor_label||'Administrator not recorded');
+        addField(grid,'Requested',date(a.created_at));addField(grid,'Last updated',date(a.updated_at));
+        if(a.expires_at)addField(grid,'Request expires',date(a.expires_at));
+        addField(grid,'Private support reason',a.reason||'Not recorded');
+        event.append(top,grid);audit.append(event);
+      }
+      outer.append(audit);return outer;
     }
     mode.addEventListener('change', () => {
       reset();
@@ -205,7 +339,7 @@
         } else if (response.status === 'not_found') {
           setStatus('No account matched exactly. Verify the details supplied by the player; no account was changed.');
         } else if (response.status === 'found' && response.account && typeof response.account === 'object') {
-          renderAccount(response.account);setStatus('Exact match found. Read-only diagnostics are ready.','ok');
+          renderAccount(response.account,response,searchMode,query);setStatus('Exact match found. Account diagnostics are ready.','ok');
         } else throw new Error('Unrecognized lookup response');
       } catch {
         if (id === request && isAuthenticated() && !panel.hidden) {

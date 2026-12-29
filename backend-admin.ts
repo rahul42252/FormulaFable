@@ -287,9 +287,47 @@ export function registerAdminBackend(app: Express) {
   app.post('/api/admin/login-assistance', requireAdmin, async(req:AuthedRequest,res)=>{
     const token=req.admin?.sbToken;
     if(!token){res.status(401).json({error:'Sign in with a Supabase administrator account.'});return;}
-    const rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_mode:req.body?.mode,p_query:req.body?.query}});
+    const body={p_mode:req.body?.mode,p_query:req.body?.query};
+    let rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v2',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
+    if(!rpc.ok && (rpc.status===404 || rpc.data?.code==='PGRST202'))rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
     if(!rpc.ok){res.status(rpc.status||500).json({error:'Login assistance lookup unavailable.'});return;}
     res.json(rpc.data);
+  });
+
+  app.post('/api/admin/login-assistance/action',requireAdmin,async(req:AuthedRequest,res)=>{
+    const token=req.admin?.sbToken;
+    if(!token){res.status(401).json({error:'Sign in with a Supabase administrator account.'});return;}
+    if(req.body?.confirm!==true){res.status(400).json({error:'Explicit confirmation is required.'});return;}
+    const email=String(req.body?.email||'').trim(),action=String(req.body?.action||'');
+    try{
+      const begin=await sbFetch('/rest/v1/rpc/ff_admin_begin_login_support_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_email:email,p_action:action,p_reason:req.body?.reason,p_confirm:true}});
+      if(!begin.ok){res.status(begin.status||500).json({error:'Unable to authorize this action.'});return;}
+      const reservation=begin.data;
+      if(!reservation?.ok || reservation.status==='pending'){res.json(reservation);return;}
+      if(reservation.status!=='prepared'||!(/^[0-9a-f-]{36}$/i.test(reservation.request_id||''))||!['password_reset','email_verification'].includes(action)){
+        res.status(500).json({error:'Invalid assistance authorization.'});return;
+      }
+      // Normal public Auth endpoint only; do not use sbFetch(), which
+      // attaches a bearer token, or the administrative update-user API.
+      const verify=action==='email_verification';
+      const redirect=verify?'https://rahul42252.github.io/FormulaFable/':'https://rahul42252.github.io/FormulaFable/reset-password.html';
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      let outcome='unknown';
+      try{
+        const r=await fetch(SUPABASE_URL+'/auth/v1/'+(verify?'resend':'recover')+'?redirect_to='+encodeURIComponent(redirect),{
+          method:'POST',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify(verify?{type:'signup',email}:{email}),signal:controller.signal
+        });
+        outcome=r.ok?'accepted':'rejected';
+      }catch{/* uncertain network outcome; do not retry automatically */}
+      finally{clearTimeout(timer);}
+      let auditRecorded=false;
+      try{
+        const audit=await sbFetch('/rest/v1/rpc/ff_admin_finish_login_mail_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_request:reservation.request_id,p_result:outcome}});
+        auditRecorded=audit.ok&&audit.data?.ok===true;
+      }catch{/* mail may already be accepted; no automatic retry */}
+      res.json({ok:true,status:outcome,auditRecorded});
+    }catch{res.status(503).json({error:'Login assistance unavailable. Check the audit before trying again.'});}
   });
 
   app.post('/api/admin/creator-analytics', requireAdmin, async (req: AuthedRequest, res) => {
