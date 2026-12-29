@@ -350,6 +350,7 @@ function renderWeekendEventUI() {
 }
 
 function updateWeekendCountdownOnly() {
+  if (document.hidden) return;
   const ev = getWeekendEventState();
   if (!ev.isVisible) return;
   if (lastWeekendLiveFlag !== ev.isLive) {
@@ -392,6 +393,7 @@ const PRACTICE_BANK_STORAGE = "formula_quest_practice_bank_v1";
 const PRACTICE_SEEN_STORAGE = "formula_quest_practice_seen_v1";
 
 const WORLDS = window.FORMULA_QUEST_WORLDS || [];
+const nativePerformanceMode = Boolean(window.Capacitor?.isNativePlatform?.());
 const OFFLINE_BANK = initOfflinePracticeBank();
 const GeminiClient = window.FormulaQuestGemini;
 const SoundFX = window.FormulaQuestSound;
@@ -1149,7 +1151,9 @@ function evaluateScenarioWithHyperFormula(scenario) {
   }
 }
 
+const spreadsheetCells = new Map();
 function buildGrid() {
+  spreadsheetCells.clear();
   const fragment = document.createDocumentFragment();
 
   for (let r = 0; r < ROW_COUNT; r += 1) {
@@ -1173,6 +1177,7 @@ function buildGrid() {
       cell.dataset.rowIndex = String(r);
       cell.setAttribute("role", "gridcell");
       cell.setAttribute("aria-label", `Cell ${cellId}`);
+      spreadsheetCells.set(cellId,cell);
       row.appendChild(cell);
     }
 
@@ -1261,6 +1266,7 @@ function switchScreen(activeEl) {
     screen.hidden = !isTarget;
     screen.classList.toggle("screen--active", isTarget);
   });
+  if (nativePerformanceMode && activeEl === worldMapScreen) renderWorldMap(true);
   if (activeEl === startScreen) {
     updateStartResumeButton();
   }
@@ -1378,7 +1384,10 @@ function revealWorldScore(score, max) {
   draw(start);
 }
 
-function renderWorldMap() {
+let nativeMapSignature = null;
+function renderWorldMap(force = false) {
+  // A hidden campaign map does not need 100 cards rebuilt by cloud/config updates.
+  if (nativePerformanceMode && !force && currentScreenEl !== worldMapScreen) return;
   const totalCompleted = getTotalCompletedCount();
   const totalLevels = getTotalLevelCount();
   const pct = totalLevels ? Math.round((totalCompleted / totalLevels) * 100) : 0;
@@ -1419,11 +1428,24 @@ function renderWorldMap() {
     };
   }
 
+  updateStartExtrasUI();
+  const weekendState = getWeekendEventState();
+  if (nativePerformanceMode) {
+    // Keep the rail's DOM and scroll position on repeat visits unless progress,
+    // unlock rules, scores or featured-world presentation actually changed.
+    const sig=JSON.stringify([
+      [...gameState.levelScores].sort(),gameState.highestUnlockedWorldIndex,
+      isPlayerLoggedIn(),isCampaignLoginGateEnabled(),remoteConfig.disabledWorlds,
+      remoteConfig.rules?.unlockAllWorlds,getBaseLevelPoints(),weekendState.isLive,
+      weekendState.bonusOnFeaturedWorld,weekendState.featuredWorldNumber,weekendState.multiplier
+    ]);
+    if(sig===nativeMapSignature && document.querySelector('#ux-chapters .world-card')){
+      renderBadgesGrid();return;
+    }
+    nativeMapSignature=sig;
+  }
   worldMapGrid.innerHTML = "";
   let markedCurrent = false;
-  updateStartExtrasUI();
-
-  const weekendState = getWeekendEventState();
   WORLDS.forEach((world, worldIndex) => {
     const unlocked = isWorldUnlocked(worldIndex);
     const completedCount = getWorldCompletedCount(world);
@@ -1908,7 +1930,7 @@ function renderAllCells() {
   for (let r = 0; r < ROW_COUNT; r += 1) {
     for (let c = 0; c < COLUMNS.length; c += 1) {
       const cellId = getCellId(c, r);
-      const cellEl = spreadsheetGrid.querySelector(`td[data-cell-id="${cellId}"]`);
+      const cellEl = spreadsheetCells.get(cellId);
       if (!cellEl) continue;
 
       const value = hfInstance.getCellValue({ sheet: 0, row: r, col: c });
@@ -1931,13 +1953,16 @@ function renderAllCells() {
         formatted = excelSerialToISODate(value);
       }
 
-      cellEl.textContent = formatted;
-      cellEl.title = formatted;
+      const formattedText=String(formatted ?? "");
+      if(cellEl.textContent!==formattedText)cellEl.textContent=formattedText;
+      if(cellEl.title!==formattedText)cellEl.title=formattedText;
       const isTarget = Boolean(level && cellId === level.targetCell);
       const isReadOnly = isSeeded || Boolean(level?.interaction);
-      cellEl.setAttribute("aria-readonly",String(isReadOnly));
-      const visibleValue=String(formatted??"").trim().slice(0,120);
-      cellEl.setAttribute("aria-label",`Cell ${cellId}${isTarget?", answer cell":""}${visibleValue?", "+visibleValue:", empty"}${isReadOnly?", read only":""}`);
+      const readonly=String(isReadOnly);
+      if(cellEl.getAttribute("aria-readonly")!==readonly)cellEl.setAttribute("aria-readonly",readonly);
+      const visibleValue=formattedText.trim().slice(0,120);
+      const label=`Cell ${cellId}${isTarget?", answer cell":""}${visibleValue?", "+visibleValue:", empty"}${isReadOnly?", read only":""}`;
+      if(cellEl.getAttribute("aria-label")!==label)cellEl.setAttribute("aria-label",label);
 
       const cfColor = cfHighlights ? cfHighlights.get(cellId) : null;
       cellEl.classList.toggle("cell--seeded", isSeeded);
@@ -2488,7 +2513,7 @@ function startConfetti() {
   confettiCanvas.height = window.innerHeight;
 
   const colors = ["#107c41", "#22b563", "#f5b82e", "#e8f5ee", "#16a34a"];
-  const particles = Array.from({ length: 90 }, () => ({
+  const particles = Array.from({ length: nativePerformanceMode ? 32 : 90 }, () => ({
     x: Math.random() * confettiCanvas.width,
     y: -20 - Math.random() * 240,
     w: 7 + Math.random() * 6,
@@ -2522,7 +2547,7 @@ function startConfetti() {
       ctx.restore();
     });
 
-    if (frame < 160) {
+    if (frame < (nativePerformanceMode ? 90 : 160) && !document.hidden) {
       confettiAnimId = window.requestAnimationFrame(tick);
     } else {
       ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
@@ -3491,7 +3516,8 @@ function initOfflinePracticeBank() {
   const fromCode = window.OFFLINE_SCENARIOS || null;
   if (fromCode && typeof fromCode === "object") {
     try {
-      window.localStorage.setItem(PRACTICE_BANK_STORAGE, JSON.stringify(fromCode));
+      // The APK already includes the full offline bank; avoid serializing 1.1 MB on startup.
+      if (!nativePerformanceMode) window.localStorage.setItem(PRACTICE_BANK_STORAGE, JSON.stringify(fromCode));
     } catch {
       // Ignore storage quota errors; in-memory OFFLINE_SCENARIOS remains available
     }
@@ -8061,7 +8087,8 @@ function initSocialAndMultiplayerUI() {
   function updateQuickMatchTimerUI() {
     if (!mpQmTimer || !quickMatchState.active) return;
     const remainingSec = Math.max(0, Math.ceil((quickMatchState.deadlineAt - Date.now()) / 1000));
-    mpQmTimer.textContent = `${remainingSec}s until bot`;
+    const label = `${remainingSec}s until bot`;
+    if (mpQmTimer.textContent !== label) mpQmTimer.textContent = label;
   }
 
   function showMpOverlayView(viewName) {
@@ -8097,7 +8124,7 @@ function initSocialAndMultiplayerUI() {
             ? "Searching live players first. A bot joins after 10 seconds if no match is found."
             : viewName === "room"
               ? "Share the room code with friends, then click Start Match Now."
-              : "Race live players on identical Excel challenges. Quick Match starts a bot after 10 seconds if nobody joins.";
+              : "Compete in real-time Excel challenges. Choose your arena.";
     }
     mpOverlay.hidden = false;
   }
@@ -14044,8 +14071,8 @@ function syncViewportMetrics() {
     document.documentElement.style.setProperty("--ff-vh", `${vh}px`);
   }
   if (confettiCanvas && vw > 0 && vh > 0) {
-    confettiCanvas.width = vw;
-    confettiCanvas.height = vh;
+    if (confettiCanvas.width !== vw) confettiCanvas.width = vw;
+    if (confettiCanvas.height !== vh) confettiCanvas.height = vh;
   }
   const acBox = document.getElementById("formula-autocomplete");
   if (acBox) acBox.hidden = true;
@@ -15360,12 +15387,16 @@ startWithFacebookInstantFallback();
     [prev,next].forEach(button=>button.setAttribute('aria-controls',rail.id));
     prev.setAttribute('aria-label','Previous worlds in '+title);next.setAttribute('aria-label','Next worlds in '+title);
     function update(){
-      if(!group.open || !rail.clientWidth)return;
+      if(!group.open || !rail.clientWidth || !rail.isConnected)return;
       const max=Math.max(0,rail.scrollWidth-rail.clientWidth),position=Math.max(0,rail.scrollLeft);
-      prev.disabled=position<=2;next.disabled=max-position<=2;
       const bounds=rail.getBoundingClientRect(),cards=[...rail.children];
       const visible=cards.map((card,i)=>{const r=card.getBoundingClientRect();const overlap=Math.min(r.right,bounds.right)-Math.max(r.left,bounds.left);return overlap>=Math.min(r.width*.5,bounds.width*.5)?i+1:0}).filter(Boolean);
-      range.textContent=visible.length?`${visible[0]}–${visible.at(-1)} of ${cards.length} worlds`:`${cards.length} worlds`;
+      // Read all geometry before writing controls; scroll events share a frame.
+      const atStart=position<=2,atEnd=max-position<=2;
+      if(prev.disabled!==atStart)prev.disabled=atStart;
+      if(next.disabled!==atEnd)next.disabled=atEnd;
+      const label=visible.length?`${visible[0]}–${visible.at(-1)} of ${cards.length} worlds`:`${cards.length} worlds`;
+      if(range.textContent!==label)range.textContent=label;
     }
     function move(direction){
       const first=rail.firstElementChild;if(!first)return;
@@ -15374,14 +15405,20 @@ startWithFacebookInstantFallback();
       rail.scrollBy({left:direction*distance,behavior:motionAllowed()?'smooth':'instant'});
     }
     prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
-    rail.addEventListener('scroll',update,{passive:true});
+    let queued=false;
+    function scheduleUpdate(){
+      if(queued)return;
+      queued=true;
+      requestAnimationFrame(()=>{queued=false;update()});
+    }
+    rail.addEventListener('scroll',scheduleUpdate,{passive:true});
     rail.addEventListener('keydown',event=>{
       if(event.target!==rail)return;
       if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1)}
       else if(event.key==='Home'||event.key==='End'){event.preventDefault();rail.scrollTo({left:event.key==='Home'?0:rail.scrollWidth,behavior:motionAllowed()?'smooth':'instant'})}
     });
-    group.addEventListener('toggle',()=>requestAnimationFrame(update));
-    rail._ffUpdateRail=update;
+    group.addEventListener('toggle',scheduleUpdate);
+    rail._ffUpdateRail=scheduleUpdate;
     chapterRailObserver?.observe(rail);
     requestAnimationFrame(update);
   }

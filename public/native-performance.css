@@ -1,0 +1,11 @@
+/* Android GPU-friendly polish: preserve design, avoid full-screen blur/repaints. */
+.ff-native-edge .celebration-overlay {backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(9,23,29,.80)}
+.ff-native-edge dialog::backdrop {backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(9,23,29,.80)!important}
+.ff-native-edge :is(.start-backdrop,.start-actions #play-btn,.start-actions #resume-btn,#hud-streak[data-hot] .hud-streak__icon,#ux-filo svg g),.ff-native-edge .world-card--focus::after,.ff-native-edge .start-actions #play-btn::after,.ff-native-edge .start-actions #resume-btn::after {animation:none!important}
+.ff-native-edge #world-map-screen .map-chapter-art svg {filter:none}
+.ff-native-edge .ff-launch-aurora {filter:none;background:radial-gradient(circle,#42ba8b55,transparent 70%)}
+.ff-native-edge .ff-launch-highlight {display:none}
+.ff-native-edge .ff-launch-formulas span {animation:none}
+.ff-native-edge .celebration-card {box-shadow:0 8px 24px #081b2530}
+.ff-native-edge .world-card {animation:none!important}
+.ff-native-edge #mp-overlay .mp-modal-card {max-height:calc(100dvh - var(--ff-native-safe-top, 0px) - 20px)}
