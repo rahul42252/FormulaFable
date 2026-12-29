@@ -152,7 +152,8 @@ body.ff-app-shell > .screen,
   margin: 0 auto 14px;
 }
 
-.brand-badge svg {
+.brand-badge svg,
+.brand-badge img {
   width: 100%;
   height: 100%;
   display: block;
@@ -6439,3 +6440,10 @@ input.practice-input::placeholder,.auth-form input::placeholder {color:var(--tex
   .mp-live-bar__head { flex-wrap: wrap; }
   .mp-standing-row > span { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Shared Formula Fable Wayfinder identity, identical to the Android app. */
+.topbar__logo.ff-wayfinder-logo {
+  background:transparent; padding:0; border:0; box-shadow:none;
+  object-fit:contain; flex-shrink:0;
+}
+.topbar__logo.ff-wayfinder-logo::after {content:none;display:none}
