@@ -111,3 +111,23 @@ html:has(body.ff-app-shell){touch-action:pan-x pan-y pinch-zoom}
 .ff-support-dock :is(.chat-fab,.feedback-fab){min-height:44px;box-shadow:none;border-radius:10px}
 @media(max-height:540px) and (orientation:landscape){.ff-support-dock{position:relative;padding:3px 12px;pointer-events:auto;background:var(--bg-surface);border-top:1px solid var(--border-subtle)}.ff-support-dock :is(.chat-fab,.feedback-fab){min-height:44px}.ff-scroll-viewport .site-footer.site-footer--game{padding:12px}}
 @media(max-width:665px){.ff-support-dock{padding:4px 12px max(4px,env(safe-area-inset-bottom))}}
+
+/* News is secondary to gameplay: one compact, accessible, dismissible row. */
+body.ff-app-shell .remote-announcement-bar {
+  display:flex; flex:0 0 auto; align-items:center; justify-content:center;
+  gap:8px; padding:2px clamp(12px,3vw,32px); text-align:left;
+}
+.remote-announcement-bar #remote-announcement-text {
+  flex:1; min-width:0; text-align:center; text-wrap:balance;
+}
+.remote-announcement-bar #remote-announcement-dismiss {
+  flex:none; min-width:44px; min-height:44px; display:grid; place-items:center;
+  border:0; border-radius:10px; color:inherit; background:transparent;
+  font:700 1.5rem/1 system-ui,sans-serif; cursor:pointer; touch-action:manipulation;
+}
+.remote-announcement-bar #remote-announcement-dismiss:hover {
+  background:color-mix(in srgb,currentColor 10%,transparent);
+}
+.remote-announcement-bar #remote-announcement-dismiss:focus-visible {
+  outline:2px solid currentColor; outline-offset:-4px;
+}

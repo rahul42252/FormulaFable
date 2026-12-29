@@ -48,6 +48,9 @@ const remoteConfig = {
   },
 };
 let injectedPracticeCountByFn = new Map();
+const ANNOUNCEMENT_DISMISSED_KEY = "ff-announcement-dismissed-v1";
+let dismissedAnnouncement = "";
+try { dismissedAnnouncement = localStorage.getItem(ANNOUNCEMENT_DISMISSED_KEY) || ""; } catch {}
 
 function getBaseLevelPoints() {
   return Math.max(10, Number(remoteConfig.rules && remoteConfig.rules.baseLevelPoints) || BASE_LEVEL_POINTS);
@@ -97,23 +100,25 @@ function applyRemoteConfig(raw) {
     }
   });
 
-  // Top announcement bar & maintenance screen lock
+  // Keep important notices compact and dismissible. Dismissal applies only
+  // to the current message/tone; a different announcement is shown normally.
   const bar = document.getElementById("remote-announcement-bar");
-  if (bar) {
-    if (remoteConfig.announcementBanner) {
-      bar.textContent = remoteConfig.announcementBanner;
-      bar.className = `remote-announcement-bar${
-        remoteConfig.announcementTone === "warning"
-          ? " remote-announcement-bar--warning"
-          : remoteConfig.announcementTone === "success"
-            ? " remote-announcement-bar--success"
-            : ""
-      }`;
-      bar.hidden = false;
-    } else {
+  const announcementText = document.getElementById("remote-announcement-text");
+  const announcementDismiss = document.getElementById("remote-announcement-dismiss");
+  if (bar && announcementText && announcementDismiss) {
+    const message = remoteConfig.announcementBanner;
+    const tone = ["warning", "success"].includes(remoteConfig.announcementTone)
+      ? remoteConfig.announcementTone : "info";
+    const key = message ? JSON.stringify([tone, message]) : "";
+    announcementText.textContent = message;
+    bar.className = "remote-announcement-bar" + (tone === "info" ? "" : " remote-announcement-bar--" + tone);
+    bar.hidden = !message || key === dismissedAnnouncement;
+    announcementDismiss.onclick = () => {
+      if (!message) return;
+      dismissedAnnouncement = key;
+      try { localStorage.setItem(ANNOUNCEMENT_DISMISSED_KEY, key); } catch {}
       bar.hidden = true;
-      bar.textContent = "";
-    }
+    };
   }
 
   const maintOverlay = document.getElementById("maintenance-overlay");
