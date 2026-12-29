@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<title>Formula Fable Wayfinder</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102437"/><stop offset="1" stop-color="#164E43"/></linearGradient></defs>
+<rect x="3" y="3" width="250" height="250" rx="66" fill="url(#bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="61" fill="none" stroke="#3C7469" stroke-width="2" opacity=".75"/>
+<text x="35" y="35" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">=SUM()</text><text x="171" y="39" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">IF()</text><text x="18" y="79" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">COUNTIF()</text><text x="177" y="124" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">MAX()</text><text x="24" y="219" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">VLOOKUP()</text><text x="115" y="234" font-size="12" font-family="monospace" font-weight="600" fill="#B3DDCB" opacity="0.15">=AVERAGE()</text>
+<polygon points="70.000,204.000 70.000,112.000 70.121,107.286 70.483,102.808 71.088,98.560 71.937,94.538 73.031,90.735 74.370,87.148 75.957,83.771 77.791,80.598 79.875,77.625 82.209,74.846 84.793,72.257 87.630,69.852 90.719,67.626 94.063,65.573 97.662,63.690 101.517,61.970 105.629,60.408 110.000,59.000 161.000,44.000 146.000,80.000 114.000,90.000 112.240,90.546 110.623,91.181 109.144,91.903 107.797,92.708 106.578,93.593 105.481,94.556 104.502,95.592 103.635,96.700 102.875,97.875 102.217,99.115 101.655,100.417 101.185,101.778 100.802,103.194 100.499,104.663 100.273,106.181 100.118,107.745 100.029,109.352 100.000,111.000 100.000,123.000 147.000,110.000 134.000,143.000 100.000,153.000 100.000,193.000" fill="#E9F8F0"/>
+<polygon points="190.000,43.000 197.000,66.000 220.000,73.000 197.000,80.000 190.000,103.000 183.000,80.000 160.000,73.000 183.000,66.000" fill="#F5C769"/>
+<rect x="160" y="147" width="51" height="13" rx="3.5" fill="#F5C769"/>
+<rect x="160" y="171" width="51" height="13" rx="3.5" fill="#F5C769"/>
+</svg>
