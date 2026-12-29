@@ -3850,8 +3850,9 @@ body.ff-app-shell > .screen,
   gap: 10px;
   padding: 26px 18px;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
-  border: 1.5px solid #a7f3d0;
+  background: var(--bg-header);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-main);
 }
 
 .mp-qm-spinner-wrap {
@@ -3868,7 +3869,7 @@ body.ff-app-shell > .screen,
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px solid #d1fae5;
+  border: 4px solid var(--border-strong);
   border-top-color: var(--excel-green);
   animation: mpQmSpin 0.9s linear infinite;
 }
@@ -3906,11 +3907,15 @@ body.ff-app-shell > .screen,
   gap: 10px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--excel-green-light);
+  border: 1px solid var(--border-strong);
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--excel-green-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-qm-spinner { animation: none; }
 }
 
 .mp-qm-timer {
