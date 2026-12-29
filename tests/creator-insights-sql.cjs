@@ -1,0 +1,47 @@
+const {PGlite}=require(process.env.PGLITE_PATH||'@electric-sql/pglite');
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const read=f=>fs.readFileSync(f,'utf8');
+const aid='00000000-0000-0000-0000-000000000001',uid='00000000-0000-0000-0000-000000000002';
+const sid=i=>'00000000-0000-0000-0000-'+String(i).padStart(12,'0');
+(async()=>{
+ const db=new PGlite();try{
+ await db.exec(`create role anon;create role authenticated;create schema auth;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table auth.users(id uuid primary key,created_at timestamptz default now());insert into auth.users(id) values('${aid}'),('${uid}');
+ create function public.is_formula_admin() returns boolean language sql stable security definer set search_path=public,pg_temp as $$select auth.uid()='${aid}'::uuid$$;
+ create table public.player_progress(user_id uuid primary key,progress jsonb);
+ create table public.ff_profile_customization(user_id uuid,country text);
+ create table public.duel_matches(played_at timestamptz,player1_finished bool,player2_finished bool);
+ create table public.bot_duel_matches(played_at timestamptz,outcome text);
+ insert into public.duel_matches values(now(),true,true),(now(),true,false);
+ insert into public.bot_duel_matches values(now(),'win'),(now(),'loss');`);
+ await db.exec(read('supabase-creator-analytics.sql'));await db.exec(read('supabase-creator-analytics-world4.sql'));
+ const one=async(q,args=[])=>Object.values((await db.query(q,args)).rows[0])[0];
+ const role=async(r,u='')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);if(r)await db.exec('set role '+r)};
+ const record=(id,platform,ev)=>one('select public.ff_record_analytics_v1($1,$2,\'phone\',$3::jsonb)',[sid(id),platform,JSON.stringify(ev)]);
+ const report=()=>one('select public.ff_admin_analytics_v2(7)');
+ await role('anon');await record(10,'itch',[{kind:'start',world:1,level:1}]);await role('');
+ await db.exec(read('supabase-creator-analytics-insights.sql'));await db.exec(read('supabase-creator-analytics-insights.sql'));
+ await role('anon');await assert.rejects(()=>report(),/permission denied/i);
+ await assert.rejects(()=>one('select count(*) from public.ff_analytics_cohort_daily'),/permission denied/i);
+ const events=[{kind:'feature',feature:'source_youtube'},{kind:'feature',feature:'cohort_new'},{kind:'feature',feature:'duel_bot_start'},{kind:'feature',feature:'duel_bot_end'},{kind:'feature',feature:'duel_bot_win'},{kind:'feature',feature:'android_version_1_0_rc_3'},{kind:'feature',feature:'source_instagram',world:1},{kind:'feature',feature:'raw_ip_1.2.3.4'}];
+ assert.equal((await record(11,'android',events)).recorded,6);
+ assert.equal((await record(11,'android',events)).recorded,0);
+ await record(12,'download',[{kind:'feature',feature:'apk_download'},{kind:'feature',feature:'cohort_new'}]);
+ await role('');await db.exec("insert into public.ff_analytics_cohort_daily(day,joined,d1,d7,d30) values(current_date-2,5,2,0,0),(current_date-8,6,1,3,0),(current_date-31,8,2,2,4)");
+ await role('authenticated',uid);await assert.rejects(()=>report(),/Admin access required/);
+ await role('authenticated',aid);let r=await report();assert.equal(r.sessions,2);
+ assert.equal(r.insights.sources[0].label,'source_youtube');assert.equal(r.insights.detailEvents.apk_download,1);
+ assert.equal(r.insights.detailEvents.duel_bot_win,1);assert.equal(r.insights.registeredHuman.human,2);
+ assert.equal(r.insights.registeredHuman.both_finished,1);assert.equal(r.insights.registeredBot.wins,1);
+ assert.equal(r.insights.versionMix[0].label,'android_version_1_0_rc_3');
+ assert.equal(r.insights.hours.reduce((s,x)=>s+Number(x.sessions),0),2);
+ assert.equal(r.insights.signups.reduce((s,x)=>s+Number(x.signups),0),2);
+ assert.equal(r.insights.retention.find(x=>x.milestone===1).returned,2);
+ assert.equal(r.insights.retention.find(x=>x.milestone===7).returned,3);
+ assert.equal(r.insights.retention.find(x=>x.milestone===30).returned,4);
+ await role('');assert.equal(await one("select joined from public.ff_analytics_cohort_daily where day=current_date"),1);
+ assert.equal(await one("select count(*)::int from public.ff_analytics_events where feature in ('raw_ip_1.2.3.4','source_instagram')"),0);
+ console.log('INSIGHTS SQL PASS: old data preserved, idempotent, no anonymous reads, authenticated nonadmin denied, fixed event types, cohort dedup, download isolation, hourly, signup and duel reporting');
+ }finally{await db.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

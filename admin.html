@@ -8,6 +8,8 @@
   <link rel="icon" href="./public/android-wayfinder.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css?v=60" />
   <link rel="stylesheet" href="./admin-health.css?v=1" />
+  <link rel="stylesheet" href="./admin-insights.css?v=1" />
+  <link rel="stylesheet" href="./admin-login-assistance.css?v=1" />
   <link rel="stylesheet" href="./public/feedback.css?v=2" />
   <style>
 
@@ -586,6 +588,7 @@
     <nav class="admin-tabs" role="tablist">
       <button class="btn btn--primary btn--sm js-admin-tab" data-tab="overview" type="button">📊 Overview &amp; Game Analysis</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="creator-analytics" type="button">📈 Player Analytics</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="login-assistance" type="button">🔑 Login Assistance</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="users" type="button">👥 Users &amp; Progress</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="frontend" type="button">🎛️ Frontend Control Center</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="content" type="button">🧩 Levels &amp; Scenarios</button>
@@ -613,6 +616,23 @@
       <p id="ca-status" class="ca-status" role="status">Select this tab to load analytics.</p>
       <div id="ca-body" hidden>
         <div id="ca-kpis" class="ca-kpis"></div>
+        <section class="ca-card cai-summary"><div class="ca-head"><div><span class="ca-eyebrow">PERFORMANCE PULSE</span><h3>What to focus on</h3><p>Generated from this reporting window, not predictions.</p></div><span id="cai-period" class="cai-pill"></span></div><div id="cai-summary" class="cai-summary-grid"></div></section>
+        <div class="ca-columns">
+          <section class="ca-card"><div class="ca-head"><div><h3>Activity over time</h3><p>Daily UTC counts. Switch the series to compare engagement and registrations.</p></div><label class="ca-controls">Metric <select id="cai-trend-select" class="practice-input"><option value="sessions">Sessions</option><option value="solving">Solving sessions</option><option value="signups">Registrations</option></select></label></div><div id="cai-trend" class="cai-chart"></div><p id="cai-trend-detail" class="cai-detail" aria-live="polite"></p></section>
+          <section class="ca-card"><h3>Hourly activity (UTC)</h3><p>Game launches by hour, across the selected reporting window.</p><div id="cai-hours" class="cai-chart"></div><p id="cai-hour-detail" class="cai-detail" aria-live="polite"></p></section>
+        </div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>New account &amp; return milestones</h3><p>Actual account signups are a separate admin operational count; anonymous session milestone groups can overlap.</p><div id="cai-journey"></div></section>
+          <section class="ca-card"><h3>Day 1 / 7 / 30 return rate</h3><p>Approximate opted-in browser/device cohorts on exact UTC return days. Not unique people. Matured cohorts only; resetting storage can affect counts.</p><div id="cai-retention"></div></section>
+        </div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>Referral sources</h3><p>Known referral categories, not raw links. Direct/unknown and earlier builds are reported separately.</p><div id="cai-sources"></div></section>
+          <section class="ca-card"><h3>Android adoption</h3><p>Opt-in Android launches, official download-link clicks and versions reported by updated clients.</p><div id="cai-android"></div></section>
+        </div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>Multiplayer performance</h3><p>Opt-in participation, not unique matches. Registered match records are reported separately.</p><div id="cai-duels"></div></section>
+          <section class="ca-card"><h3>Quick Match waiting time</h3><p>Search sessions with each measured waiting-time bucket. A session may have multiple searches.</p><div id="cai-wait"></div><h4>Self-selected profile countries</h4><p>All-time registered profiles only; not traffic geolocation. Groups under 5 are hidden.</p><div id="cai-country"></div></section>
+        </div>
         <div class="ca-columns">
           <section class="ca-card"><h3>Campaign engagement funnel</h3><p>Opted-in page sessions, not unique people. A start without a solve is a drop-off indicator, not proof that a player quit.</p><div id="ca-funnel"></div><div id="ca-gate" class="ca-callout"></div></section>
           <section class="ca-card"><h3>Daily sessions</h3><p>Sessions opened and sessions that solved a campaign challenge (UTC).</p><div id="ca-daily"></div></section>
@@ -622,8 +642,8 @@
           <section class="ca-card"><h3>Platform &amp; device</h3><p>Broad categories only; no fingerprints or account identifiers.</p><h4>Platforms</h4><div id="ca-platforms"></div><h4>Device categories</h4><div id="ca-devices"></div></section>
         </div>
         <section class="ca-card">
-          <div class="ca-head"><div><h3>Challenge drop-off</h3><p>One start or solve per level per session; sorted by most starts without a solve. Fewer than 5 starts is a small sample.</p></div><div class="ca-controls"><label>World <select id="ca-world" class="practice-input"><option value="0">All worlds</option></select></label><button class="btn btn--ghost" id="ca-export" type="button">Export CSV</button></div></div>
-          <div class="admin-table-wrap"><table class="admin-table ca-table"><thead><tr><th>Challenge</th><th>Starts</th><th>Solves</th><th>Not solved</th><th>Solve rate</th><th>Mistake sessions</th></tr></thead><tbody id="ca-levels"></tbody></table></div><p id="ca-level-count" class="ca-muted"></p>
+          <div class="ca-head"><div><h3>Challenge drop-off</h3><p>One start or solve per level per session. Sort by unsolved starts, mistakes, hints or solve rate. Fewer than 5 starts is a small sample.</p></div><div class="ca-controls"><label>Sort by <select id="cai-level-sort" class="practice-input"><option value="drop">Unsolved starts</option><option value="miss">Mistake sessions</option><option value="hint">Hint sessions</option><option value="rate">Lowest solve rate</option></select></label><label>World <select id="ca-world" class="practice-input"><option value="0">All worlds</option></select></label><button class="btn btn--ghost" id="ca-export" type="button">Export CSV</button></div></div>
+          <div id="cai-friction"></div><div class="admin-table-wrap"><table class="admin-table ca-table"><thead><tr><th>Challenge</th><th>Starts</th><th>Solves</th><th>Not solved</th><th>Solve rate</th><th>Mistake sessions</th><th>Hint sessions</th></tr></thead><tbody id="ca-levels"></tbody></table></div><p id="ca-level-count" class="ca-muted"></p>
         </section>
         <section class="ca-card">
           <div class="ca-head"><div><span class="ca-eyebrow">EXISTING CLOUD PROGRESS</span><h3>Registered players' campaign reach</h3><p>All-time saved progress, independent of the selected date range. Reached = at least one solved level; completed = all six solved. Guest progress before tracking is not available.</p></div></div>
@@ -632,6 +652,8 @@
         </section>
       </div>
     </section>
+
+    <section id="tab-login-assistance" class="admin-panel js-admin-panel" hidden></section>
 
     <!-- On-demand system health; separate from continuous service monitoring. -->
     <section id="tab-system-health" class="admin-panel js-admin-panel" hidden>
@@ -1538,7 +1560,9 @@
   <script src="./admin-health.js?v=1"></script>
   <script src="./admin-history.js?v=1"></script>
   <script src="./public/admin-feedback.js?v=2"></script>
-  <script src="./admin.js?v=13"></script>
+  <script src="./admin-insights.js?v=1"></script>
+  <script src="./admin-login-assistance.js?v=1"></script>
+  <script src="./admin.js?v=14"></script>
 <script>
   (() => {
     const controls=document.querySelectorAll('.ff-theme');

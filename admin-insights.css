@@ -1,0 +1,21 @@
+.ca .cai-summary{background:linear-gradient(125deg,var(--ca-tint),var(--bg-surface) 70%)}
+.cai-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cai-stat{padding:13px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-surface);overflow-wrap:anywhere}
+.cai-stat strong{display:block;font-size:1.27rem;color:var(--text-primary);margin:4px 0}
+.cai-stat small,.cai-detail{color:var(--text-secondary);line-height:1.4}
+.cai-pill{border-radius:999px;background:var(--ca-tint);color:var(--ca-accent);font-size:.78rem;font-weight:800;padding:6px 12px}
+.cai-chart{min-height:148px;position:relative;min-width:0}
+.cai-chart svg{display:block;width:100%;height:auto;max-height:240px;overflow:visible}
+.cai-chart .grid{stroke:var(--border-subtle);stroke-width:1;stroke-dasharray:3 4}.cai-chart text{fill:var(--text-secondary);font-size:10px}
+.cai-chart .line{fill:none;stroke:var(--ca-accent);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.cai-chart .area{fill:var(--ca-tint)}.cai-chart circle,.cai-chart .cai-bin{fill:var(--ca-accent);cursor:pointer;transition:opacity .15s}
+.cai-chart circle:focus,.cai-chart circle:hover,.cai-chart .cai-bin:focus,.cai-chart .cai-bin:hover{stroke:var(--text-primary);stroke-width:2;outline:none;opacity:.82}
+.cai-metric{display:grid;grid-template-columns:minmax(100px,1.2fr) minmax(45px,1fr) minmax(40px,auto);gap:8px;align-items:center;font-size:.84rem;margin:10px 0}
+.cai-metric span{overflow-wrap:anywhere}.cai-metric b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.cai-track{height:11px;background:var(--ca-tint);border-radius:999px;overflow:hidden}.cai-track i{height:100%;display:block;background:var(--ca-accent);border-radius:999px;transition:width .25s}
+.cai-meter-note{font-size:.79rem;color:var(--text-secondary);margin:3px 0 10px}
+.cai-retention{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cai-retention .cai-stat{text-align:center;padding:10px 5px}
+.cai-friction-caption{font-size:.8rem;color:var(--text-secondary)}
+@media(max-width:760px){.cai-summary-grid{grid-template-columns:1fr}.cai-chart{min-height:0}}
+@media(prefers-reduced-motion:reduce){.cai-track i,.cai-chart *{transition:none!important}}

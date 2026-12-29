@@ -6603,6 +6603,7 @@ function initPlayerAuthUI() {
         return;
       }
 
+      if(authMode==='register') window.FFAnalytics?.feature('signup_requested');
       if (res.needsEmailConfirm) {
         if (authStatus) {
           authStatus.textContent = res.message;
@@ -7975,6 +7976,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function cancelQuickMatchmaking(returnToSetup = true) {
+    if(returnToSetup&&(quickMatchState.active||quickMatchState.paired))window.FFAnalytics?.feature('quick_cancel');
     stopQuickMatchTimers();
     quickMatchState.active = false;
     quickMatchState.paired = false;
@@ -7995,6 +7997,7 @@ function initSocialAndMultiplayerUI() {
   }
 
   function startQuickMatchmaking() {
+    window.FFAnalytics?.feature('quick_search');
     stopQuickMatchTimers();
     stopTimedQuestionClock();
     clearMpRoundTimers();
@@ -8028,6 +8031,7 @@ function initSocialAndMultiplayerUI() {
     quickMatchState.fallbackId = window.setTimeout(() => {
       if (!quickMatchState.active || quickMatchState.paired || quickMatchState.searchId !== searchId) return;
       const mode = quickMatchState.selectedMode;
+      window.FFAnalytics?.feature('wait_8_10');
       cancelQuickMatchmaking(false);
       beginLocalBotMatch(mode);
     }, QUICK_MATCH_WAIT_MS);
@@ -8132,6 +8136,8 @@ function initSocialAndMultiplayerUI() {
   function launchHumanQuickMatch(offer) {
     if (!offerMatchesCurrentSearch(offer)) return;
     const searchId = quickMatchState.searchId;
+    const wait=(Date.now()-quickMatchState.joinedAt)/1000;
+    window.FFAnalytics?.feature(wait<4?'wait_0_3':wait<8?'wait_4_7':wait<=10?'wait_8_10':'wait_over_10');
     const fallbackMode = quickMatchState.selectedMode;
     const searchDeadline = quickMatchState.deadlineAt;
     quickMatchState.paired = true;
@@ -8667,6 +8673,7 @@ function initSocialAndMultiplayerUI() {
     const duelMode = payload.duelMode === "bonus_race" ? "bonus_race" : "first_wins";
     const items = buildSeededMultiplayerItems(payload.seed, totalRounds, functionKey);
     if (!items.length) return;
+    window.FFAnalytics?.feature(isBotPractice?'duel_bot_start':'duel_human_start');
 
     if (mpRun) {
       clearMpRoundTimers();
@@ -8875,6 +8882,7 @@ function initSocialAndMultiplayerUI() {
       winner && ((winner.tabId && winner.tabId === myTabId) || (winner.key && winner.key === myTabId))
     );
 
+    if(mpRun?.matchFinished){const mode=mpRun.isBotPractice?'bot':'human';window.FFAnalytics?.feature('duel_'+mode+'_end');if(winnerIsMe&&!isTie)window.FFAnalytics?.feature('duel_'+mode+'_win');}
     if (mpPodiumList) {
       mpPodiumList.innerHTML = "";
       roster.forEach((p, idx) => {
@@ -9365,6 +9373,7 @@ function initSocialAndMultiplayerUI() {
   };
 
   window.__cleanupMultiplayerDuel = () => {
+    if(mpRun&&!mpRun.matchFinished)window.FFAnalytics?.feature(mpRun.isBotPractice?'duel_bot_abandon':'duel_human_abandon');
     stopTimedQuestionClock();
     stopQuickMatchTimers();
     clearMpRoundTimers();
@@ -9516,6 +9525,7 @@ function initSocialAndMultiplayerUI() {
     mpBackLobbyBtn.addEventListener("click", () => {
       playSound("playClick");
       if (mpRun && mpRun.isQuickMatch) {
+        if(!mpRun.matchFinished)window.FFAnalytics?.feature(mpRun.isBotPractice?'duel_bot_abandon':'duel_human_abandon');
         stopTimedQuestionClock();
         clearMpRoundTimers();
         clearBotRoundTimer();
@@ -15473,16 +15483,45 @@ startWithFacebookInstantFallback();
   const settings = document.getElementById('analytics-settings');
   const dialog = document.getElementById('analytics-preferences');
   const host = location.hostname;
-  const platform = host === 'rahul42252.github.io' ? 'pages' :
+  const native = window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.()==='android';
+  const platform = native ? 'android' : host === 'rahul42252.github.io' ? 'pages' :
     /(^|\.)itch\.(io|zone)$/.test(host) ? 'itch' :
     /(^|\.)(facebook\.com|fbcdn\.net|fbsbx\.com)$/.test(host) ? 'facebook' : 'other';
   // Development previews and unrecognized hosts never transmit telemetry.
   if (platform === 'other' || !CloudLB?.recordAnonymousAnalytics || !globalThis.crypto?.randomUUID) return;
-  const preferenceKey = 'ff-anonymous-analytics-v1';
+  const preferenceKey = 'ff-anonymous-analytics-v2';
+  const oldPreferenceKey = 'ff-anonymous-analytics-v1';
+  const cohortKey = 'ff-analytics-cohort-v2';
   const features = new Set(['campaign','practice','daily','timed','duel','lobby','tutorial','interview','pro','teams','rewards','review','shop','friends','leaderboard','learning_plan','learning_stats','badges','live_chat','how_to_play']);
   let preference = null;
-  try { preference = localStorage.getItem(preferenceKey); } catch {}
+  try { preference = localStorage.getItem(preferenceKey); if(preference===null && localStorage.getItem(oldPreferenceKey)==='off') preference='off'; } catch {}
   if (!['on','off'].includes(preference)) preference = null;
+  // Only an allow-listed category is sent. Never send URLs, referrer paths, IPs,
+  // account IDs, or a persistent browser/device identifier.
+  const extraFeatures=new Set(['source_itch','source_instagram','source_youtube','source_linkedin','source_facebook','source_search','source_direct','source_other','cohort_new','cohort_d1','cohort_d7','cohort_d30','signup_requested','quick_search','quick_cancel','wait_0_3','wait_4_7','wait_8_10','wait_over_10','duel_human_start','duel_bot_start','duel_human_end','duel_bot_end','duel_human_win','duel_bot_win','duel_human_abandon','duel_bot_abandon','android_landing']);
+  function sourceCategory(){
+    const aliases={itch:'itch',itchio:'itch','itch.io':'itch',instagram:'instagram',ig:'instagram',youtube:'youtube',yt:'youtube',linkedin:'linkedin',facebook:'facebook',fb:'facebook',google:'search',bing:'search',search:'search'};
+    try{
+      const source=new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+      if(source && Object.prototype.hasOwnProperty.call(aliases,source))return aliases[source];
+      if(native)return 'direct';
+      if(!document.referrer)return 'direct';
+      const h=new URL(document.referrer).hostname.toLowerCase();
+      for(const [part,label] of [['itch.io','itch'],['itch.zone','itch'],['instagram.com','instagram'],['youtube.com','youtube'],['youtu.be','youtube'],['linkedin.com','linkedin'],['facebook.com','facebook'],['google.com','search'],['bing.com','search']])if(h===part||h.endsWith('.'+part))return label;
+      return 'other';
+    }catch{return 'other';}
+  }
+  function milestone(){
+    // A local date and flags, no stable ID sent. Exact UTC day, approximate device counts.
+    try{
+      const today=Math.floor(Date.now()/86400000);
+      let c=JSON.parse(localStorage.getItem(cohortKey)||'null');
+      if(!c||!Number.isInteger(c.first)||c.first>today){c={first:today,reported:[0]};localStorage.setItem(cohortKey,JSON.stringify(c));return 'cohort_new';}
+      const d=today-c.first;
+      if([1,7,30].includes(d)&&Array.isArray(c.reported)&&!c.reported.includes(d)){c.reported.push(d);localStorage.setItem(cohortKey,JSON.stringify(c));return 'cohort_d'+d;}
+    }catch{}
+    return null;
+  }
   let session = null, queue = [], seen = new Set(), timer = null, sending = false;
   let needsStart = false, retryCount = 0, lastEventAt = 0;
   let blocked = false;
@@ -15496,6 +15535,9 @@ startWithFacebookInstantFallback();
   function newSession() {
     session = crypto.randomUUID(); queue = []; seen = new Set();
     blocked = false; needsStart = true; retryCount = 0; lastEventAt = Date.now();
+    const seed=['source_'+sourceCategory(),milestone()].filter(Boolean);
+    seed.forEach(feature=>{seen.add('feature:0:0:'+feature);queue.push({kind:'feature',feature});});
+
   }
   function schedule(delay = 1200) {
     if (preference !== 'on' || blocked || timer !== null) return;
@@ -15504,6 +15546,12 @@ startWithFacebookInstantFallback();
   async function flush() {
     clearTimer();
     if (preference !== 'on' || blocked || sending || !session || (!needsStart && !queue.length)) return;
+    if(native && needsStart){
+      const m=/^(\d{1,2})\.(\d{1,2})(?:-rc\.(\d{1,2}))?$/.exec(String(window.FFNativeSettings?.version||''));
+      const feature=m?'android_version_'+m[1]+'_'+m[2]+'_'+(m[3]?'rc_'+m[3]:'stable'):'android_version_0_0_unknown';
+      const sig='feature:0:0:'+feature;
+      if(!seen.has(sig)){seen.add(sig);queue.push({kind:'feature',feature});}
+    }
     const activeId = session, batch = queue.splice(0, 20);
     const device = innerWidth <= 600 ? 'phone' : innerWidth <= 1024 ? 'tablet' : 'desktop';
     sending = true;
@@ -15536,7 +15584,7 @@ startWithFacebookInstantFallback();
     if (seen.has(signature) || seen.size >= 150) return;
     seen.add(signature); queue.push(entry); schedule(queue.length >= 20 ? 0 : 1200);
   }
-  function feature(name) { if (features.has(name)) enqueue({kind:'feature',feature:name}); }
+  function feature(name) { if (features.has(name)||extraFeatures.has(name)) enqueue({kind:'feature',feature:name}); }
   function campaign(kind, w, l) {
     if (Number.isInteger(w) && w>=1 && w<=100 && Number.isInteger(l) && l>=1 && l<=6)
       enqueue({kind,world:w,level:l});
@@ -15556,7 +15604,7 @@ startWithFacebookInstantFallback();
   function choose(on) {
     if (preference === (on ? 'on' : 'off')) { syncUI(); if (dialog?.open) dialog.close(); return; }
     preference = on ? 'on' : 'off';
-    try { localStorage.setItem(preferenceKey, preference); } catch {}
+    try { localStorage.setItem(preferenceKey, preference); if(!on)localStorage.removeItem(cohortKey); } catch {}
     clearTimer(); queue = []; seen.clear(); session = null; needsStart = false; blocked = false;
     if (on) { newSession(); if (currentMode === 'campaign' && currentScreenEl === gameScreen) { feature('campaign'); currentCampaign('start'); } schedule(); }
     syncUI();
@@ -15568,6 +15616,7 @@ startWithFacebookInstantFallback();
   window.addEventListener('storage',e => {
     if (e.key !== preferenceKey) return;
     preference = ['on','off'].includes(e.newValue) ? e.newValue : null;
+    if(preference!=='on')try{localStorage.removeItem(cohortKey)}catch{}
     clearTimer(); queue=[]; seen.clear(); session=null; needsStart=false; blocked=false;
     if (preference === 'on') { newSession(); schedule(); }
     syncUI();
@@ -15589,7 +15638,7 @@ startWithFacebookInstantFallback();
     ['.js-friends-open-btn','friends'],['#map-leaderboard-btn,#view-leaderboard-btn,#weekend-leaderboard-btn,#friends-lb-btn','leaderboard'],
     ['#study-edit','learning_plan'],['#ux-dashboard,#ux-stats','learning_stats'],['.open-collection','badges'],
     ['#start-practice-btn,#map-practice-btn','practice'],['#daily-challenge-btn,#map-daily-btn','daily'],
-    ['#ux-timed,#club-run','timed'],['#how-to-play-btn','how_to_play'],['#chat-fab','live_chat']
+    ['#ux-timed,#club-run','timed'],['#how-to-play-btn','how_to_play'],['#chat-fab','live_chat'],['.home-android-download-link','android_landing']
   ];
   document.addEventListener('click',e => {
     if (!(e.target instanceof Element) || !e.isTrusted) return;

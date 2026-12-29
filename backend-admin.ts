@@ -284,10 +284,20 @@ export function registerAdminBackend(app: Express) {
     });
   });
 
+  app.post('/api/admin/login-assistance', requireAdmin, async(req:AuthedRequest,res)=>{
+    const token=req.admin?.sbToken;
+    if(!token){res.status(401).json({error:'Sign in with a Supabase administrator account.'});return;}
+    const rpc=await sbFetch('/rest/v1/rpc/ff_admin_login_assistance_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_mode:req.body?.mode,p_query:req.body?.query}});
+    if(!rpc.ok){res.status(rpc.status||500).json({error:'Login assistance lookup unavailable.'});return;}
+    res.json(rpc.data);
+  });
+
   app.post('/api/admin/creator-analytics', requireAdmin, async (req: AuthedRequest, res) => {
     const token = req.admin?.sbToken;
     if (!token) { res.status(401).json({error:'Admin session expired.'}); return; }
-    const rpc=await sbFetch('/rest/v1/rpc/ff_admin_analytics_v1',{method:'POST', token, apiKey:SUPABASE_ANON_KEY,body:{p_days:Number(req.body?.days)===30?30:7}});
+    const body={p_days:Number(req.body?.days)===30?30:7};
+    let rpc=await sbFetch('/rest/v1/rpc/ff_admin_analytics_v2',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
+    if(!rpc.ok && (rpc.status===404||rpc.data?.code==='PGRST202')) rpc=await sbFetch('/rest/v1/rpc/ff_admin_analytics_v1',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body});
     if (!rpc.ok) {res.status(rpc.status||500).json({error:rpc.data?.message||'Failed to load creator analytics.'});return;}
     res.json({ok:true,metrics:rpc.data});
   });

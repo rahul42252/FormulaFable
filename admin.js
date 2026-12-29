@@ -235,8 +235,17 @@
     if (path === "/api/admin/feedback/status") {
       return await sbRest("/rest/v1/rpc/ff_admin_feedback_status_v1", {method:"POST", body:{p_id:opts.body.id,p_status:opts.body.status}});
     }
+    if (path === "/api/admin/login-assistance") return sbRest("/rest/v1/rpc/ff_admin_login_assistance_v1",{method:"POST",body:{p_mode:opts.body.mode,p_query:opts.body.query}});
     if (path === "/api/admin/creator-analytics") {
-      const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v1",{method:"POST",body:{p_days:Number(opts.body?.days)===30?30:7}});
+      const body={p_days:Number(opts.body?.days)===30?30:7};
+      try {
+        const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v2",{method:"POST",body});
+        if(metrics && !Array.isArray(metrics) && typeof metrics.sessions!=="undefined")return {ok:true,metrics};
+      } catch(err) {
+        // Only fall back when the v2 RPC has not been deployed yet.
+        if(!/function.*(not find|does not exist|schema cache)|could not find.*ff_admin_analytics_v2/i.test(err.message||""))throw err;
+      }
+      const metrics=await sbRest("/rest/v1/rpc/ff_admin_analytics_v1",{method:"POST",body});
       return {ok:true,metrics};
     }
     if (path === "/api/admin/config-history") {
@@ -542,6 +551,7 @@
 
   function showLogin(errMsg) {
     configHistory.reset();
+    window.FFAdminLoginAssistance?.reset();
     loginView.hidden = false;
     appView.hidden = true;
     setStatus(loginStatus, errMsg || "", Boolean(errMsg));
@@ -611,6 +621,7 @@
     showLogin("");
   });
 
+  window.FFAdminLoginAssistance?.init({apiReq,isAuthenticated:()=>Boolean(adminSession)});
   window.FFAdminFeedback?.init({apiReq, isAuthenticated: () => Boolean(adminSession)});
 
   // Creator-only analytics returned by an admin-guarded aggregate RPC.
@@ -619,7 +630,7 @@
   const caPct = (a,b) => Number(b)>0 ? Math.round(100*Number(a||0)/Number(b))+'%' : '—';
   const caNode = (tag,cls,value) => {const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=String(value);return e;};
   let creatorData = null, creatorRequest = 0;
-  const caNames = {campaign:'Campaign',practice:'Practice mode',daily:'Daily challenge',timed:'Timed sprint',duel:'Duel played',lobby:'Multiplayer lobby',tutorial:'Tutorials',interview:'Interview practice',pro:'Pro drills',teams:'Team training',rewards:'Rewards & league',review:'Mistake review',shop:'Templates shop',friends:'Friends',leaderboard:'Leaderboard',learning_plan:'Learning plans',learning_stats:'Learning dashboard',badges:'Badges',live_chat:'Live chat',how_to_play:'How to play',itch:'itch.io',pages:'GitHub Pages',facebook:'Facebook',other:'Other',phone:'Phone',tablet:'Tablet',desktop:'Desktop'};
+  const caNames = {campaign:'Campaign',practice:'Practice mode',daily:'Daily challenge',timed:'Timed sprint',duel:'Duel played',lobby:'Multiplayer lobby',tutorial:'Tutorials',interview:'Interview practice',pro:'Pro drills',teams:'Team training',rewards:'Rewards & league',review:'Mistake review',shop:'Templates shop',friends:'Friends',leaderboard:'Leaderboard',learning_plan:'Learning plans',learning_stats:'Learning dashboard',badges:'Badges',live_chat:'Live chat',how_to_play:'How to play',itch:'itch.io',pages:'GitHub Pages',facebook:'Facebook',android:'Android app',other:'Other',phone:'Phone',tablet:'Tablet',desktop:'Desktop'};
   function caEmpty(el,message){el.replaceChildren(caNode('p','ca-muted',message));}
   function caBars(el,items,total) {
     el.replaceChildren();
@@ -636,15 +647,17 @@
     rows.forEach(values=>{let tr=caNode('tr');values.forEach(value=>tr.append(caNode('td','',value)));el.append(tr);});
   }
   function caFiltered() {
-    const world=Number(ca('world').value);
-    return (creatorData?.levels||[]).filter(x=>!world||x.world===world).slice().sort((a,b)=>(Number(b.starts)-Number(b.solves))-(Number(a.starts)-Number(a.solves))||b.starts-a.starts||a.world-b.world||a.level-b.level);
+    const world=Number(ca('world').value),sort=document.getElementById('cai-level-sort')?.value||'drop';
+    const key=x=>sort==='miss'?Number(x.misses||0):sort==='hint'?Number(x.hints||0):sort==='rate'?(x.starts>=5?1-Number(x.solves)/Number(x.starts):0):Number(x.starts)-Number(x.solves);
+    return (creatorData?.levels||[]).filter(x=>!world||x.world===world).slice().sort((a,b)=>key(b)-key(a)||b.starts-a.starts||a.world-b.world||a.level-b.level);
   }
   function caRenderLevels(){
     let entries=caFiltered();
     caRows(ca('levels'),entries.map(x=>[
       'W'+x.world+' · L'+x.level+' · '+(WORLDS[x.world-1]?.levels[x.level-1]?.title||'Challenge'),
-      caFmt(x.starts),caFmt(x.solves),caFmt(Math.max(0,x.starts-x.solves)),caPct(x.solves,x.starts)+(x.starts<5?' · small sample':''),caFmt(x.misses)
-    ]),'No challenge starts recorded for this selection.',6);
+      caFmt(x.starts),caFmt(x.solves),caFmt(Math.max(0,x.starts-x.solves)),caPct(x.solves,x.starts)+(x.starts<5?' · small sample':''),caFmt(x.misses),caFmt(x.hints)
+    ]),'No challenge starts recorded for this selection.',7);
+    window.FFAdminInsights?.renderFriction(entries,document.getElementById('cai-level-sort')?.value||'drop');
     ca('level-count').textContent=entries.length+' observed levels · '+(creatorData?.days||7)+' days';
     ca('export').disabled=!entries.length;
   }
@@ -662,7 +675,7 @@
     const w4Opened=d.w4Started??(Array.isArray(d.worlds)?(d.worlds.find(x=>x.world===4)?.starts||0):null);
     const w4Prompt=d.w4Gated==null?'not yet reported by the analytics backend':caFmt(d.w4Gated)+' session(s)';
     ca('gate').textContent='World 4 gate interactions: '+w4Prompt+' · World 4 opened: '+(w4Opened==null?'not reported':caFmt(w4Opened)+' session(s)')+' · World 3 gate interactions (former threshold): '+caFmt(d.gated)+' session(s). Includes all selected dates and earlier app versions; groups can overlap, so this is not a signup conversion rate.';
-    caBars(ca('features'),(d.features||[]).map(x=>({label:x.feature,sessions:x.sessions})),n);
+    caBars(ca('features'),(d.features||[]).filter(x=>Object.prototype.hasOwnProperty.call(caNames,x.feature)).map(x=>({label:x.feature,sessions:x.sessions})),n);
     caBars(ca('platforms'),d.platforms||[],n);caBars(ca('devices'),d.devices||[],n);
     const daily=Array.isArray(d.daily)?d.daily:[], max=Math.max(1,...daily.map(x=>Number(x.sessions)||0));
     ca('daily').replaceChildren();daily.forEach(x=>{
@@ -675,6 +688,7 @@
     ca('history-summary').textContent=caFmt(d.savedProfiles)+' saved profiles · '+caFmt(d.savedSolvers)+' with campaign solves · W1 completed '+caFmt(w1.completed)+' · W2 completed '+caFmt(w2.completed)+' · W3 completed '+caFmt(w3.completed)+' · W4 reached '+caFmt(w4.reached);
     caRows(ca('history'),h.map(x=>['World '+x.world+' · '+(WORLDS[x.world-1]?.title||''),caFmt(x.reached),caFmt(x.completed),caPct(x.completed,x.reached)]),'No existing registered campaign progress.',4);
     caRenderLevels();
+    window.FFAdminInsights?.render(d);
   }
   async function loadCreatorAnalytics(){
     if(!adminSession)return;
@@ -690,11 +704,11 @@
     }finally{if(r===creatorRequest)ca('refresh').disabled=false;}
   }
   WORLDS.forEach(w=>{const opt=caNode('option','','World '+w.worldNumber+' · '+w.title);opt.value=w.worldNumber;ca('world').append(opt);});
-  ca('refresh').addEventListener('click',loadCreatorAnalytics);ca('days').addEventListener('change',loadCreatorAnalytics);ca('world').addEventListener('change',caRenderLevels);
+  ca('refresh').addEventListener('click',loadCreatorAnalytics);ca('days').addEventListener('change',loadCreatorAnalytics);ca('world').addEventListener('change',caRenderLevels);document.getElementById('cai-level-sort')?.addEventListener('change',caRenderLevels);
   ca('export').addEventListener('click',()=>{
     if(!creatorData||!adminSession)return;
     const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';
-    const rows=[['World','Level','Title','Starts','Solves','Not Solved','Solve Rate','Mistake Sessions'],...caFiltered().map(x=>[x.world,x.level,WORLDS[x.world-1]?.levels[x.level-1]?.title||'',x.starts,x.solves,Math.max(0,x.starts-x.solves),caPct(x.solves,x.starts),x.misses])];
+    const rows=[['World','Level','Title','Starts','Solves','Not Solved','Solve Rate','Mistake Sessions','Hint Sessions'],...caFiltered().map(x=>[x.world,x.level,WORLDS[x.world-1]?.levels[x.level-1]?.title||'',x.starts,x.solves,Math.max(0,x.starts-x.solves),caPct(x.solves,x.starts),x.misses,x.hints||0])];
     const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(quote).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='formula-fable-level-analytics.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
