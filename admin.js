@@ -287,6 +287,10 @@
       } catch { /* do not retry email when audit completion is unavailable */ }
       return {ok:true,status:outcome,auditRecorded};
     }
+    if (path === "/api/admin/android-analytics") {
+      const metrics=await sbRest("/rest/v1/rpc/ff_admin_android_analytics_v3",{method:"POST",body:{p_days:Number(opts.body?.days)===30?30:7}});
+      return {ok:true,metrics};
+    }
     if (path === "/api/admin/creator-analytics") {
       const body={p_days:Number(opts.body?.days)===30?30:7};
       try {
@@ -764,6 +768,23 @@
     const a=document.createElement('a');a.href=url;a.download='formula-fable-level-analytics.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
 
+  let androidRequest=0, androidReport=null;
+  async function loadAndroidAnalytics(){
+    if(!adminSession)return;
+    const ticket=++androidRequest,days=Number(document.getElementById('aa-days').value)===30?30:7;
+    const status=document.getElementById('aa-status'),body=document.getElementById('aa-body'),refresh=document.getElementById('aa-refresh');
+    refresh.disabled=true;status.textContent='Loading Android analytics…';
+    try{
+      const res=await apiReq('/api/admin/android-analytics',{method:'POST',body:{days}});
+      if(ticket!==androidRequest||!adminSession)return;
+      androidReport=res.metrics;window.FFAndroidReport.render(androidReport);body.hidden=false;
+      status.textContent='UTC '+androidReport.from+' to '+androidReport.to+' · Opt-in sample only'+(androidReport.cappedDays?' · Collection limit reached; counts are partial.':'');
+    }catch(err){if(ticket===androidRequest){body.hidden=true;androidReport=null;status.textContent='Android analytics unavailable. Check the reporting migration and admin session.';document.getElementById('aa-export').disabled=true;}}
+    finally{if(ticket===androidRequest)refresh.disabled=false;}
+  }
+  document.getElementById('aa-refresh').addEventListener('click',loadAndroidAnalytics);
+  document.getElementById('aa-days').addEventListener('change',loadAndroidAnalytics);
+  document.getElementById('aa-export').addEventListener('click',()=>{if(adminSession&&androidReport)window.FFAndroidReport.exportCsv();});
   // Tab switching
   function switchAdminTab(target) {
     document.querySelectorAll(".js-admin-tab").forEach((b) => {
@@ -775,6 +796,7 @@
       p.hidden = p.id !== `tab-${target}`;
     });
     if (target==="creator-analytics") loadCreatorAnalytics();
+    if (target==="android-analytics") loadAndroidAnalytics();
     if (target==="config-history") configHistory.load();
   }
 
@@ -2655,7 +2677,7 @@
   }
 
   refreshAllBtn.addEventListener("click", () => {if(!document.getElementById("tab-config-history").hidden)configHistory.load();});
-  refreshAllBtn.addEventListener("click", () => {loadAllData(); if(!document.getElementById("tab-creator-analytics").hidden)loadCreatorAnalytics();});
+  refreshAllBtn.addEventListener("click", () => {loadAllData(); if(!document.getElementById("tab-creator-analytics").hidden)loadCreatorAnalytics(); if(!document.getElementById("tab-android-analytics").hidden)loadAndroidAnalytics();});
 
   window.FormulaFableAdminHealth?.init({ supabaseUrl: SUPABASE_URL, apiKey: SUPABASE_ANON_KEY });
 

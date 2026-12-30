@@ -341,6 +341,13 @@ export function registerAdminBackend(app: Express) {
     }catch{res.status(503).json({error:'Login assistance unavailable. Check the audit before trying again.'});}
   });
 
+  app.post('/api/admin/android-analytics', requireAdmin, async (req: AuthedRequest, res) => {
+    const token=req.admin?.sbToken;
+    if(!token){res.status(401).json({error:'Admin session expired.'});return;}
+    const rpc=await sbFetch('/rest/v1/rpc/ff_admin_android_analytics_v3',{method:'POST',token,apiKey:SUPABASE_ANON_KEY,body:{p_days:Number(req.body?.days)===30?30:7}});
+    if(!rpc.ok){res.status(rpc.status||500).json({error:rpc.data?.message||'Android analytics unavailable.'});return;}
+    res.json({ok:true,metrics:rpc.data});
+  });
   app.post('/api/admin/creator-analytics', requireAdmin, async (req: AuthedRequest, res) => {
     const token = req.admin?.sbToken;
     if (!token) { res.status(401).json({error:'Admin session expired.'}); return; }

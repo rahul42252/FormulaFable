@@ -536,6 +536,7 @@
     };
 
     ws.onclose = () => {
+      if(currentRoomTopic) global.dispatchEvent(new Event("ff:room-connection-lost"));
       stopHeartbeat();
       if (presenceFlushTimer) global.clearTimeout(presenceFlushTimer);
       presenceFlushTimer = null;

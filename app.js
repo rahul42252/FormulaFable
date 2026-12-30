@@ -6645,6 +6645,7 @@ function initPlayerAuthUI() {
       if (authSubmitBtn) authSubmitBtn.disabled = false;
 
       if (!res.ok) {
+        if(authMode!=='register')window.FFAnalytics?.feature('android_login_failed');
         if (authStatus) {
           authStatus.textContent = res.message || "Authentication failed.";
           authStatus.hidden = false;
@@ -9927,6 +9928,7 @@ function initSocialAndMultiplayerUI() {
         }
       }
     });
+    window.addEventListener('ff:room-connection-lost',()=>{if(mpRun&&!mpRun.matchFinished&&!mpRun.isBotPractice)window.FFAnalytics?.feature('android_duel_disconnect');});
     Realtime.onRoomEvent((evName, payload) => {
       if (mpRun?.isBotPractice) return;
       if (evName === "duel_state" && payload && mpRun && payload.duelMatchId === mpRun.matchId) {
@@ -15689,12 +15691,15 @@ startWithFacebookInstantFallback();
     /(^|\.)(facebook\.com|fbcdn\.net|fbsbx\.com)$/.test(host) ? 'facebook' : 'other';
   // Development previews and unrecognized hosts never transmit telemetry.
   if (platform === 'other' || !CloudLB?.recordAnonymousAnalytics || !globalThis.crypto?.randomUUID) return;
-  const preferenceKey = 'ff-anonymous-analytics-v2';
+  const preferenceKey = native ? 'ff-anonymous-analytics-android-v3' : 'ff-anonymous-analytics-v2';
   const oldPreferenceKey = 'ff-anonymous-analytics-v1';
   const cohortKey = 'ff-analytics-cohort-v2';
+  const androidKey='ff-android-observation-v3';
+  const launchMs=performance.now();let nativeObserved=false, observationEpoch=0;
+  const androidFeatures=new Set(["android_first_observed", "android_upgrade_observed", "android_active_day", "android_return_d1", "android_return_d7", "android_return_d30", "android_start_lt1", "android_start_1_3", "android_start_3_5", "android_start_gt5", "android_stall_observed", "android_exit_crash", "android_exit_anr", "android_exit_checked", "android_login_failed", "android_network_offline", "android_duel_disconnect", "android_update_requested", "android_update_ready", "android_update_failed", "android_active_1", "android_active_5", "android_active_15", "android_active_30", "android_os_7_9", "android_os_10_12", "android_os_13_15", "android_os_16_plus", "android_maker_xiaomi", "android_maker_samsung", "android_maker_oppo", "android_maker_vivo", "android_maker_motorola", "android_maker_google", "android_maker_other", "android_ram_under4", "android_ram_4_6", "android_ram_over6"]);
   const features = new Set(['campaign','practice','daily','timed','duel','lobby','tutorial','interview','pro','teams','rewards','review','shop','friends','leaderboard','learning_plan','learning_stats','badges','live_chat','how_to_play']);
   let preference = null;
-  try { preference = localStorage.getItem(preferenceKey); if(preference===null && localStorage.getItem(oldPreferenceKey)==='off') preference='off'; } catch {}
+  try { preference = localStorage.getItem(preferenceKey); if(preference===null && (localStorage.getItem(oldPreferenceKey)==='off' || (native && localStorage.getItem('ff-anonymous-analytics-v2')==='off'))) preference='off'; } catch {}
   if (!['on','off'].includes(preference)) preference = null;
   // Only an allow-listed category is sent. Never send URLs, referrer paths, IPs,
   // account IDs, or a persistent browser/device identifier.
@@ -15727,6 +15732,11 @@ startWithFacebookInstantFallback();
   let blocked = false;
   const clearTimer = () => { if (timer !== null) clearTimeout(timer); timer = null; };
   function syncUI() {
+    if(native){
+      const copy=document.querySelector('#analytics-consent .analytics-consent-copy p');
+      if(copy)copy.textContent='Share optional gameplay and return-visit counts, app version, broad device and Android categories, startup performance and error categories. It is entirely optional and will not affect your gameplay.';
+      const desc=dialog?.querySelector('p');if(desc)desc.textContent='Optional gameplay and app reliability statistics: broad device and Android categories, version, launch and update activity, startup timing and error categories. No account details, formulas, device identifiers or crash logs.';
+    }
     cards.forEach(el => { el.hidden = preference !== null; });
     if (settings) settings.hidden = false;
     const status = document.getElementById('analytics-pref-status');
@@ -15784,7 +15794,7 @@ startWithFacebookInstantFallback();
     if (seen.has(signature) || seen.size >= 150) return;
     seen.add(signature); queue.push(entry); schedule(queue.length >= 20 ? 0 : 1200);
   }
-  function feature(name) { if (features.has(name)||extraFeatures.has(name)) enqueue({kind:'feature',feature:name}); }
+  function feature(name) { if (features.has(name)||extraFeatures.has(name)||(native&&androidFeatures.has(name))) enqueue({kind:'feature',feature:name}); }
   function campaign(kind, w, l) {
     if (Number.isInteger(w) && w>=1 && w<=100 && Number.isInteger(l) && l>=1 && l<=6)
       enqueue({kind,world:w,level:l});
@@ -15793,6 +15803,48 @@ startWithFacebookInstantFallback();
     if (currentMode !== 'campaign' || currentScreenEl !== gameScreen) return;
     const w = getCurrentWorld(), l = getCurrentLevel();
     if (w && l) campaign(kind,w.worldNumber,l.levelNumber);
+  }
+  function androidObservation(){
+    if(!native||preference!=='on')return;
+    let state; const today=Math.floor(Date.now()/86400000);
+    try{state=JSON.parse(localStorage.getItem(androidKey)||'null');if(!state||!Number.isInteger(state.first)||state.first>today)state={first:today,days:[],version:null,seenAt:0};}
+    catch{return;}
+    if(!Array.isArray(state.days))state.days=[];
+    if(!state.started){feature('android_first_observed');state.started=true;}
+    if(state.lastDay!==today){feature('android_active_day');state.lastDay=today;}
+    const age=today-state.first;
+    if([1,7,30].includes(age)&&!state.days.includes(age)){feature('android_return_d'+age);state.days.push(age);}
+    const prior=Number(state.seenAt)||0;const version=state.version;
+    if(!nativeObserved)state.seenAt=Date.now();
+    const save=()=>{if(preference==='on')try{localStorage.setItem(androidKey,JSON.stringify(state));}catch{}};
+    save();
+    if(nativeObserved)return;nativeObserved=true;
+    const epoch=++observationEpoch;
+    const bridge=window.Capacitor?.Plugins?.FormulaFableUpdates;
+    if(bridge?.analyticsInfo)Promise.resolve(bridge.analyticsInfo({since:prior})).then(info=>{
+      if(preference!=='on'||!nativeObserved||epoch!==observationEpoch)return;
+      const code=Number(info?.versionCode);
+      if(Number.isInteger(code)&&code>0){if(Number.isInteger(version)&&code>version)feature('android_upgrade_observed');state.version=code;save();}
+      for(const v of [info?.os,info?.maker,info?.ram,info?.exit])if(androidFeatures.has(v))feature(v);
+      if(info?.exitChecked===true)feature('android_exit_checked');
+    }).catch(()=>{});
+    const ms=launchMs; feature(ms<1000?'android_start_lt1':ms<3000?'android_start_1_3':ms<5000?'android_start_3_5':'android_start_gt5');
+    if(document.visibilityState==='visible'&&window.requestAnimationFrame){
+      let previous=performance.now(),until=previous+5000;
+      function frame(now){if(preference!=='on'||epoch!==observationEpoch||document.visibilityState!=='visible')return;if(now-previous>=150)feature('android_stall_observed');previous=now;if(now<until)requestAnimationFrame(frame);}
+      requestAnimationFrame(frame);
+    }
+  }
+  let activitySeconds=0,lastTick=Date.now(),lastInput=0,activityReported=new Set();
+  if(native){
+    for(const name of ['pointerdown','keydown','touchstart'])document.addEventListener(name,()=>{if(preference==='on')lastInput=Date.now();},{passive:true});
+    setInterval(()=>{const now=Date.now(),delta=Math.min(15,Math.max(0,(now-lastTick)/1000));lastTick=now;
+      if(preference!=='on'){activitySeconds=0;activityReported.clear();return;}
+      if(document.visibilityState==='visible'&&now-lastInput<60000){activitySeconds+=delta;for(const m of [1,5,15,30])if(activitySeconds>=60*m&&!activityReported.has(m)){activityReported.add(m);feature('android_active_'+m);}}
+    },15000);
+    window.addEventListener('offline',()=>feature('android_network_offline'));
+
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&preference==='on')androidObservation();});
   }
   window.FFAnalytics = {
     feature,
@@ -15804,9 +15856,9 @@ startWithFacebookInstantFallback();
   function choose(on) {
     if (preference === (on ? 'on' : 'off')) { syncUI(); if (dialog?.open) dialog.close(); return; }
     preference = on ? 'on' : 'off';
-    try { localStorage.setItem(preferenceKey, preference); if(!on)localStorage.removeItem(cohortKey); } catch {}
+    try { localStorage.setItem(preferenceKey, preference); if(!on){localStorage.removeItem(cohortKey);localStorage.removeItem(androidKey);nativeObserved=false;observationEpoch++;} } catch {}
     clearTimer(); queue = []; seen.clear(); session = null; needsStart = false; blocked = false;
-    if (on) { newSession(); if (currentMode === 'campaign' && currentScreenEl === gameScreen) { feature('campaign'); currentCampaign('start'); } schedule(); }
+    if (on) { newSession(); androidObservation(); if (currentMode === 'campaign' && currentScreenEl === gameScreen) { feature('campaign'); currentCampaign('start'); } schedule(); }
     syncUI();
     if (dialog?.open) dialog.close();
   }
@@ -15816,7 +15868,7 @@ startWithFacebookInstantFallback();
   window.addEventListener('storage',e => {
     if (e.key !== preferenceKey) return;
     preference = ['on','off'].includes(e.newValue) ? e.newValue : null;
-    if(preference!=='on')try{localStorage.removeItem(cohortKey)}catch{}
+    if(preference!=='on')try{localStorage.removeItem(cohortKey);localStorage.removeItem(androidKey)}catch{}
     clearTimer(); queue=[]; seen.clear(); session=null; needsStart=false; blocked=false;
     if (preference === 'on') { newSession(); schedule(); }
     syncUI();
@@ -15847,5 +15899,5 @@ startWithFacebookInstantFallback();
   document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide',flush);
   syncUI();
-  if (preference === 'on') { newSession(); schedule(); }
+  if (preference === 'on') { newSession(); androidObservation(); schedule(); }
 })();

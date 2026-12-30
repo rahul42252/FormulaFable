@@ -120,7 +120,7 @@
   const consentOn=btn("Share anonymous stats",()=>{window.FFAnalytics?.choosePreference?.(true);refreshAnalytics()},"btn btn--secondary"),
     consentOff=btn("Do not share",()=>{window.FFAnalytics?.choosePreference?.(false);refreshAnalytics()},"btn btn--ghost");
   const consentActions=node("div","ffs-actions");consentActions.append(consentOn,consentOff);telemetry.append(consentActions);
-  desc(telemetry,"Optional challenge, referral category and return-visit statistics contain no account ID, IP address, typed formulas or free text.");
+  desc(telemetry,window.Capacitor?.isNativePlatform?.()?"Optional gameplay, app version, broad device and OS categories, return visits, startup and active-time buckets, update and error categories. No account data, device identifiers, crash traces or typed formulas.":"Optional challenge, referral category and return-visit statistics contain no account ID, IP address, typed formulas or free text.");
   panels.social.append(telemetry);
   function refreshAnalytics(){const available=typeof window.FFAnalytics?.choosePreference==="function";consentActions.hidden=!available;
     const p=window.FFAnalytics?.getPreference?.();analyticsStatus.textContent=available?(p==="on"?"Sharing anonymous gameplay stats is on.":p==="off"?"Sharing anonymous gameplay stats is off.":"No choice made. No analytics are sent."):"Analytics are disabled on this build or preview.";

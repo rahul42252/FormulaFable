@@ -588,6 +588,7 @@
     <nav class="admin-tabs" role="tablist">
       <button class="btn btn--primary btn--sm js-admin-tab" data-tab="overview" type="button">📊 Overview &amp; Game Analysis</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="creator-analytics" type="button">📈 Player Analytics</button>
+      <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="android-analytics" type="button">Android Analytics</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="login-assistance" type="button">🔑 Login Assistance</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="users" type="button">👥 Users &amp; Progress</button>
       <button class="btn btn--ghost btn--sm js-admin-tab" data-tab="frontend" type="button">🎛️ Frontend Control Center</button>
@@ -653,6 +654,24 @@
       </div>
     </section>
 
+    <section id="tab-android-analytics" class="admin-panel js-admin-panel ca" hidden>
+      <div class="ca-head"><div><span class="ca-eyebrow">MOBILE INTELLIGENCE</span><h2>Android Analytics</h2><p>Opt-in adoption, retention and reliability. Counts reflect observed activity, not verified installations or unique people.</p></div><div class="ca-controls"><label>Reporting window <select id="aa-days" class="practice-input"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><button id="aa-refresh" type="button" class="btn btn--primary">Refresh data</button><button id="aa-export" type="button" class="btn btn--ghost" disabled>Export CSV</button></div></div>
+      <p id="aa-status" class="ca-status" role="status">Select this tab to load Android analytics.</p>
+      <div id="aa-body" hidden>
+        <div id="aa-kpis" class="ca-kpis"></div>
+        <div class="ca-columns">
+          <section class="ca-card"><h3>Acquisition &amp; updates</h3><p>Download clicks, first observed launches and upgrades are separate counts; they cannot be linked.</p><div id="aa-acquisition"></div></section>
+          <section class="ca-card"><h3>Download referral sources</h3><p>Optional download-link counts by broad referrer category. Not linked to app installations.</p><div id="aa-download-sources"></div></section>
+          <section class="ca-card"><h3>Web vs Android</h3><p>Sessions and challenge completion by platform.</p><div id="aa-compare"></div></section>
+          <section class="ca-card"><h3>Daily app activity (UTC)</h3><p>Choose a daily series to compare platforms.</p><label>Metric <select id="aa-metric" class="practice-input"><option value="android">Android sessions</option><option value="web">Web sessions</option><option value="android_solving">Android solving sessions</option><option value="web_solving">Web solving sessions</option></select></label><div id="aa-daily"></div></section>
+          <section class="ca-card"><h3>Return milestones</h3><p>Exact UTC day since first observation after consent; eligible cohorts only.</p><div id="aa-retention"></div></section>
+          <section class="ca-card"><h3>App release mix</h3><p>Versions reported by opt-in Android sessions.</p><div id="aa-versions"></div></section>
+          <section class="ca-card"><h3>Device &amp; OS mix</h3><p>Broad manufacturer, OS and RAM buckets, not device identifiers.</p><div id="aa-device"></div></section>
+          <section class="ca-card"><h3>Startup &amp; active use</h3><p>Web game initialization time and active-minute milestones.</p><div id="aa-speed"></div></section>
+          <section class="ca-card"><h3>App health</h3><p>Session-level error signals. Crash/ANR detection is retrospective on Android 11+ after consent; not a complete crash rate.</p><div id="aa-health"></div></section>
+        </div>
+      </div>
+    </section>
     <section id="tab-login-assistance" class="admin-panel js-admin-panel" hidden></section>
 
     <!-- On-demand system health; separate from continuous service monitoring. -->
@@ -1561,8 +1580,9 @@
   <script src="./admin-history.js?v=1"></script>
   <script src="./public/admin-feedback.js?v=2"></script>
   <script src="./admin-insights.js?v=1"></script>
+  <script src="./admin-android-analytics.js?v=2"></script>
   <script src="./admin-login-assistance.js?v=3"></script>
-  <script src="./admin.js?v=16"></script>
+  <script src="./admin.js?v=17"></script>
 <script>
   (() => {
     const controls=document.querySelectorAll('.ff-theme');
